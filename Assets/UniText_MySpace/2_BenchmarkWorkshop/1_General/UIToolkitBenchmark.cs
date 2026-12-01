@@ -9,11 +9,16 @@ using Debug = UnityEngine.Debug;
 using FontAsset = UnityEngine.TextCore.Text.FontAsset;
 
 /// <summary>
-/// UI Toolkit half of the text benchmark. A text is one <see cref="Label"/>, or, where the corpus mixes base directions
-/// and the phase does not auto-size, a column of one label per paragraph with that paragraph's direction: a label has
-/// one direction, so a single label lays every right-to-left paragraph out left to right. Auto-size fits one label to its
-/// rect, so auto-size phases keep the single label and its left-to-right layout of those paragraphs.
+/// UI Toolkit half of the text benchmark. A text is one <see cref="Label"/>, or, where the corpus mixes base directions,
+/// a column of one label per paragraph with that paragraph's direction: a label has one direction, so a single label lays
+/// every right-to-left paragraph out left to right. Two phases keep the single label and that layout: auto-size, which
+/// fits one label to its rect, and <see cref="TextPhase.FullRebuild"/>, whose edit of one paragraph would make a column
+/// regenerate that paragraph alone while every other engine regenerates the whole text.
 /// </summary>
+/// <remarks>
+/// UI Toolkit generates a label's text when the panel repaints it, so a text counts as reprocessed in a frame in which
+/// one of its labels ran its <see cref="VisualElement.generateVisualContent"/>.
+/// </remarks>
 public class UIToolkitBenchmark : TextBenchmarkBase<VisualElement>
 {
     [Header("UI Toolkit")]
@@ -37,7 +42,9 @@ public class UIToolkitBenchmark : TextBenchmarkBase<VisualElement>
     VisualElement container;
     FontAsset fontAsset;
     bool[] rightToLeft;
+    bool mixesDirections;
     bool paragraphLabels;
+    readonly Dictionary<VisualElement, Action<MeshGenerationContext>> repaintCounters = new();
     readonly Dictionary<string, string[]> paragraphs = new(ReferenceComparer.Instance);
 
     sealed class ReferenceComparer : IEqualityComparer<string>
@@ -182,10 +189,48 @@ public class UIToolkitBenchmark : TextBenchmarkBase<VisualElement>
 
     public override void SetStructure(TextPhase phase)
     {
-        var mixed = false;
+        mixesDirections = false;
         foreach (var rtl in rightToLeft)
-            mixed |= rtl;
-        paragraphLabels = mixed && !TextPhases.AutoSize(phase);
+            mixesDirections |= rtl;
+        paragraphLabels = mixesDirections && !TextPhases.AutoSize(phase) && phase != TextPhase.FullRebuild;
+    }
+
+    /// <summary>A single label lays the corpus's right-to-left paragraphs out left to right.</summary>
+    protected override bool MatchesUniTextOutput => paragraphLabels || !mixesDirections;
+
+    /// <summary>UI Toolkit recolors a label without repainting it, so a color change generates no text.</summary>
+    protected override bool ReprocessesOnColorChange => false;
+
+    protected override void WatchCommits(VisualElement instance)
+    {
+        var lastFrame = -1;
+        Action<MeshGenerationContext> counter = _ =>
+        {
+            var frame = Time.frameCount;
+            if (frame == lastFrame) return;
+            lastFrame = frame;
+            commitCount++;
+        };
+        repaintCounters.Add(instance, counter);
+        if (instance is Label single)
+        {
+            single.generateVisualContent += counter;
+            return;
+        }
+        for (var i = 0; i < instance.childCount; i++)
+            instance[i].generateVisualContent += counter;
+    }
+
+    protected override void UnwatchCommits(VisualElement instance)
+    {
+        if (!repaintCounters.Remove(instance, out var counter)) return;
+        if (instance is Label single)
+        {
+            single.generateVisualContent -= counter;
+            return;
+        }
+        for (var i = 0; i < instance.childCount; i++)
+            instance[i].generateVisualContent -= counter;
     }
 
     public override void PrepareInputs(string[] inputs)
@@ -248,12 +293,6 @@ public class UIToolkitBenchmark : TextBenchmarkBase<VisualElement>
         return label;
     }
 
-    protected override bool LaidOut(VisualElement instance)
-    {
-        var height = instance.layout.height;
-        return !float.IsNaN(height) && height > 0f;
-    }
-
     protected override void SetInspectionName(VisualElement instance, int index)
     {
         if (instance != null)
@@ -276,13 +315,13 @@ public class UIToolkitBenchmark : TextBenchmarkBase<VisualElement>
         if (instance == null) return;
         instance.RemoveFromHierarchy();
 #if UNITY_6000_5_OR_NEWER
-        if (instance is Label single)
+        for (var i = instance.childCount - 1; i >= 0; i--)
         {
-            single.ReleaseResources();
-            return;
+            var label = instance[i];
+            label.RemoveFromHierarchy();
+            label.ReleaseResources();
         }
-        for (var i = 0; i < instance.childCount; i++)
-            ((Label)instance[i]).ReleaseResources();
+        instance.ReleaseResources();
 #endif
     }
 
