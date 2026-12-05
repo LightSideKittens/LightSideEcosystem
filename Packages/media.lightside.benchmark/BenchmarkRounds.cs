@@ -130,7 +130,7 @@ namespace LightSide.Benchmark
     /// camera, canvas and harness. With <c>-benchmarkGates</c> it also gains <c>&lt;first arm&gt;.aa</c>, the first arm
     /// again on the same objects, and <c>&lt;control base&gt;.control</c>, the run's positive control. The control base is
     /// the first arm whose <c>threads</c> is not <c>parallel</c>; the control arm is that arm plus a busy loop per frame,
-    /// sized after the base's warm-up to <see cref="ControlFraction"/> of its update and canvas work (at least
+    /// sized after the base's warm-up to <see cref="FrameControlFraction"/> of its update and canvas work (at least
     /// <see cref="ControlFloorMilliseconds"/>) at the calibrated clock and timed in every measured frame. A busy loop on a
     /// parallel arm overlaps the main thread's wait for its workers instead of adding to it, so a case of parallel arms
     /// alone has no positive control (<c>controlBase</c> null). Round 0 of a frame case is its warm-up round.
@@ -142,8 +142,14 @@ namespace LightSide.Benchmark
         /// <summary>Id of the arm whose slots run with every case arm inactive.</summary>
         public const string ReferenceArmId = "reference";
 
-        /// <summary>Share of the control base's main-thread work that the positive-control arm adds as a busy loop.</summary>
-        public const double ControlFraction = 0.15;
+        /// <summary>Share of the control base's update and canvas work that a frame case's positive-control arm adds as a busy loop per frame.</summary>
+        public const double FrameControlFraction = 0.15;
+
+        /// <summary>
+        /// Share of the control base's median operation work that a one-shot case's positive-control arm adds as a busy loop:
+        /// a one-shot slot is a single sample, so the loop stands above the operation's spread from slot to slot.
+        /// </summary>
+        public const double OneShotControlFraction = 1d;
 
         /// <summary>Least busy loop the positive-control arm adds, in milliseconds at the calibrated clock: well above a slot's noise.</summary>
         public const double ControlFloorMilliseconds = 1d;
@@ -334,7 +340,7 @@ namespace LightSide.Benchmark
         /// With <c>-benchmarkGates</c> the case gains, from round 1 on, <c>&lt;first arm&gt;.aa</c>, the first arm's
         /// operation again, and <c>&lt;control base&gt;.control</c> (the base chosen as in <see cref="RunFrames"/>), the
         /// base's operation followed by a busy loop inside <see cref="IBenchmarkOneShotArm.Operate"/>. Before each of its
-        /// slots the loop is sized to <see cref="ControlFraction"/> of the base's median <c>workMs</c> from round 1 on so far
+        /// slots the loop is sized to <see cref="OneShotControlFraction"/> of the base's median <c>workMs</c> from round 1 on so far
         /// (round 0's while there is none), at least <see cref="ControlFloorMilliseconds"/>; the slot records
         /// <c>controlBusyMs</c>, the loop's time in that slot, and <c>controlMsAtCalibration</c>. The record adds
         /// <c>controlBase</c> and <c>controlFraction</c>. Gate arms never run in round 0, so every case arm's first
@@ -412,7 +418,7 @@ namespace LightSide.Benchmark
                         arms.Add(control);
                         AddGate(info, baseArm.Id, control.Id, "positive");
                         baseFirstWork = (double)slots[baseArm.Id]["workMs"];
-                        record["controlFraction"] = ControlFraction;
+                        record["controlFraction"] = OneShotControlFraction;
                     }
                     record["controlBase"] = controlBase >= 0 ? new JValue(caseArms[controlBase].Id) : JValue.CreateNull();
                     record["arms"] = ArmIds(caseId, arms, arm => arm.Id);
@@ -432,7 +438,7 @@ namespace LightSide.Benchmark
                 sorted.Sort();
                 work = BenchmarkStatistics.MedianSorted(sorted);
             }
-            return Math.Max(ControlFloorMilliseconds, ControlFraction * work);
+            return Math.Max(ControlFloorMilliseconds, OneShotControlFraction * work);
         }
 
         /// <summary>
@@ -509,9 +515,9 @@ namespace LightSide.Benchmark
         /// <summary>Sizes the positive control from the control base's settled work.</summary>
         static void SizeControl(GateArm control, double baseWork, JObject record)
         {
-            var target = Math.Max(ControlFloorMilliseconds, ControlFraction * baseWork);
+            var target = Math.Max(ControlFloorMilliseconds, FrameControlFraction * baseWork);
             control.BusyIterations = BenchmarkClock.Iterations(target);
-            record["controlFraction"] = ControlFraction;
+            record["controlFraction"] = FrameControlFraction;
             record["controlMsAtCalibration"] = Math.Round(BenchmarkClock.Milliseconds(control.BusyIterations), 4);
         }
 

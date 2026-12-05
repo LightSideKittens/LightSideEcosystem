@@ -31,7 +31,7 @@ public class BenchmarkConfig : MonoBehaviour
     public int objectCount = 50;
 
     [Min(2), Tooltip("Rounds of every engine arm per text case; round 0 is the warm-up round.")]
-    public int textRounds = 4;
+    public int textRounds = 8;
 
     [Min(1), Tooltip("Stepped frames before a text slot is measured; more than FrameTimingManager's delivery latency, so the first measured sample is the phase's own.")]
     public int textSettleFrames = 8;
