@@ -24,7 +24,7 @@ public class UIToolkitBenchmark : TextBenchmarkBase<VisualElement>
     [Header("UI Toolkit")]
     public PanelSettings panelSettings;
 
-    [Tooltip("UXML template containing the Label every text clones, UI Toolkit's prefab.")]
+    [Tooltip("UXML template containing the Label a single-label text clones, UI Toolkit's prefab. Paragraph labels are bare Labels: a template's inline style overrides the color, size and wrap their column passes down.")]
     public VisualTreeAsset labelTemplate;
 
     [Tooltip("Font the labels render with: the file the TMP and UniText benchmarks use as their primary font.")]
@@ -198,9 +198,6 @@ public class UIToolkitBenchmark : TextBenchmarkBase<VisualElement>
     /// <summary>A single label lays the corpus's right-to-left paragraphs out left to right.</summary>
     protected override bool MatchesUniTextOutput => paragraphLabels || !mixesDirections;
 
-    /// <summary>UI Toolkit recolors a label without repainting it, so a color change generates no text.</summary>
-    protected override bool ReprocessesOnColorChange => false;
-
     protected override void WatchCommits(VisualElement instance)
     {
         var lastFrame = -1;
@@ -254,19 +251,19 @@ public class UIToolkitBenchmark : TextBenchmarkBase<VisualElement>
         {
             text = new VisualElement { name = "Paragraphs" };
             text.style.flexDirection = FlexDirection.Column;
+            text.style.color = TextPhases.ColorA;
+            text.style.fontSize = TextPhases.FontSize;
             for (var i = 0; i < rightToLeft.Length; i++)
             {
-                var label = CreateLabel();
-                label.style.color = StyleKeyword.Null;
-                label.style.fontSize = StyleKeyword.Null;
-                label.style.whiteSpace = StyleKeyword.Null;
+                var label = Configure(new Label { pickingMode = PickingMode.Ignore });
                 label.languageDirection = rightToLeft[i] ? LanguageDirection.RTL : LanguageDirection.LTR;
                 text.Add(label);
             }
         }
         else
         {
-            text = CreateLabel();
+            text = Configure(labelTemplate.CloneTree().Q<Label>()
+                             ?? throw new InvalidOperationException($"The UXML template {labelTemplate.name} holds no Label."));
         }
         text.style.unityFontDefinition = FontDefinition.FromSDFFont(fontAsset);
         ApplyLook(text, TextPhases.FontSize);
@@ -280,10 +277,8 @@ public class UIToolkitBenchmark : TextBenchmarkBase<VisualElement>
         return text;
     }
 
-    Label CreateLabel()
+    static Label Configure(Label label)
     {
-        var label = labelTemplate.CloneTree().Q<Label>()
-                    ?? throw new InvalidOperationException($"The UXML template {labelTemplate.name} holds no Label.");
 #if UNITY_2023_2_OR_NEWER
         label.emojiFallbackSupport = false;
 #endif
