@@ -12,8 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 374d0c17b0b1f3344933a2dea625c49f, type: 3}
   m_Name: UniGUISettings
   m_EditorClassIdentifier: LightSide.UniGUI::LightSide.UniGUISettings
-  toasts: {fileID: 1286610331685115131, guid: bc061a70fddfba7459b567fcab4074a4, type: 3}
-  dialogs: {fileID: 7980743810385215763, guid: dae68b5636e34a5438401efe9d01128e, type: 3}
+  runtimeSlots:
+  - id: toasts
+    prefab: {fileID: 1286610331685115131, guid: bc061a70fddfba7459b567fcab4074a4, type: 3}
+  - id: dialogs
+    prefab: {fileID: 7980743810385215763, guid: dae68b5636e34a5438401efe9d01128e, type: 3}
   prefabSlots:
   - id: image
     prefab: {fileID: 652252967986858976, guid: 06633ff8be947e54a9d93b77cd7414e6, type: 3}
@@ -21,6 +24,8 @@ MonoBehaviour:
     prefab: {fileID: 6533831983482232952, guid: 1320d65c73a8f17468ed68a6ef7b5457, type: 3}
   - id: textField
     prefab: {fileID: 8593705827223175130, guid: 9178264c41aa14e4aa0c523f5d8819bc, type: 3}
+  - id: field
+    prefab: {fileID: 1028344600039649104, guid: 22e86880c45d9ae40bdd24a6d8dc7b4d, type: 3}
   - id: searchField
     prefab: {fileID: 3636777091215338024, guid: ac4ec64d5c1e0064c813701cad980db1, type: 3}
   - id: passwordField
@@ -137,3 +142,5 @@ MonoBehaviour:
     prefab: {fileID: 2880505480426392148, guid: 04c4e070311022b4abb30d790f6bfaab, type: 3}
   - id: radarChart
     prefab: {fileID: 8695622962450725794, guid: 26150b0a35b93a547b942fae9ef7adc4, type: 3}
+  - id: prompt
+    prefab: {fileID: 288809745904124046, guid: d1d8bf77346dbfc4ea17916bdb707712, type: 3}

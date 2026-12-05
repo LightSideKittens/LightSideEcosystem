@@ -377,44 +377,41 @@ namespace LightSide.Promo
 
             /// <summary>
             /// The interactable control of the part a pointer at <paramref name="world"/> would be over: the one holding the
-            /// frontmost graphic the canvas raycasters hit there, as the input module finds it, so a control's own shape and
-            /// what draws above it decide, not its rect.
+            /// frontmost visual the event system hits there, so a control's own shape and what draws above it decide, not
+            /// its rect.
             /// </summary>
             private Interactable Under(Vector3 world)
             {
-                var events = UnityEngine.EventSystems.EventSystem.current;
-                if (events == null) return null;
+                var system = LightSideEventSystem.Of(Root.gameObject);
+                if (system == null) return null;
                 var canvas = Root.GetComponentInParent<Canvas>().rootCanvas;
                 var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-                raycast ??= new UnityEngine.EventSystems.PointerEventData(events);
-                raycast.position = RectTransformUtility.WorldToScreenPoint(camera, world);
-                events.RaycastAll(raycast, hits);
-                var front = hits.Count > 0 ? hits[0].gameObject : null;
-                if (front != null) raycast.pointerCurrentRaycast = hits[0];
-                hits.Clear();
+                var screen = RectTransformUtility.WorldToScreenPoint(camera, world);
+                var front = system.HitAt(screen).Target;
                 if (front == null || !front.transform.IsChildOf(Root)) return null;
-                var control = Handle(front) ?? front.GetComponentInParent<Interactable>();
+                var control = Handle(front, screen, camera) ?? front.GetComponentInParent<Interactable>();
                 return control != null && control.enabled && control.IsInteractable ? control : null;
             }
 
             /// <summary>
-            /// The handle a value under the pointer passes its hover on to, as the kit's value does: the one riding the end
-            /// a press there would take; null when nothing at <paramref name="front"/> is such a value.
+            /// The end a range span under the pointer passes its hover on to, as the kit's span does: the end nearer
+            /// the pointer along the track; null when <paramref name="front"/> lies on no span's track or on an end.
             /// </summary>
-            private Interactable Handle(GameObject front)
+            private static Interactable Handle(GameObject front, Vector2 screen, Camera camera)
             {
-                foreach (var value in front.GetComponents<UniShapeValue>())
-                {
-                    if (value.Gesture == null) continue;
-                    var end = value.Gesture.EndAt(value, raycast);
-                    return end.Keys != null ? end.Keys : end.GetComponent<Interactable>();
-                }
-
-                return null;
+                var span = front.GetComponentInParent<UniRangeSpan>();
+                if (span == null || span.Low == null || span.High == null) return null;
+                var own = front.GetComponentInParent<Interactable>();
+                if (own != null && own.transform.IsChildOf(span.transform)) return null;
+                var area = span.Area != null ? span.Area : (RectTransform)span.transform;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(area, screen, camera, out var local);
+                var bounds = area.rect;
+                var position = span.Reading == DragReading.Vertical
+                    ? Mathf.InverseLerp(bounds.yMin, bounds.yMax, local.y)
+                    : Mathf.InverseLerp(bounds.xMin, bounds.xMax, local.x);
+                var high = Mathf.Abs(span.High.Normalized - position) < Mathf.Abs(span.Low.Normalized - position);
+                return high ? span.High : span.Low;
             }
-
-            private UnityEngine.EventSystems.PointerEventData raycast;
-            private static readonly List<UnityEngine.EventSystems.RaycastResult> hits = new();
 
             /// <summary>Previews <paramref name="look"/> on the whole control <paramref name="host"/> drives, or hands it back to its own states.</summary>
             private static void Show(InteractionStateHost host, InteractionStateSet? look)

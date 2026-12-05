@@ -61,22 +61,21 @@ namespace LightSide.Promo
         internal static void WireTheme(GuiThemeScene scene)
         {
             var serialized = new SerializedObject(scene);
-            serialized.FindProperty("darkPalette").objectReferenceValue = Load<UniShapePaints>("UniGUIPalette.asset");
-            serialized.FindProperty("lightPalette").objectReferenceValue = Load<UniShapePaints>("UniGUIPalette Light.asset");
+            serialized.FindProperty("themeColors").objectReferenceValue = Load<VariableCollection>("UniGUI Theme.asset");
             foreach (var (field, prefab) in ThemeControls)
                 serialized.FindProperty(field).objectReferenceValue = Load<GameObject>($"Controls/{prefab}.prefab");
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>
-        /// Points a scene that shows the kit at the shipped dark palette and every control prefab, in name order, where
+        /// Points a scene that shows the kit at the shipped UniGUI theme and every control prefab, in name order, where
         /// the UniGUI installer lays them out.
         /// </summary>
         /// <exception cref="System.InvalidOperationException">The project has no UniGUI controls installed.</exception>
         internal static void WireKit(Slide scene)
         {
             var serialized = new SerializedObject(scene);
-            serialized.FindProperty("basePalette").objectReferenceValue = Load<UniShapePaints>("UniGUIPalette.asset");
+            serialized.FindProperty("themeColors").objectReferenceValue = Load<VariableCollection>("UniGUI Theme.asset");
             var guids = AssetDatabase.FindAssets("t:Prefab", new[] { $"{UniGuiFolder}/Controls" });
             var paths = new System.Collections.Generic.List<string>();
             foreach (var guid in guids)

@@ -14,8 +14,8 @@ namespace LightSide.Promo
     /// </remarks>
     public abstract partial class GuiKitSection : GuiSection
     {
-        /// <summary>The kit's palette the section's own copy starts from.</summary>
-        [SerializeField] private UniShapePaints basePalette;
+        /// <summary>The UniGUI theme the section's own colors start from.</summary>
+        [SerializeField] private VariableCollection themeColors;
 
         /// <summary>The kit's control prefabs, found by name.</summary>
         [SerializeField] protected GameObject[] kit = Array.Empty<GameObject>();
@@ -27,20 +27,11 @@ namespace LightSide.Promo
 
         protected sealed override Part[] BuildParts(Stage stage)
         {
-            if (!basePalette) throw new InvalidOperationException($"[Promo] '{name}' needs its palette assigned.");
+            if (!themeColors) throw new InvalidOperationException($"[Promo] '{name}' needs its theme colors assigned.");
 
-            palette?.Dispose();
-            palette = new ScenePalette(basePalette);
+            palette = new ScenePalette(themeColors);
             palette.Warm(theme);
-            var parts = BuildBoards(stage);
-            palette.Present();
-            return parts;
-        }
-
-        protected override void OnDestroy()
-        {
-            base.OnDestroy();
-            palette?.Dispose();
+            return BuildBoards(stage);
         }
     }
 }

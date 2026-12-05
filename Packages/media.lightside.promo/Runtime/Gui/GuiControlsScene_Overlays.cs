@@ -17,11 +17,11 @@ namespace LightSide.Promo
         /// </remarks>
         private sealed class OverlaysPart : KitPart
         {
-            private readonly Surface tip;
-            private readonly Surface sort;
-            private readonly Surface menu;
+            private readonly UniPopup tip;
+            private readonly UniPopup sort;
+            private readonly UniPopup menu;
             private readonly UniMessages dialogs;
-            private readonly Surface sheet;
+            private readonly UniPopup sheet;
             private readonly Grip swipe;
             private readonly UniMessages toasts;
             private readonly RectTransform pressPoint;
@@ -60,11 +60,11 @@ namespace LightSide.Promo
                 column.anchoredPosition = new Vector2(Left, InboxTop);
                 column.sizeDelta = new Vector2(InboxWidth, RowHeight * 3f + RowSpacing * 2f);
                 inbox = column.gameObject.AddComponent<UniLayout>();
-                inbox.Mode = LayoutMode.Column;
-                inbox.Gap = new Vector2(0f, RowSpacing);
-                inbox.Width = LayoutSize.Fixed;
-                inbox.Height = LayoutSize.Fixed;
-                inbox.Motion = LayoutMotion.Gentle;
+                inbox.Layout.Mode = LayoutMode.Column;
+                inbox.Layout.Gap = new Vector2(0f, RowSpacing);
+                inbox.Layout.Width = LayoutSize.Fixed;
+                inbox.Layout.Height = LayoutSize.Fixed;
+                inbox.gameObject.AddComponent<UniLayoutMotion>().Motion = LayoutMotion.Gentle;
 
                 Message(stage, scene, Card(stage, scene, column), "Aurora", "Raid tonight at 8? We need a healer.", "A", 30f);
                 var control = Add("Context Menu", Vector2.zero, 0f);
@@ -139,8 +139,8 @@ namespace LightSide.Promo
             private static void Fixed(RectTransform row)
             {
                 var size = row.TryGetComponent<UniLayout>(out var own) ? own : row.gameObject.AddComponent<UniLayout>();
-                size.Width = LayoutSize.Fixed;
-                size.Height = LayoutSize.Fixed;
+                size.Layout.Width = LayoutSize.Fixed;
+                size.Layout.Height = LayoutSize.Fixed;
             }
 
             /// <summary>The sender's avatar, name and line on a message row, from its left end.</summary>
@@ -168,10 +168,10 @@ namespace LightSide.Promo
             /// <summary>Where toolbar button <paramref name="index"/>'s left end stands, the three right-aligned with gaps.</summary>
             private static float ToolX(int index) => -Left - (3 - index) * ButtonWidth - (2 - index) * ButtonGap;
 
-            private static Surface[] Surfaces(GameObject control)
+            private static UniPopup[] Surfaces(GameObject control)
             {
-                var found = control.GetComponentsInChildren<Surface>(true);
-                if (found.Length == 0) throw new InvalidOperationException($"[Promo] '{control.name}' has no surface.");
+                var found = control.GetComponentsInChildren<UniPopup>(true);
+                if (found.Length == 0) throw new InvalidOperationException($"[Promo] '{control.name}' has no popup.");
                 return found;
             }
 
@@ -184,7 +184,7 @@ namespace LightSide.Promo
                 rect.offsetMax = Vector2.zero;
             }
 
-            private static void Show(Surface surface, bool open)
+            private static void Show(UniPopup surface, bool open)
             {
                 if (surface.IsOpen == open) return;
                 if (open) surface.Open();
@@ -214,7 +214,7 @@ namespace LightSide.Promo
                 if (played >= ClickAt("confirm") + RemoveLead && !dismissed)
                 {
                     dismissed = true;
-                    inbox.Dismiss(thread);
+                    inbox.Layout.Dismiss(thread);
                 }
 
                 var removed = played >= ClickAt("confirm");
@@ -229,7 +229,7 @@ namespace LightSide.Promo
                 }
 
                 Pose(swipe, played);
-                Stage.Alpha(veil, Mathf.Max(Openness(dialogs), sheet.Openness));
+                Stage.Alpha(veil, Mathf.Max(Openness(dialogs), Popups.Shown(sheet)));
             }
 
             /// <summary>The shown action of <paramref name="presenter"/> captioned <paramref name="caption"/>.</summary>
@@ -241,12 +241,12 @@ namespace LightSide.Promo
                 throw new InvalidOperationException($"[Promo] '{presenter.name}' shows no '{caption}' action.");
             }
 
-            /// <summary>How far open the most open message of <paramref name="presenter"/> stands.</summary>
+            /// <summary>How far shown the most shown message of <paramref name="presenter"/> stands.</summary>
             private static float Openness(UniMessages presenter)
             {
                 var open = 0f;
-                foreach (var surface in presenter.GetComponentsInChildren<Surface>(true))
-                    open = Mathf.Max(open, surface.Openness);
+                foreach (var popup in presenter.GetComponentsInChildren<UniPopup>(true))
+                    open = Mathf.Max(open, Popups.Shown(popup));
                 return open;
             }
 

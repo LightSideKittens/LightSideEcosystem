@@ -6,6 +6,7 @@ using LightSide;
 using LightSide.Benchmark;
 using Newtonsoft.Json.Linq;
 using TMPro;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -28,14 +29,15 @@ sealed class ScenarioCase
 /// <summary>
 /// UniText in the situations a shipped project meets every frame: a screen full of styled text, text that changes
 /// every frame, animated text, typing, scrolling lists, object churn, HUDs, paged screens under masks and world-space
-/// labels, plus the memory a create/destroy cycle leaves behind and the first screen of text a process opens. The HUD,
-/// page, screen and world workloads also run with TMP as the control.
+/// labels, plus the memory a create/destroy cycle leaves behind, opening a shop screen and switching its language. The
+/// HUD, page, screen, world, shop and language workloads also run with TMP, the language switch with UI Toolkit too.
 /// </summary>
 /// <remarks>
 /// A timing launch measures one case: all its arms are set up in the one rig, then <see cref="BenchmarkRounds"/> runs
 /// them in randomized rounds with an in-launch reference, and every arm is captured at <see cref="StillFrame"/> in an
-/// untimed pass afterwards. A memory launch measures one arm alone with the process memory sampled. The first screen of
-/// text is a one-shot case whose round 0 is each engine's first use in the process.
+/// untimed pass afterwards. A memory launch measures one arm alone with the process memory sampled. Opening the shop
+/// screen and switching its language are one-shot cases (<see cref="ShopScenarios"/>); the cold first open runs first
+/// in its launch and its round 0 is each engine's first use in the process.
 /// </remarks>
 public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsolatedLaunchSuite
 {
@@ -49,8 +51,9 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
     const int MemoryFrames = 120;
     const int MemoryCycles = 40;
     const int MemoryWarmupCycles = 24;
-    const int StartupCommitFrames = 30;
+    const int OneShotCommitFrames = 60;
     const int WarmUpImages = 16;
+    const string FontProbePrefix = UniTextScenarios.FontFeatureProbeCase + ".tmp.font.";
 
     [Tooltip("Font stack every scenario text uses, so results never depend on the platform's system fonts.")]
     [SerializeField] UniTextFontStack fontStack;
@@ -73,20 +76,36 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
     [Tooltip("The render pipeline's default particle material, the one a new ParticleSystem gets, drawn by the ParticleSystem participants of the particle scenarios.")]
     [SerializeField] Material particleMaterial;
 
+    [Tooltip("Font files of the memory-only TMP font probes, participant counters.240.tmp.font.<name> and its .noFontFeatures twin: the TMP counters of counters.240 drawn with a TMP font asset of the file, made at run time like the primary TMP font asset, without fallbacks.")]
+    [SerializeField] TmpFontProbe[] tmpFontProbes;
+
+#if !LIGHTSIDE_NO_UITOOLKIT
+    [Tooltip("Panel settings the UI Toolkit arms copy at run time and scale like the scenario canvas; its text settings must name no fallback.")]
+    [SerializeField] UnityEngine.UIElements.PanelSettings panelSettings;
+
+    [Tooltip("UXML template holding the Label every UI Toolkit label clones, UI Toolkit's prefab.")]
+    [SerializeField] UnityEngine.UIElements.VisualTreeAsset labelTemplate;
+
+    [Tooltip("Font of the UI Toolkit labels: the file of the font stack's primary font.")]
+    [SerializeField] Font uiToolkitFont;
+
+    [Tooltip("Fonts the UI Toolkit labels fall back to, in order, for the scripts of the language switch: the files of the font stack's fallbacks.")]
+    [SerializeField] Font[] uiToolkitFallbackFonts;
+#endif
+
     [Tooltip("UniGUI's default Button prefab, measured by the controls.button.today scenarios; empty skips them.")]
     [SerializeField] GameObject buttonPrefab;
 
     [Tooltip("The Button prototype of the next control model, measured by the controls.button.proto scenarios; empty skips them.")]
     [SerializeField] GameObject buttonPrototype;
 
-    [Tooltip("The Button prototype with its styles in a shared InteractionStyleSet, measured by the controls.button.shared scenarios; empty skips them.")]
-    [SerializeField] GameObject buttonShared;
 
     [Tooltip("UniGUI's default Calendar prefab, measured by the controls.calendar.today scenarios; empty skips them.")]
     [SerializeField] GameObject calendarPrefab;
 
-    [Tooltip("The Calendar prototype of the next control model, measured by the controls.calendar.proto scenarios; empty skips them.")]
-    [SerializeField] GameObject calendarPrototype;
+
+    [Tooltip("One prefab per control family, each measured by its controls.family.<name>.rest and .pointer scenarios: the family's budget row.")]
+    [SerializeField] GameObject[] controlFamilies;
 
     [Min(2), Tooltip("Rounds per case; every round runs every arm once in a random order. Round 0 is the warm-up round.")]
     [SerializeField] int rounds = 8;
@@ -116,13 +135,16 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
 
     public int Scenario => 5;
 
-    /// <summary>The first screen of text, then every case of the catalog.</summary>
+    /// <summary>The shop cases, the cold first screen first, then every case of the catalog.</summary>
     public IReadOnlyList<string> TimingCases => timingCases ??= ListTimingCases();
 
-    /// <summary>The empty scene (the memory floor), every arm of every case of the catalog, then the memory cycles and the hidden-label memory.</summary>
+    /// <summary>
+    /// The empty scene (the memory floor), every arm of every case of the catalog with, per case that has a TMP arm, that
+    /// arm again with runtime font features off, then the memory cycles and the hidden-label memory.
+    /// </summary>
     public IReadOnlyList<string> MemoryParticipants => memoryParticipants ??= ListMemoryParticipants();
 
-    /// <summary>The arms of <paramref name="caseId"/>, each a memory participant; none for the first screen.</summary>
+    /// <summary>The arms of <paramref name="caseId"/> and its font-features-off TMP participant, each a memory participant; none for the one-shot shop cases.</summary>
     public IReadOnlyList<string> MemoryParticipantsOf(string caseId)
     {
         if (caseArms == null)
@@ -130,9 +152,11 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
             caseArms = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             foreach (var scenarioCase in UniTextScenarios.Cases())
             {
-                var ids = new List<string>(scenarioCase.Arms.Count);
+                var ids = new List<string>(scenarioCase.Arms.Count + 1);
                 foreach (var arm in scenarioCase.Arms)
                     ids.Add(arm.Id);
+                var tmp = FirstTmpArm(scenarioCase);
+                if (tmp != null) ids.Add(tmp.Id + UniTextScenarios.NoFontFeaturesSuffix);
                 caseArms[scenarioCase.Id] = ids;
             }
         }
@@ -146,7 +170,9 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
 
     static List<string> ListTimingCases()
     {
-        var ids = new List<string> { UniTextScenarios.StartupId };
+        var ids = new List<string>();
+        foreach (var shopCase in ShopScenarios.Cases())
+            ids.Add(shopCase.Id);
         foreach (var scenarioCase in UniTextScenarios.Cases())
             ids.Add(scenarioCase.Id);
         return ids;
@@ -156,8 +182,12 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
     {
         var ids = new List<string> { BenchmarkRounds.ReferenceArmId };
         foreach (var scenarioCase in UniTextScenarios.Cases())
-        foreach (var arm in scenarioCase.Arms)
-            ids.Add(arm.Id);
+        {
+            foreach (var arm in scenarioCase.Arms)
+                ids.Add(arm.Id);
+            var tmp = FirstTmpArm(scenarioCase);
+            if (tmp != null) ids.Add(tmp.Id + UniTextScenarios.NoFontFeaturesSuffix);
+        }
         ids.Add(UniTextScenarios.MemoryId);
         ids.Add(UniTextScenarios.HiddenMemoryId);
         return ids;
@@ -166,13 +196,15 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
     public IEnumerable<KeyValuePair<string, string>> PhaseNotes => new[]
     {
         new KeyValuePair<string, string>("scenarios.method",
-            "A timing launch measures one case: every arm (UniText's default, its twins and variants) is set up in one rig and validated, then each is warmed up until its main-thread CPU (FrameTimingManager cpuMainMs, the frame window where it is off) settles, then rounds run: every round visits the in-launch reference (no arm active) and every arm once, in an order drawn from the case's seed, each slot a forced GC, settle frames and measured frames, then the arm's commit and validation check. Round 0 is the warm-up round. Each slot's cpuMs is its median main-thread CPU and names its source. The clock state is the launch's (config.clock): free, a calibrated hold whose per-frame time is metrics.holdMs, or a Performance Hint session. A memory launch sets up one arm alone and samples the process memory over its setup and frames; its timings are not timing results."),
+            "A timing launch measures one case: every arm (UniText's default, its twins and variants) is set up in one rig and validated, then each is warmed up until its main-thread CPU (FrameTimingManager cpuMainMs, the frame window where it is off) settles, then rounds run: every round visits the in-launch reference (no arm active) and every arm once, in an order drawn from the case's seed, each slot a forced GC, settle frames and measured frames, then the arm's commit and validation check. Round 0 is the warm-up round. Each slot's cpuMs is its median main-thread CPU and names its source. The clock is the launch's (config.clock): every paced frame's main thread starts with a busy-wait that brings its load to one target (metrics.fillMs, excluded from cpuMs and processCpuMs), so every slot loads it alike and starts its work on a running core; on Android 12+ a Performance Hint session over every thread is also told every frame is late. With -benchmarkGates the case also runs <first arm>.aa (the first arm again, an A/A) and <control base>.control, the first arm whose threads is not parallel plus a busy loop per frame whose in-slot time is controlBusyMs: the control's cpuMs minus its base's in the same round recovers it, and a phone's CPU numbers of a case count only where neither the A/A's 95 % interval lies wholly outside 1 within 3 % nor the recovery's wholly outside 1 within 10 %. Engines are compared by their net cpuMs above the reference of the same round, never by raw milliseconds across launches. A memory launch sets up one arm alone and samples the process memory over its setup and frames; its timings are not timing results."),
         new KeyValuePair<string, string>("scenarios.windows",
-            "Per frame: frameMs = end of Initialization to start of PresentAfterDraw (it holds the display wait on Android); updateMs = end of Initialization to end of PreLateUpdate, the clock hold included; canvasMs = PostLateUpdate.PlayerUpdateCanvases, where UniText processes canvas and world text; holdMs = the clock hold inside updateMs; intervalMs = unscaledDeltaTime. cpuMainMs, cpuRenderMs and gpuMs come from FrameTimingManager; cpuMainMs excludes the waits for the render thread, the present and the target frame rate."),
+            "Per frame: frameMs = end of Initialization to start of PresentAfterDraw (it holds the display wait on Android); updateMs = end of Initialization to end of PreLateUpdate; canvasMs = PostLateUpdate.PlayerUpdateCanvases through PostLateUpdate.UIElementsRepaintPanels, where UniText processes canvas and world text and UI Toolkit generates its text, atlas and meshes; intervalMs = unscaledDeltaTime. cpuMainMs, cpuRenderMs and gpuMs come from FrameTimingManager; cpuMainMs excludes the waits for the render thread, the present and the target frame rate. processCpuMs (Android and iOS players) is the CPU time of every thread of the process per measured frame: main, render, Unity job workers, UniText workers, GC, spin-waits included; above the reference it is the total work on phones whose clock is a hint session over all threads."),
         new KeyValuePair<string, string>("scenarios.allocation",
             "allocatedBytes counts managed bytes and allocatedObjects managed objects that every thread allocated inside the frame window; bytes exist in development players only, objects in IL2CPP players, release included. The reference slots are the player's and the harness's own floor."),
-        new KeyValuePair<string, string>("scenarios.startup",
-            "startup: a one-shot case after a uGUI screen of images, so neither engine pays for the canvas. Each round opens the first screen of 120 shop labels with each engine in a random order and clears it again; round 0 is each engine's first use in the process. A slot is fenced on the GPU first; syncMs is the synchronous creation, frames the completed frames until every label holds glyphs (frames to pixels), workMs the update and canvas windows of those frames minus the clock hold, frameTimings FrameTimingManager's series of those frames and the next 8."),
+        new KeyValuePair<string, string>("scenarios.screenOpen",
+            "screenOpen: a one-shot case that opens a shop screen of 20 rows (an icon, a name, a one-line description and a price: 60 labels, 20 images) by one instantiation of a prefab built before the rounds, as a loaded prefab is; screenOpen.600 opens ten such pages side by side, the first on screen. Both open over a bar of three UniText and three TMP labels that is built before the rounds and stays on screen in every slot, untimed; screenOpen.alone opens the 60-label screen with no other text on screen. A slot is fenced on the GPU first; syncMs is the instantiation, frames the completed frames until every label holds glyphs (frames to pixels), workMs the update and canvas windows of those frames, frameTimings FrameTimingManager's series of those frames and the next 8; the screen is destroyed after each slot. screenOpen.cold is the first screen of the process, after a uGUI screen of images so no engine pays for the canvas: round 0 is each engine's first use and the result."),
+        new KeyValuePair<string, string>("scenarios.langSwitch",
+            "langSwitch: a one-shot case that switches the shop screen from English to German, Japanese or Arabic (60 labels; langSwitch.ja.600 switches 600). Before each slot the arm hides its screen, clears its engine's glyph data (UniText's runtime font data, the dynamic data of TMP's font chain, UI Toolkit's font assets), shows English and waits until every label drew it; the operation sets every label's text (UI Toolkit labels also take the right-to-left direction for Arabic) and commits once every label regenerated: UniText's LayoutCommitted, TMP's text-changed event, UI Toolkit's generateVisualContent. Every slot therefore adds the target language's glyphs. After it the harness checks that every label shows its text and drew glyphs, the same count as in round 0, and records the atlas bytes the engine held before and after (workload.atlas; firstOfEngine marks the engine's first switch in the process, the only one starting from atlases that hold English alone). TMP shapes no Arabic: its Arabic arm is comparable false."),
         new KeyValuePair<string, string>("scenarios.memory",
             "memory.cycles: identical create-process-destroy cycles of paragraphs and labels, a post-GC snapshot before the first cycle and after every cycle. The first warmupCycles fill pools and the managed heap once; growthPerCycleBytes is the difference between the snapshots after the last warm-up cycle and after the last cycle, divided by the cycles between them, and emptyGrowthPerCycleBytes the same for cycles that create no text, run first. Only growth above the empty cycles belongs to the text. Each snapshot also carries the process's own memory where the player reads it: dirty (Android Private_Dirty + SwapPss, Windows PrivateUsage, iOS phys_footprint), clean and pss on Android; no GPU driver memory. " +
             (BenchmarkProcessMemory.Available ? "This player reads them." : "This player reads none: " + BenchmarkProcessMemory.UnavailableReason)),
@@ -191,10 +223,17 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
 
         var cases = UniTextScenarios.Cases();
 #if LIGHTSIDE_HAS_UNIGUI
-        foreach (var control in UniGUIControlScenarios.Create(buttonPrefab, buttonPrototype, buttonShared, calendarPrefab, calendarPrototype))
+        foreach (var control in UniGUIControlScenarios.Create(buttonPrefab, buttonPrototype, calendarPrefab,
+                     controlFamilies))
             cases.Add(new ScenarioCase(control.Id, control));
+        foreach (var chart in UniGUIChartScenarios.Create(controlFamilies))
+            cases.Add(new ScenarioCase(chart.Id, chart));
 #endif
-        var rig = new ScenarioRig(fontStack, tmpFont, tmpMaterial, textPrefab, worldTextPrefab, inputFieldPrefab, particleMaterial);
+        var fontProbe = context.MeasuresMemory ? FindFontProbe(context.Participant) : -1;
+        var probeFont = fontProbe >= 0 ? CreateProbeFont(tmpFontProbes[fontProbe].font) : null;
+        var rig = probeFont != null
+            ? new ScenarioRig(fontStack, probeFont, probeFont.material, textPrefab, worldTextPrefab, inputFieldPrefab, particleMaterial)
+            : new ScenarioRig(fontStack, tmpFont, tmpMaterial, textPrefab, worldTextPrefab, inputFieldPrefab, particleMaterial);
         try
         {
             if (context.MeasuresMemory)
@@ -203,20 +242,23 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
                 yield break;
             }
 
-            var startup = context.Selects(UniTextScenarios.StartupId);
+            var shopCases = new List<ShopCase>();
+            foreach (var shopCase in ShopScenarios.Cases())
+                if (context.Selects(shopCase.Id))
+                    shopCases.Add(shopCase);
             var selected = new List<ScenarioCase>();
             foreach (var scenarioCase in cases)
                 if (context.Selects(scenarioCase.Id))
                     selected.Add(scenarioCase);
-            if (!startup && selected.Count == 0)
+            if (shopCases.Count == 0 && selected.Count == 0)
                 throw new InvalidOperationException($"No scenario case answers to '{context.Participant}'.");
-            PublishConfig(context, startup, selected);
+            PublishConfig(context, shopCases, selected);
 
-            if (startup)
+            foreach (var shopCase in shopCases)
             {
-                var record = results[UniTextScenarios.StartupId] = new JObject { ["status"] = "measuring" };
-                yield return context.Run($"scenario {UniTextScenarios.StartupId}",
-                    () => BenchmarkRecord.Guard(MeasureStartup(context, rig, record), record), null);
+                var record = results[shopCase.Id] = new JObject { ["status"] = "measuring" };
+                yield return context.Run($"scenario {shopCase.Id}",
+                    () => BenchmarkRecord.Guard(MeasureShopCase(context, rig, shopCase, record), record), null);
                 if (!context.Alive) yield break;
             }
 
@@ -231,7 +273,9 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
         finally
         {
             rig.Dispose();
+            if (probeFont != null) DestroyProbeFont(probeFont);
             UniText.UseParallel = true;
+            GlyphAtlas.forceSingleThreaded = false;
         }
     }
 
@@ -262,10 +306,11 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
         return measured;
     }
 
-    void PublishConfig(BenchmarkContext context, bool startup, List<ScenarioCase> cases)
+    void PublishConfig(BenchmarkContext context, List<ShopCase> shopCases, List<ScenarioCase> cases)
     {
         var ids = new JArray();
-        if (startup) ids.Add(UniTextScenarios.StartupId);
+        foreach (var shopCase in shopCases)
+            ids.Add(shopCase.Id);
         foreach (var scenarioCase in cases)
             ids.Add(scenarioCase.Id);
         context.Config["scenarios"] = new JObject
@@ -283,16 +328,16 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
         };
     }
 
-    BenchmarkRoundSettings Settings(string caseId, int repeat) => new()
+    BenchmarkRoundSettings Settings(string caseId, int repeat, bool coldResult = false) => new()
     {
         seed = BenchmarkRounds.Seed(caseId, repeat),
         rounds = rounds,
         settleFrames = settleFrames,
         measuredFrames = slotFrames,
         maxWarmupFrames = maxWarmupFrames,
-        maxCommitFrames = StartupCommitFrames,
+        maxCommitFrames = OneShotCommitFrames,
         includeSamples = includeSamples,
-        coldResult = caseId == UniTextScenarios.StartupId
+        coldResult = coldResult
     };
 
     IEnumerator MeasureCase(BenchmarkContext context, ScenarioRig rig, ScenarioCase scenarioCase, JObject record)
@@ -399,13 +444,38 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
                 () => BenchmarkRecord.Guard(MeasureHiddenMemory(context, rig, record), record), null);
             yield break;
         }
+        var noFontFeatures = participant.EndsWith(UniTextScenarios.NoFontFeaturesSuffix, StringComparison.OrdinalIgnoreCase);
+        var baseId = noFontFeatures
+            ? participant.Substring(0, participant.Length - UniTextScenarios.NoFontFeaturesSuffix.Length)
+            : participant;
+        var fontProbe = FindFontProbe(participant);
+        if (fontProbe >= 0)
+        {
+            var probe = new FontFeatureProbe(baseId, "font." + tmpFontProbes[fontProbe].name, false, UniTextScenarios.TmpCounters);
+            var scenario = probe.Create();
+            yield return context.Run($"scenario {participant}",
+                () => BenchmarkRecord.Guard(MeasureArmMemory(context, rig, UniTextScenarios.FontFeatureProbeCase, scenario,
+                    record, noFontFeatures, probe), record), null);
+            yield break;
+        }
+        foreach (var probe in UniTextScenarios.FontFeatureProbes)
+        {
+            if (!string.Equals(probe.Id, baseId, StringComparison.OrdinalIgnoreCase)) continue;
+            var scenario = probe.Create();
+            yield return context.Run($"scenario {participant}",
+                () => BenchmarkRecord.Guard(MeasureArmMemory(context, rig, UniTextScenarios.FontFeatureProbeCase, scenario,
+                    record, noFontFeatures, probe), record), null);
+            yield break;
+        }
         foreach (var scenarioCase in cases)
         foreach (var scenario in scenarioCase.Arms)
         {
-            if (!string.Equals(scenario.Id, participant, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!string.Equals(scenario.Id, baseId, StringComparison.OrdinalIgnoreCase)) continue;
+            if (noFontFeatures && scenario != FirstTmpArm(scenarioCase)) continue;
             var caseId = scenarioCase.Id;
             yield return context.Run($"scenario {participant}",
-                () => BenchmarkRecord.Guard(MeasureArmMemory(context, rig, caseId, scenario, record), record), null);
+                () => BenchmarkRecord.Guard(MeasureArmMemory(context, rig, caseId, scenario, record, noFontFeatures), record),
+                null);
             yield break;
         }
         throw new InvalidOperationException($"No scenario arm answers to memory participant '{participant}'.");
@@ -413,31 +483,34 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
 
     /// <summary>
     /// Measures the memory of <paramref name="scenario"/>, an arm of <paramref name="caseId"/>, alone; with null the empty
-    /// scene the arms are drawn into: the floor.
+    /// scene the arms are drawn into: the floor. At setup start, setup end and window end it records the managed heap in
+    /// <c>managedMemory</c> and, for a TMP arm, its font chain's glyph and font feature tables in <c>tmpFontData</c>. With
+    /// <paramref name="noFontFeatures"/> its fonts run with runtime font features off; a <paramref name="probe"/>'s TMP
+    /// font may also lose its fallbacks; both are restored afterwards. Either makes the arm not comparable, with its
+    /// variant words added.
     /// </summary>
     IEnumerator MeasureArmMemory(BenchmarkContext context, ScenarioRig rig, string caseId, UniTextScenario scenario,
-        JObject record)
+        JObject record, bool noFontFeatures = false, FontFeatureProbe probe = null)
     {
-        var info = new JObject();
-        if (scenario != null)
-        {
-            scenario.DescribeArm(info);
-            info["control"] = JValue.CreateNull();
-        }
-        else info["control"] = BenchmarkRounds.ReferenceArmId;
         record["memoryCase"] = caseId;
-        record["armInfo"] = info;
+        if (scenario == null) record["armInfo"] = new JObject { ["control"] = BenchmarkRounds.ReferenceArmId };
         yield return context.ThermalSettle();
         UniText.UseParallel = scenario?.Parallel ?? true;
         var memory = scenario is { MeasuresFootprint: true } ? new BenchmarkMemoryCounters() : null;
+        var restoreFallbacks = probe is { NoFallbacks: true } ? TmpFontChain.RemoveFallbacks(rig.TmpFont) : null;
+        var restoreFontFeatures = noFontFeatures ? TmpFontChain.DisableFeatures(rig.TmpFont) : null;
+        var snapshots = new MemorySnapshots(scenario is { DrawsTmp: true } ? rig.TmpFont : null);
         try
         {
+            record["managedMemory"] = snapshots.Managed;
+            if (snapshots.Fonts != null) record["tmpFontData"] = snapshots.Fonts;
             JObject before = null;
             if (memory != null)
             {
                 yield return BenchmarkMemoryCounters.Settle();
                 before = memory.Read();
             }
+            snapshots.Take("setupStart");
             var setupPeak = BenchmarkProcessMemory.StartPeak();
             var started = Stopwatch.GetTimestamp();
             scenario?.Setup(rig);
@@ -450,6 +523,7 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
             }
             var setupPeakRecord = BenchmarkProcessMemory.PeakRecord(setupPeak);
             if (setupPeakRecord != null) record["setupPeak"] = setupPeakRecord;
+            snapshots.Take("setupEnd");
             if (memory != null)
             {
                 yield return BenchmarkMemoryCounters.Settle();
@@ -459,6 +533,24 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
                 record["footprint"] = footprint;
             }
             scenario?.Validate();
+            if (scenario != null)
+            {
+                var info = new JObject();
+                scenario.DescribeArm(info);
+                if (probe != null || noFontFeatures)
+                {
+                    var variant = (string)info["variant"];
+                    if (probe != null) variant = variant == null ? probe.Variant : variant + "." + probe.Variant;
+                    if (noFontFeatures)
+                        variant = variant == null
+                            ? UniTextScenarios.NoFontFeaturesVariant
+                            : variant + "." + UniTextScenarios.NoFontFeaturesVariant;
+                    info["variant"] = variant;
+                    info["comparable"] = false;
+                }
+                info["control"] = JValue.CreateNull();
+                record["armInfo"] = info;
+            }
 
             for (var i = 0; i < maxWarmupFrames; i++)
             {
@@ -478,8 +570,10 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
                     yield return null;
                     sampler.Sample();
                 }
+                scenario?.MeasuringEnds();
                 record["metrics"] = sampler.Serialize(false);
             }
+            snapshots.Take("windowEnd");
             var workload = new JObject();
             if (scenario != null)
             {
@@ -499,36 +593,131 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
             rig.Clear();
             UniText.UseParallel = true;
             memory?.Dispose();
+            snapshots.Dispose();
+            restoreFontFeatures?.Invoke();
+            restoreFallbacks?.Invoke();
         }
     }
 
+    /// <summary>Index in <see cref="tmpFontProbes"/> of the font probe <paramref name="participant"/> names, with or without the font-features-off suffix; -1 for none.</summary>
+    int FindFontProbe(string participant)
+    {
+        if (participant == null || tmpFontProbes == null) return -1;
+        if (participant.EndsWith(UniTextScenarios.NoFontFeaturesSuffix, StringComparison.OrdinalIgnoreCase))
+            participant = participant.Substring(0, participant.Length - UniTextScenarios.NoFontFeaturesSuffix.Length);
+        for (var i = 0; i < tmpFontProbes.Length; i++)
+            if (string.Equals(participant, FontProbePrefix + tmpFontProbes[i].name, StringComparison.OrdinalIgnoreCase))
+                return i;
+        return -1;
+    }
+
     /// <summary>
-    /// Opens the first screen of text with each engine after a uGUI screen of images, in one-shot rounds: round 0 is
-    /// each engine's first use in the process, later rounds open the same screen warm.
+    /// A dynamic TMP font asset of <paramref name="font"/> made like the primary TMP font asset: its sampling size,
+    /// padding, atlas size and render mode, multi-atlas, no fallbacks, runtime font features as TMP sets a new asset (on).
     /// </summary>
-    IEnumerator MeasureStartup(BenchmarkContext context, ScenarioRig rig, JObject record)
+    /// <exception cref="InvalidOperationException">The font is unassigned or its import settings exclude the font data.</exception>
+    TMP_FontAsset CreateProbeFont(Font font)
+    {
+        if (font == null) throw new InvalidOperationException("A TMP font probe of the scenario suite has no font file.");
+        var asset = TMP_FontAsset.CreateFontAsset(font, Mathf.RoundToInt(tmpFont.faceInfo.pointSize), tmpFont.atlasPadding,
+            tmpFont.atlasRenderMode, tmpFont.atlasWidth, tmpFont.atlasHeight);
+        if (asset == null)
+            throw new InvalidOperationException($"TMP cannot load '{font.name}'; its import settings must include the font data.");
+        asset.name = font.name + " SDF (probe)";
+        return asset;
+    }
+
+    static void DestroyProbeFont(TMP_FontAsset asset)
+    {
+        if (asset.atlasTextures != null)
+            foreach (var texture in asset.atlasTextures)
+                if (texture != null) Destroy(texture);
+        if (asset.material != null) Destroy(asset.material);
+        Destroy(asset);
+    }
+
+    /// <summary>A font file the TMP counters of counters.240 can draw with in a memory-only launch.</summary>
+    [Serializable]
+    struct TmpFontProbe
+    {
+        [Tooltip("Word of the participant id counters.240.tmp.font.<name>.")]
+        public string name;
+
+        [Tooltip("Font file the probe's TMP font asset is made from; its import settings must include the font data.")]
+        public Font font;
+    }
+
+    /// <summary>The case's first TMP arm, whose memory the case also measures with runtime font features off; null for a case without TMP.</summary>
+    static UniTextScenario FirstTmpArm(ScenarioCase scenarioCase)
+    {
+        foreach (var arm in scenarioCase.Arms)
+            if (arm.DrawsTmp)
+                return arm;
+        return null;
+    }
+
+    /// <summary>
+    /// Runs one shop case in one-shot rounds. The cold first screen opens after a uGUI screen of images, so neither
+    /// engine pays for the canvas; a case with a UI Toolkit arm gets the scenario panel for its duration.
+    /// </summary>
+    IEnumerator MeasureShopCase(BenchmarkContext context, ScenarioRig rig, ShopCase shopCase, JObject record)
     {
         yield return context.ThermalSettle();
-        var warmUp = rig.CreateRoot("uGUI warm-up");
-        for (var i = 0; i < WarmUpImages; i++)
+        if (shopCase.ColdResult)
         {
-            var image = new GameObject("Image", typeof(RectTransform), typeof(Image)) { layer = 5 }.GetComponent<Image>();
-            image.transform.SetParent(warmUp, false);
-            UniTextScenarios.PlaceCell(image, i, 4, WarmUpImages / 4);
-        }
-        for (var i = 0; i < SetupFrames; i++)
+            var warmUp = rig.CreateRoot("uGUI warm-up");
+            for (var i = 0; i < WarmUpImages; i++)
+            {
+                var image = new GameObject("Image", typeof(RectTransform), typeof(Image)) { layer = 5 }.GetComponent<Image>();
+                image.transform.SetParent(warmUp, false);
+                UniTextScenarios.PlaceCell(image, i, 4, WarmUpImages / 4);
+            }
+            for (var i = 0; i < SetupFrames; i++)
+                yield return null;
+            rig.Clear();
             yield return null;
-        rig.Clear();
-        yield return null;
+            record["sinceLaunchSeconds"] = Round(Time.realtimeSinceStartupAsDouble);
+            record["player"] = !Application.isEditor;
+        }
 
-        record["sinceLaunchSeconds"] = Round(Time.realtimeSinceStartupAsDouble);
-        record["player"] = !Application.isEditor;
-        var arms = new List<StartupArm> { new(rig, ScenarioEngine.UniText), new(rig, ScenarioEngine.Tmp) };
+        List<ShopArm> arms = null;
+#if !LIGHTSIDE_NO_UITOOLKIT
+        ScenarioPanel panel = null;
+#endif
         try
         {
+            if (shopCase.PersistentBar)
+            {
+                var bar = ShopLayout.BuildBar(rig);
+                for (var frame = 0; !BarDrawn(bar); frame++)
+                {
+                    if (frame == OneShotCommitFrames)
+                        throw new InvalidOperationException($"The persistent bar of '{shopCase.Id}' did not draw within {OneShotCommitFrames} frames.");
+                    yield return null;
+                }
+                record["persistentBar"] = new JObject
+                {
+                    ["texts"] = new JArray(ShopLayout.BarTexts),
+                    ["unitextLabels"] = ShopLayout.BarTexts.Length,
+                    ["tmpLabels"] = ShopLayout.BarTexts.Length
+                };
+            }
+            ShopContext shopContext;
+#if !LIGHTSIDE_NO_UITOOLKIT
+            if (shopCase.UsesPanel)
+            {
+                panel = new ScenarioPanel(panelSettings, labelTemplate, uiToolkitFont, uiToolkitFallbackFonts);
+                yield return panel.Ready();
+                shopContext = new ShopContext(rig, tmpFont, panel);
+            }
+            else shopContext = new ShopContext(rig, tmpFont);
+#else
+            shopContext = new ShopContext(rig, tmpFont);
+#endif
+            arms = shopCase.CreateArms(shopContext);
             var oneShotArms = new List<IBenchmarkOneShotArm>(arms);
-            yield return BenchmarkRounds.RunOneShots(UniTextScenarios.StartupId, oneShotArms,
-                Settings(UniTextScenarios.StartupId, context.Repeat), record);
+            yield return BenchmarkRounds.RunOneShots(shopCase.Id, oneShotArms,
+                Settings(shopCase.Id, context.Repeat, shopCase.ColdResult), record);
             var workload = new JObject();
             foreach (var arm in arms)
                 workload[arm.Id] = arm.Workload;
@@ -537,8 +726,26 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
         }
         finally
         {
+            if (arms != null)
+                foreach (var arm in arms)
+                    arm.Dispose();
+#if !LIGHTSIDE_NO_UITOOLKIT
+            panel?.Dispose();
+#endif
             rig.Clear();
+            UniText.UseParallel = true;
+            GlyphAtlas.forceSingleThreaded = false;
         }
+    }
+
+    /// <summary>Whether every label of <paramref name="bar"/> holds glyphs.</summary>
+    static bool BarDrawn(RectTransform bar)
+    {
+        foreach (var text in bar.GetComponentsInChildren<UniTextBase>())
+            if (text.GlyphCount == 0) return false;
+        foreach (var text in bar.GetComponentsInChildren<TMP_Text>())
+            if (text.textInfo.characterCount == 0) return false;
+        return true;
     }
 
     /// <summary>Steps <paramref name="scenario"/> through as many untimed frames as a slot measures under a Prof capture and ships the capture.</summary>
@@ -710,13 +917,46 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
         ["control"] = JValue.CreateNull()
     };
 
-    static string StartupKey(ScenarioEngine engine) =>
-        $"{UniTextScenarios.StartupId}.{(engine == ScenarioEngine.Tmp ? "tmp" : "unitext")}";
-
     static double Milliseconds(long since) =>
         (Stopwatch.GetTimestamp() - since) * 1000d / Stopwatch.Frequency;
 
     static double Round(double value) => Math.Round(value, 3);
+
+    /// <summary>
+    /// Snapshots at named moments of a memory launch: in <see cref="Managed"/> the managed heap, <c>gcUsedMemory</c> from
+    /// the profiler counter (-1 where the player has none) and <c>managedHeapBytes</c> from the garbage collector; in
+    /// <see cref="Fonts"/>, for a TMP arm, its font chain's tables (<see cref="TmpFontChain.Tables"/>).
+    /// </summary>
+    sealed class MemorySnapshots : IDisposable
+    {
+        readonly TMP_FontAsset tmpFont;
+        ProfilerRecorder gcUsed;
+
+        /// <param name="tmpFont">The TMP font of a TMP arm; null for any other participant.</param>
+        public MemorySnapshots(TMP_FontAsset tmpFont)
+        {
+            this.tmpFont = tmpFont;
+            gcUsed = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Used Memory", 1);
+            if (tmpFont != null) Fonts = new JObject { ["getFontFeaturesAtRuntime"] = TMP_Settings.getFontFeaturesAtRuntime };
+        }
+
+        public JObject Managed { get; } = new();
+
+        /// <summary>Null unless the participant draws TMP.</summary>
+        public JObject Fonts { get; }
+
+        public void Take(string moment)
+        {
+            Managed[moment] = new JObject
+            {
+                ["gcUsedMemory"] = gcUsed.Valid ? gcUsed.CurrentValue : -1,
+                ["managedHeapBytes"] = GC.GetTotalMemory(false)
+            };
+            if (Fonts != null) Fonts[moment] = new JObject { ["fonts"] = TmpFontChain.Tables(tmpFont) };
+        }
+
+        public void Dispose() => gcUsed.Dispose();
+    }
 
     /// <summary>A scenario as an arm of its case: <see cref="UniTextScenario.SetActive"/> shows and hides it, its parallel mode is set on activation.</summary>
     sealed class ScenarioArm : IBenchmarkArm
@@ -747,82 +987,11 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
 
         public void SlotEnds(int measuredFrames)
         {
+            Scenario.MeasuringEnds();
             Scenario.RequireCommits(measuredFrames);
             Scenario.Validate();
         }
 
         public void Describe(JObject arm) => Scenario.DescribeArm(arm);
-    }
-
-    /// <summary>One engine's first screen of shop labels as a one-shot arm: created by the measured call, cleared by the reset.</summary>
-    sealed class StartupArm : IBenchmarkOneShotArm
-    {
-        readonly ScenarioRig rig;
-        readonly ScenarioEngine engine;
-        RectTransform root;
-        MaskableGraphic[] labels;
-        bool captured;
-
-        public StartupArm(ScenarioRig rig, ScenarioEngine engine)
-        {
-            this.rig = rig;
-            this.engine = engine;
-            Id = StartupKey(engine);
-        }
-
-        public string Id { get; }
-
-        /// <summary>Texts and glyphs of the screen, read after the first round that committed it.</summary>
-        public JObject Workload { get; } = new();
-
-        public IEnumerator Prepare()
-        {
-            yield break;
-        }
-
-        public void Operate()
-        {
-            root = rig.CreateRoot("First screen");
-            labels = UniTextScenarios.FillPage(rig, engine, root, 0);
-        }
-
-        public bool Committed
-        {
-            get
-            {
-                foreach (var label in labels)
-                    if (Glyphs(label) == 0) return false;
-                return true;
-            }
-        }
-
-        public IEnumerator Reset()
-        {
-            UniTextScenarios.RequireGlyphs(root);
-            Workload["texts"] = labels.Length;
-            Workload["glyphs"] = UniTextScenarios.CountGlyphs(root);
-            if (!captured)
-            {
-                captured = true;
-                yield return BenchmarkScreenshot.Capture($"scenario-{Id}");
-            }
-            rig.Clear();
-            root = null;
-            labels = null;
-            for (var i = 0; i < SetupFrames; i++)
-                yield return null;
-        }
-
-        public void Describe(JObject arm)
-        {
-            arm["engine"] = engine == ScenarioEngine.Tmp ? "tmp" : "unitext";
-            arm["threads"] = engine == ScenarioEngine.Tmp ? JValue.CreateNull() : new JValue("parallel");
-            arm["style"] = UniTextBenchmarkEnvironment.Plain ? "plain" : "styled";
-            arm["load"] = Workload["texts"];
-            arm["baseline"] = false;
-        }
-
-        static int Glyphs(MaskableGraphic label) =>
-            label is UniTextBase uniText ? uniText.GlyphCount : ((TMP_Text)label).textInfo.characterCount;
     }
 }
