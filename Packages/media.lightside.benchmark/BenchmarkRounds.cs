@@ -83,7 +83,11 @@ namespace LightSide.Benchmark
         /// <summary>Seed of every round's slot order; <see cref="BenchmarkRounds.Seed"/> gives the stable one of a case.</summary>
         public int seed;
 
-        /// <summary>Rounds per case; every round visits every arm once.</summary>
+        /// <summary>
+        /// Rounds a case needs, its first round (a frame case's warm-up, a one-shot case's first operations) included; every
+        /// round visits every arm once, and <see cref="BenchmarkClockGuard"/> adds rounds until every arm has one fewer slots
+        /// counted at one main-thread speed.
+        /// </summary>
         public int rounds = 8;
 
         /// <summary>Stepped frames before a frame slot's measured frames.</summary>
@@ -167,12 +171,15 @@ namespace LightSide.Benchmark
         }
 
         /// <summary>
-        /// Warms every arm up, then runs <see cref="BenchmarkRoundSettings.rounds"/> rounds of frame slots and writes the
-        /// case record into <paramref name="record"/>: kind, seed, settings, arms, armInfo, clockThreads (the threads the
-        /// clock's hint session covers, <see cref="BenchmarkClock.CoverProcessThreads"/>), processCpu
-        /// (<see cref="BenchmarkProcessCpu.Describe"/>), warmup, thermal (one reading per round boundary) and rounds (order
-        /// and, per arm, <c>cpuMs</c>, <c>cpuSource</c>, the sampler's <c>metrics</c> and, where the player reads it,
-        /// <c>processCpuMs</c>: the process's CPU time on all threads over the measured frames, per frame). With
+        /// Warms every arm up, then runs a warm-up round and rounds of frame slots until every arm has
+        /// <see cref="BenchmarkRoundSettings.rounds"/> minus one slots counted at one main-thread speed
+        /// (<see cref="BenchmarkClockGuard"/>, judged on each slot's <c>metrics.clockSpeed</c>), and writes the case record
+        /// into <paramref name="record"/>: kind, seed, settings, arms, armInfo, clockThreads (the threads the clock's hint
+        /// session covers, <see cref="BenchmarkClock.CoverProcessThreads"/>), processCpu
+        /// (<see cref="BenchmarkProcessCpu.Describe"/>), warmup, thermal (one reading per round boundary), rounds (order,
+        /// <c>clock</c> and, per arm, <c>clock</c>, <c>cpuMs</c>, <c>cpuSource</c>, the sampler's <c>metrics</c> and, where the player reads it, <c>processCpuMs</c>:
+        /// the process's CPU time on all threads over the measured frames, per frame) and clockGuard
+        /// (<see cref="BenchmarkClockGuard.Finish"/>). With
         /// <c>-benchmarkGates</c> it adds <c>controlBase</c>, <c>controlFraction</c> and <c>controlMsAtCalibration</c>, and
         /// each control slot adds <c>controlBusyMs</c>, the median time of the busy loop in its measured frames: the
         /// positive control recovers when its <c>cpuMs</c> minus the base's of the same round equals it.
@@ -252,7 +259,8 @@ namespace LightSide.Benchmark
             var rounds = new JArray();
             record["thermal"] = thermal;
             record["rounds"] = rounds;
-            for (var round = 0; round < settings.rounds; round++)
+            var guard = new BenchmarkClockGuard(settings.rounds - 1);
+            for (var round = 0; round == 0 || !guard.Done; round++)
             {
                 var order = Shuffled(arms.Count, random);
                 var orderIds = new JArray();
@@ -264,6 +272,7 @@ namespace LightSide.Benchmark
                     GC.Collect();
                     GC.WaitForPendingFinalizers();
                     GC.Collect();
+                    var slot = new JObject();
                     BenchmarkClock.FillFor(expectedWork[index]);
                     arm.Activate();
                     for (var i = 0; i < settings.settleFrames; i++)
@@ -291,13 +300,9 @@ namespace LightSide.Benchmark
                         expectedWork[index] = BenchmarkStatistics.MedianSorted(slotWork);
                         arm.SlotEnds(settings.measuredFrames);
                         BenchmarkClock.ThrowOnFailure();
-                        var cpu = sampler.CpuMilliseconds(out var source);
-                        var slot = new JObject
-                        {
-                            ["cpuMs"] = cpu,
-                            ["cpuSource"] = source,
-                            ["metrics"] = sampler.Serialize(settings.includeSamples)
-                        };
+                        slot["cpuMs"] = sampler.CpuMilliseconds(out var source);
+                        slot["cpuSource"] = source;
+                        slot["metrics"] = sampler.Serialize(settings.includeSamples);
                         if (processCpu)
                             slot["processCpuMs"] = Math.Round(((processEnd - processStart) / 1e6 - fill * 1000d / Stopwatch.Frequency) / settings.measuredFrames, 4);
                         if (arm == control) slot["controlBusyMs"] = control.SlotBusyMilliseconds();
@@ -306,16 +311,23 @@ namespace LightSide.Benchmark
                     arm.Deactivate();
                 }
                 thermal.Add(BenchmarkThermal.Read());
-                rounds.Add(new JObject { ["round"] = round, ["warmup"] = round == 0, ["order"] = orderIds, ["slots"] = slots });
+                var roundRecord = new JObject { ["round"] = round, ["warmup"] = round == 0, ["order"] = orderIds, ["slots"] = slots };
+                if (round == 0) BenchmarkClockGuard.Note(roundRecord, slot => slot["metrics"]["clockSpeed"]);
+                else guard.Judge(roundRecord, slot => slot["metrics"]["clockSpeed"]);
+                rounds.Add(roundRecord);
             }
+            record["clockGuard"] = guard.Finish();
             BenchmarkClock.StopFilling();
         }
 
         /// <summary>
-        /// Runs <see cref="BenchmarkRoundSettings.rounds"/> rounds of one-shot slots (<see cref="BenchmarkOneShot.Measure"/>)
-        /// and writes the case record into <paramref name="record"/>: kind, coldResult, seed, settings, arms, armInfo,
-        /// clockThreads, processCpu, thermal and rounds (order and, per arm, the slot). Round 0 holds each arm's first
-        /// operation in the process; after it the hint session is extended to the threads those operations created, and
+        /// Runs rounds of one-shot slots (<see cref="BenchmarkOneShot.Measure"/>) until every arm has
+        /// <see cref="BenchmarkRoundSettings.rounds"/> minus one slots after round 0 counted at one main-thread speed
+        /// (<see cref="BenchmarkClockGuard"/>), and writes the case record into <paramref name="record"/>: kind, coldResult,
+        /// seed, settings, arms, armInfo, clockThreads, processCpu, thermal, rounds (order, <c>clock</c> and, per arm, the
+        /// slot with <c>clockSpeed</c>, the speed <see cref="BenchmarkOneShot.Measure"/> reads right before the operation,
+        /// and, after round 0, <c>clock</c>) and clockGuard. Round 0 holds each arm's first operation in the process, never repeats and carries its
+        /// speed unjudged; after it the hint session is extended to the threads those operations created, and
         /// clockThreads counts the threads it covers from round 1 on.
         /// </summary>
         /// <remarks>
@@ -353,7 +365,8 @@ namespace LightSide.Benchmark
             var rounds = new JArray();
             record["thermal"] = thermal;
             record["rounds"] = rounds;
-            for (var round = 0; round < settings.rounds; round++)
+            var guard = new BenchmarkClockGuard(settings.rounds - 1);
+            for (var round = 0; round == 0 || !guard.Done; round++)
             {
                 var order = Shuffled(arms.Count, random);
                 var orderIds = new JArray();
@@ -363,9 +376,9 @@ namespace LightSide.Benchmark
                     var arm = arms[index];
                     orderIds.Add(arm.Id);
                     if (arm == control) control.BusyIterations = BenchmarkClock.Iterations(OneShotControlTarget(baseWork, baseFirstWork));
+                    var slot = new JObject();
                     LogSlot("prepare", caseId, arm.Id, round);
                     yield return arm.Prepare();
-                    var slot = new JObject();
                     yield return BenchmarkOneShot.Measure(arm, settings.maxCommitFrames, slot, caseId, round);
                     BenchmarkClock.ThrowOnFailure();
                     if (arm == control)
@@ -378,7 +391,10 @@ namespace LightSide.Benchmark
                     yield return arm.Reset();
                 }
                 thermal.Add(BenchmarkThermal.Read());
-                rounds.Add(new JObject { ["round"] = round, ["order"] = orderIds, ["slots"] = slots });
+                var roundRecord = new JObject { ["round"] = round, ["order"] = orderIds, ["slots"] = slots };
+                if (round == 0) BenchmarkClockGuard.Note(roundRecord, slot => slot["clockSpeed"]);
+                else guard.Judge(roundRecord, slot => slot["clockSpeed"]);
+                rounds.Add(roundRecord);
                 if (round != 0) continue;
 
                 record["clockThreads"] = BenchmarkClock.CoverProcessThreads();
@@ -403,6 +419,7 @@ namespace LightSide.Benchmark
                 }
                 record["armInfo"] = info;
             }
+            record["clockGuard"] = guard.Finish();
             BenchmarkClock.StopFilling();
         }
 
@@ -631,6 +648,7 @@ namespace LightSide.Benchmark
     public static class BenchmarkOneShot
     {
         const int FrameTimingLagFrames = 8;
+        const double SpinMilliseconds = 400d;
 
         static RenderTexture fenceTarget;
 
@@ -654,13 +672,15 @@ namespace LightSide.Benchmark
 
         /// <summary>
         /// Sets the <see cref="BenchmarkClock"/> fill from the last frame's work so the slot's frames carry the load target,
-        /// fences the GPU, runs <see cref="IBenchmarkOneShotArm.Operate"/> under a stopwatch and steps frames until the arm
-        /// reports its result committed, then writes into <paramref name="slot"/>: <c>syncMs</c>; <c>frames</c>, the
-        /// completed frames until committed (frames to pixels); <c>workMs</c>, the update and canvas windows of those frames,
-        /// the synchronous call included; <c>processCpuMs</c> where the player reads it, the process's CPU time on all
+        /// fences the GPU, spins the main thread for 400 ms (<see cref="BenchmarkClock.Spin"/>) so the operation starts at
+        /// the highest clock the system allows, runs <see cref="IBenchmarkOneShotArm.Operate"/> under a stopwatch and steps
+        /// frames until the arm reports its result committed, then writes into <paramref name="slot"/>: <c>clockSpeed</c>,
+        /// the spin's speed over its last eight 5 ms windows; <c>syncMs</c>; <c>frames</c>, the completed frames until
+        /// committed (frames to pixels); <c>workMs</c>, the update and canvas windows of those frames, the synchronous call
+        /// included and the spin left out; <c>processCpuMs</c> where the player reads it, the process's CPU time on all
         /// threads from the call to the committed frame; per-frame <c>updateMs</c> and <c>canvasMs</c>; and
         /// <c>frameTimings</c>, FrameTimingManager's series of those frames and the next 8, in delivery order (its timings
-        /// arrive a few frames late).
+        /// arrive a few frames late, and the first frame's carries the spin).
         /// </summary>
         /// <remarks>
         /// Logs <c>operate</c> before the fence and <c>committed</c> after the committing frame
@@ -676,9 +696,12 @@ namespace LightSide.Benchmark
             var canvas = new double[maxFrames];
             using var sampler = new BenchmarkFrameSampler(maxFrames + FrameTimingLagFrames);
             var processCpu = BenchmarkProcessCpu.Available;
+            var spinStarted = Stopwatch.GetTimestamp();
+            slot["clockSpeed"] = BenchmarkStatistics.Summarize(BenchmarkClock.Spin(SpinMilliseconds), true, 4);
             var processStart = processCpu ? BenchmarkProcessCpu.Nanoseconds() : 0L;
             var fillStart = BenchmarkClock.FillTicks;
             var started = Stopwatch.GetTimestamp();
+            var spin = (started - spinStarted) * 1000d / Stopwatch.Frequency;
             arm.Operate();
             var syncMilliseconds = (Stopwatch.GetTimestamp() - started) * 1000d / Stopwatch.Frequency;
             var frames = 0;
@@ -686,7 +709,7 @@ namespace LightSide.Benchmark
             {
                 yield return null;
                 sampler.Sample();
-                update[frames] = BenchmarkFrameProbe.LastMilliseconds;
+                update[frames] = BenchmarkFrameProbe.LastMilliseconds - (frames == 0 ? spin : 0d);
                 canvas[frames] = BenchmarkFrameProbe.LastCanvasMilliseconds;
                 frames++;
                 if (arm.Committed) break;

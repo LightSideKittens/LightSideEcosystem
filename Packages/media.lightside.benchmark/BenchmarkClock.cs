@@ -40,6 +40,8 @@ namespace LightSide.Benchmark
         const double FillMarginMilliseconds = 4d;
         const double MinimumFillMilliseconds = 1d;
         const double FillChunkMilliseconds = 0.01;
+        const double SpinWindowMilliseconds = 5d;
+        const int SpinWindows = 8;
         const double CalibrationWarmupMilliseconds = 100d;
         const int CalibrationProbes = 8;
         const long CalibrationIterations = 200_000;
@@ -80,6 +82,17 @@ namespace LightSide.Benchmark
 
         /// <summary>Milliseconds the fill took in the most recently completed frame; zero where it did not run.</summary>
         internal static double LastFillMilliseconds { get; private set; }
+
+        /// <summary>
+        /// How fast the main thread ran during the fill of the most recently completed frame, as a share of the speed
+        /// <see cref="Start"/> priced <see cref="Busy"/> at; zero where the fill did not run.
+        /// </summary>
+        /// <remarks>
+        /// A phone that caps its clocks under load (a thermal daemon lowering the big cluster's ceiling) changes this from
+        /// one frame to the next; the fill runs right before the frame's measured work on the same thread, so it reads the
+        /// speed that work ran at.
+        /// </remarks>
+        internal static double LastFillSpeed { get; private set; }
 
         /// <summary>Stopwatch ticks the fill has taken since <see cref="Start"/>.</summary>
         internal static long FillTicks { get; private set; }
@@ -142,6 +155,7 @@ namespace LightSide.Benchmark
             StopFilling();
             LoadMilliseconds = 0;
             LastFillMilliseconds = 0;
+            LastFillSpeed = 0;
             if (installed)
             {
                 var loop = PlayerLoop.GetCurrentPlayerLoop();
@@ -182,6 +196,40 @@ namespace LightSide.Benchmark
             for (long i = 1; i <= iterations; i++)
                 accumulator += 1d / i;
             sink = accumulator;
+        }
+
+        /// <summary>
+        /// Keeps the calling thread busy for at least <paramref name="milliseconds"/> and returns its speed in each of the
+        /// last eight 5 ms windows, as a share of the speed <see cref="Start"/> priced <see cref="Busy"/> at: the speed
+        /// work started right after it runs at.
+        /// </summary>
+        /// <remarks>
+        /// A governor raises a core's clock with the load it has seen lately, up to the ceiling the system allows; after a
+        /// spin long enough to reach that ceiling, work that follows runs at it however light the frames before were, and
+        /// more work added after the spin cannot speed up what follows it.
+        /// </remarks>
+        /// <exception cref="InvalidOperationException"><see cref="Start"/> has not run.</exception>
+        internal static float[] Spin(double milliseconds)
+        {
+            var chunk = Iterations(FillChunkMilliseconds);
+            var windowTicks = (long)(SpinWindowMilliseconds * Stopwatch.Frequency / 1000d);
+            var windows = Math.Max(SpinWindows, (int)Math.Ceiling(milliseconds / SpinWindowMilliseconds));
+            var speeds = new float[SpinWindows];
+            for (var window = 0; window < windows; window++)
+            {
+                var begin = Stopwatch.GetTimestamp();
+                var deadline = begin + windowTicks;
+                var chunks = 0L;
+                long now;
+                do
+                {
+                    Busy(chunk);
+                    chunks++;
+                    now = Stopwatch.GetTimestamp();
+                } while (now < deadline);
+                speeds[window % SpinWindows] = (float)(Milliseconds(chunks * chunk) / ((now - begin) * 1000d / Stopwatch.Frequency));
+            }
+            return speeds;
         }
 
         /// <summary>
@@ -260,13 +308,16 @@ namespace LightSide.Benchmark
             var begin = Stopwatch.GetTimestamp();
             var deadline = begin + fillTicksPerFrame;
             var now = begin;
+            var chunks = 0L;
             while (now < deadline)
             {
                 Busy(fillChunkIterations);
+                chunks++;
                 now = Stopwatch.GetTimestamp();
             }
             FillTicks += now - begin;
             LastFillMilliseconds = (now - begin) * 1000d / Stopwatch.Frequency;
+            LastFillSpeed = chunks == 0 ? 0d : Milliseconds(chunks * fillChunkIterations) / LastFillMilliseconds;
         }
 
         static void Calibrate()
