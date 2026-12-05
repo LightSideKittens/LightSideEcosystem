@@ -265,7 +265,7 @@ namespace LightSide.Benchmark
             var rounds = new JArray();
             record["thermal"] = thermal;
             record["rounds"] = rounds;
-            var guard = new BenchmarkClockGuard(settings.rounds - 1);
+            var guard = new BenchmarkClockGuard(settings.rounds - 1, false);
             for (var round = 0; round == 0 || !guard.Done; round++)
             {
                 var order = Shuffled(arms.Count, random);
@@ -318,7 +318,7 @@ namespace LightSide.Benchmark
                 }
                 thermal.Add(BenchmarkThermal.Read());
                 var roundRecord = new JObject { ["round"] = round, ["warmup"] = round == 0, ["order"] = orderIds, ["slots"] = slots };
-                if (round == 0) BenchmarkClockGuard.Note(roundRecord, slot => slot["metrics"]["clockSpeed"]);
+                if (round == 0) guard.Note(roundRecord, slot => slot["metrics"]["clockSpeed"]);
                 else guard.Judge(roundRecord, slot => slot["metrics"]["clockSpeed"]);
                 rounds.Add(roundRecord);
             }
@@ -328,7 +328,7 @@ namespace LightSide.Benchmark
 
         /// <summary>
         /// Runs rounds of one-shot slots (<see cref="BenchmarkOneShot.Measure"/>) until every arm has
-        /// <see cref="BenchmarkRoundSettings.rounds"/> minus one slots after round 0 counted at one main-thread speed
+        /// <see cref="BenchmarkRoundSettings.rounds"/> minus one slots after round 0 counted at one clock level, every arm's
         /// (<see cref="BenchmarkClockGuard"/>), and writes the case record into <paramref name="record"/>: kind, coldResult,
         /// seed, settings, arms, armInfo, clockThreads, processCpu, thermal, rounds (order, <c>clock</c> and, per arm, the
         /// slot with <c>clockSpeed</c>, the speed <see cref="BenchmarkOneShot.Measure"/> reads right before the operation,
@@ -371,7 +371,7 @@ namespace LightSide.Benchmark
             var rounds = new JArray();
             record["thermal"] = thermal;
             record["rounds"] = rounds;
-            var guard = new BenchmarkClockGuard(settings.rounds - 1);
+            var guard = new BenchmarkClockGuard(settings.rounds - 1, true);
             for (var round = 0; round == 0 || !guard.Done; round++)
             {
                 var order = Shuffled(arms.Count, random);
@@ -398,7 +398,7 @@ namespace LightSide.Benchmark
                 }
                 thermal.Add(BenchmarkThermal.Read());
                 var roundRecord = new JObject { ["round"] = round, ["order"] = orderIds, ["slots"] = slots };
-                if (round == 0) BenchmarkClockGuard.Note(roundRecord, slot => slot["clockSpeed"]);
+                if (round == 0) guard.Note(roundRecord, slot => slot["clockSpeed"]);
                 else guard.Judge(roundRecord, slot => slot["clockSpeed"]);
                 rounds.Add(roundRecord);
                 if (round != 0) continue;
