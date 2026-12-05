@@ -9,26 +9,26 @@ using UnityEngine.LowLevel;
 namespace LightSide.Benchmark
 {
     /// <summary>
-    /// The CPU clock state a timing run measures under: every paced frame's main thread starts with fixed busy work that
-    /// brings its load to one target (the fill), and with <c>-benchmarkClock hint</c> (the default) an Android Performance Hint session where the device grants
+    /// The CPU clock state a timing run measures under: every paced frame's main thread starts with a busy wait that makes
+    /// the frame outlast its interval (the fill), and with <c>-benchmarkClock hint</c> (the default) an Android Performance Hint session where the device grants
     /// one (Android 12+) is told every frame is late; with <c>none</c> or without a session the governor alone sets the
     /// clocks. <see cref="Start"/> also prices <see cref="Busy"/> at the settled clock.
     /// </summary>
     /// <remarks>
-    /// A phone sets the main thread's speed from the load it sees in the frame, and a core waking from the frame's display
-    /// wait runs slowly for its first moments: while a frame leaves the main thread idle, more work in it, or work placed
-    /// earlier in it, changes how fast the frame's other work runs. The fill runs at the end of <c>Initialization</c>,
-    /// before every measured window; <see cref="FillFor"/> sizes it per slot to <see cref="LoadMilliseconds"/> minus the
-    /// arm's own work at the calibrated clock, and never below <see cref="MinimumFillMilliseconds"/>: every slot then loads
-    /// the main thread alike, and every frame's work, in frames over the load target too, starts on a core that is already
-    /// running. The fill is a fixed amount of work, not a fixed time: a governor that scales a thread's utilization by the
-    /// clock it ran at (schedutil) reads a busy-wait of fixed time as less load at a lower clock and lowers the clock
-    /// further, down to its floor in a slot with little work of its own, while fixed work reads as the same load at every
-    /// clock. The fill's time per frame is <see cref="LastFillMilliseconds"/> and its running total
+    /// A phone sets the main thread's clock from how frames load it: a frame that leaves the thread waiting for the display
+    /// reads as light, and the system lowers the clock, or caps it, while frames still finish in time, whatever share of
+    /// the interval the thread is busy; a frame that outlasts its interval keeps the thread busy and runs at the highest
+    /// clock the system allows. Light and heavy arms would run at different clocks. The fill runs at the end of
+    /// <c>Initialization</c>, before every measured window; <see cref="FillFor"/> sizes it per slot to
+    /// <see cref="LoadMilliseconds"/> minus the arm's own work, and never below <see cref="MinimumFillMilliseconds"/>: every
+    /// frame of every slot outlasts its interval, the next starts without waiting, and every arm runs at the ceiling the
+    /// system sets. The fill waits a fixed time, not a fixed amount of work, so a frame outlasts its interval at every
+    /// clock. Outlasting the interval keeps the thread busy only on players that start a late frame's successor at once;
+    /// WebGL players get no fill, since a browser starts frames at its own ticks and a frame that outlasts one may wait
+    /// for the next. The fill's time per frame is <see cref="LastFillMilliseconds"/> and its running total
     /// <see cref="FillTicks"/>; main-thread and process CPU are read without it.
     /// A frame's interval is at least the refresh interval, far above the 1 ms target, so every frame reads late and the
-    /// session holds the highest boost the system grants whatever a slot's own work is. That boost has a ceiling the system
-    /// sets; above it the main thread's speed still follows its load, which the fill equalizes.
+    /// session holds the highest boost the system grants whatever a slot's own work is.
     /// The session covers the main thread from <see cref="Start"/> and every thread of the process from each
     /// <see cref="CoverProcessThreads"/>, so worker threads an engine waits on run under the same boost as the main thread.
     /// <see cref="Busy"/> runs a fixed number of iterations, so its time measured inside a slot against
@@ -40,9 +40,10 @@ namespace LightSide.Benchmark
         struct FillMarker { }
 
         const double HintTargetMilliseconds = 1d;
-        const double FillMarginMilliseconds = 4d;
+        const double OverrunMilliseconds = 2d;
+        const double UnpacedIntervalMilliseconds = 4d;
         const double MinimumFillMilliseconds = 1d;
-        const double SpinChunkMilliseconds = 0.01;
+        const double ChunkMilliseconds = 0.01;
         const double SpinWindowMilliseconds = 5d;
         const int SpinWindows = 8;
         const double CalibrationWarmupMilliseconds = 100d;
@@ -60,18 +61,19 @@ namespace LightSide.Benchmark
         static bool fillInstalled;
         static string fillReason;
         static double frameIntervalMilliseconds;
-        static long fillIterations;
+        static long fillTicksPerFrame;
+        static long fillChunkIterations;
 
         /// <summary>
-        /// The main-thread load every paced frame is brought to, in milliseconds at the calibrated clock of fill plus update
-        /// and canvas work: the frame interval minus 4 ms or a quarter of it, whichever is more; 0 where frames are not paced.
+        /// The milliseconds of fill plus update and canvas work every paced frame is brought to: the frame interval plus
+        /// 2 ms; 0 where the fill is not installed.
         /// </summary>
         internal static double LoadMilliseconds { get; private set; }
 
         /// <summary>
         /// Sizes the fill from the next frame on for an arm doing <paramref name="workMilliseconds"/> of update and canvas
-        /// work per frame: busy work that takes the load target minus that work at the calibrated clock, at least
-        /// <see cref="MinimumFillMilliseconds"/>; nothing where frames are not paced.
+        /// work per frame: a busy wait of the load target minus that work, at least <see cref="MinimumFillMilliseconds"/>;
+        /// nothing where the fill is not installed.
         /// </summary>
         internal static void FillFor(double workMilliseconds) =>
             SetFill(LoadMilliseconds > 0 ? Math.Max(MinimumFillMilliseconds, LoadMilliseconds - workMilliseconds) : 0d);
@@ -79,7 +81,7 @@ namespace LightSide.Benchmark
         /// <summary>Turns the fill off from the next frame on.</summary>
         internal static void StopFilling() => SetFill(0d);
 
-        static void SetFill(double milliseconds) => fillIterations = milliseconds > 0 ? Iterations(milliseconds) : 0;
+        static void SetFill(double milliseconds) => fillTicksPerFrame = (long)(milliseconds * Stopwatch.Frequency / 1000d);
 
         /// <summary>Milliseconds the fill took in the most recently completed frame; zero where it did not run.</summary>
         internal static double LastFillMilliseconds { get; private set; }
@@ -212,7 +214,7 @@ namespace LightSide.Benchmark
         /// <exception cref="InvalidOperationException"><see cref="Start"/> has not run.</exception>
         internal static float[] Spin(double milliseconds)
         {
-            var chunk = Iterations(SpinChunkMilliseconds);
+            var chunk = Iterations(ChunkMilliseconds);
             var windowTicks = (long)(SpinWindowMilliseconds * Stopwatch.Frequency / 1000d);
             var windows = Math.Max(SpinWindows, (int)Math.Ceiling(milliseconds / SpinWindowMilliseconds));
             var speeds = new float[SpinWindows];
@@ -259,17 +261,22 @@ namespace LightSide.Benchmark
 
         static void InstallFill()
         {
+            if (Application.platform == RuntimePlatform.WebGLPlayer)
+            {
+                fillReason = "A browser starts frames at its own ticks, and a frame that outlasts one may wait for the next.";
+                return;
+            }
             frameIntervalMilliseconds = FrameIntervalMilliseconds();
-            var load = frameIntervalMilliseconds - Math.Max(FillMarginMilliseconds, frameIntervalMilliseconds / 4d);
-            if (load <= 0)
+            if (frameIntervalMilliseconds < UnpacedIntervalMilliseconds)
             {
                 fillReason = frameIntervalMilliseconds > 0
-                    ? $"Frames are paced every {frameIntervalMilliseconds:0.###} ms, too short to fill."
+                    ? $"Frames are paced every {frameIntervalMilliseconds:0.###} ms, shorter than a frame's own work, so none waits."
                     : "Frames are not paced: the main thread waits for no display.";
                 return;
             }
             fillReason = null;
-            LoadMilliseconds = load;
+            LoadMilliseconds = frameIntervalMilliseconds + OverrunMilliseconds;
+            fillChunkIterations = Iterations(ChunkMilliseconds);
             StopFilling();
             FillTicks = 0;
             BenchmarkFrameProbe.Install();
@@ -281,42 +288,45 @@ namespace LightSide.Benchmark
         }
 
         /// <summary>
-        /// The interval frames are paced at: mobile and web players at the target frame rate capped by the display, other
-        /// players at the display divided by the vertical-sync count, or at the target frame rate without one; 0 when frames
-        /// run unpaced.
+        /// The interval frames are paced at: mobile players at the target frame rate capped by the display, other players at
+        /// the display divided by the vertical-sync count, or at the target frame rate without one; 0 when frames run
+        /// unpaced.
         /// </summary>
         static double FrameIntervalMilliseconds()
         {
             var refresh = Screen.currentResolution.refreshRateRatio.value;
             var target = Application.targetFrameRate;
             double rate;
-#if UNITY_WEBGL && !UNITY_EDITOR
-            rate = target > 0 && target < refresh ? target : refresh;
-#else
             if (Application.isMobilePlatform)
                 rate = Math.Min(target > 0 ? target : 30, refresh);
             else if (QualitySettings.vSyncCount > 0)
                 rate = refresh / QualitySettings.vSyncCount;
             else
                 rate = target;
-#endif
             return rate > 0 ? 1000d / rate : 0d;
         }
 
         static void Fill()
         {
-            if (fillIterations == 0)
+            if (fillTicksPerFrame == 0)
             {
                 LastFillMilliseconds = 0;
                 LastFillSpeed = 0;
                 return;
             }
             var begin = Stopwatch.GetTimestamp();
-            Busy(fillIterations);
-            var ticks = Stopwatch.GetTimestamp() - begin;
-            FillTicks += ticks;
-            LastFillMilliseconds = ticks * 1000d / Stopwatch.Frequency;
-            LastFillSpeed = Milliseconds(fillIterations) / LastFillMilliseconds;
+            var deadline = begin + fillTicksPerFrame;
+            var chunks = 0L;
+            long now;
+            do
+            {
+                Busy(fillChunkIterations);
+                chunks++;
+                now = Stopwatch.GetTimestamp();
+            } while (now < deadline);
+            FillTicks += now - begin;
+            LastFillMilliseconds = (now - begin) * 1000d / Stopwatch.Frequency;
+            LastFillSpeed = Milliseconds(chunks * fillChunkIterations) / LastFillMilliseconds;
         }
 
         static void Calibrate()
