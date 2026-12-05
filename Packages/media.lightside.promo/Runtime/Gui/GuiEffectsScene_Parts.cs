@@ -52,19 +52,19 @@ namespace LightSide.Promo
 
                 var tabsControl = Add("Tabs", TabsAt);
                 tabsControl.transform.Find("Pages").gameObject.SetActive(false);
-                tabsControl.GetComponent<UniLayout>().Height = LayoutSize.Fixed;
+                tabsControl.GetComponent<UniLayout>().Layout.Height = LayoutSize.Fixed;
                 ((RectTransform)tabsControl.transform).sizeDelta = new Vector2(TabStep * Pages.Length + 20f, StripHeight);
                 var strip = tabsControl.transform.Find("Strip");
-                var last = strip.GetComponentsInChildren<UniToggle>(true)[^1].gameObject;
-                while (strip.GetComponentsInChildren<UniToggle>(true).Length < Pages.Length)
-                    Object.Instantiate(last, last.transform.parent, false);
-                tabs = strip.GetComponentsInChildren<UniToggle>(true);
+                var last = strip.GetChild(strip.childCount - 1).gameObject;
+                while (strip.childCount < Pages.Length) Object.Instantiate(last, strip, false);
+                tabs = strip.GetComponent<UniChoice>();
+                tabs.Source.Kind = null;
+                tabs.Items.Refresh();
                 for (var i = 0; i < Pages.Length; i++)
                 {
-                    var caption = tabs[i].GetComponentInChildren<UniText>(true);
+                    var caption = strip.GetChild(i).GetComponentInChildren<UniText>(true);
                     caption.Text = Pages[i].name;
                     caption.FontSize = TabText;
-                    tabs[i].Shows = null;
                 }
 
                 var pagerControl = Add("Pager", PagerAt);
@@ -97,8 +97,8 @@ namespace LightSide.Promo
                     }
                 }
 
-                sliders = new UniShapeValue[rows.Count];
-                for (var i = 0; i < rows.Count; i++) sliders[i] = rows[i].GetComponentInChildren<UniShapeValue>(true);
+                sliders = new UniRange[rows.Count];
+                for (var i = 0; i < rows.Count; i++) sliders[i] = rows[i].GetComponentInChildren<UniRange>(true);
                 var beats = new System.Collections.Generic.List<Beat>();
                 var tab = 0;
                 foreach (var drag in Drags)
@@ -127,9 +127,9 @@ namespace LightSide.Promo
             private readonly ShinyEffect shine;
             private readonly DissolveEffect dissolve;
             private readonly PixelateEffect pixelate;
-            private readonly UniToggle[] tabs;
+            private readonly UniChoice tabs;
             private readonly UniPager pager;
-            private readonly UniShapeValue[] sliders;
+            private readonly UniRange[] sliders;
 
             private static string TabId(int page) => Pages[page].name + " tab";
 
@@ -160,8 +160,7 @@ namespace LightSide.Promo
                     pressed = ClickAt(TabId(i));
                 }
 
-                for (var i = 0; i < tabs.Length; i++)
-                    if (tabs[i].On != (i == page)) tabs[i].On = i == page;
+                tabs.Value = page;
                 pager.GoTo(page, played - pressed < PageGlide);
 
                 for (var i = 0; i < sliders.Length; i++) sliders[i].TrackTo(Slid(i, played));
@@ -278,7 +277,7 @@ namespace LightSide.Promo
                 stage.Box(note.rectTransform, new Vector2(0f, 20f), new Vector2(GlassSize.x - 60f, 22f));
                 slider = Add("Slider", SliderAt);
                 ((RectTransform)slider.transform).sizeDelta = new Vector2(GlassSize.x - 60f, 28f);
-                level = slider.GetComponentInChildren<UniShapeValue>(true);
+                level = slider.GetComponentInChildren<UniRange>(true);
                 var resume = Add("Button", new Vector2(-80f, -GlassSize.y * 0.5f + 46f));
                 Kit.Relabel(resume, "Button", "Resume");
                 var quit = Add("Button", new Vector2(80f, -GlassSize.y * 0.5f + 46f));
@@ -298,7 +297,7 @@ namespace LightSide.Promo
             private readonly GameObject glass;
             private readonly GameObject slider;
             private readonly BlurEffect blur;
-            private readonly UniShapeValue level;
+            private readonly UniRange level;
             private readonly Grip grip;
 
             protected override void PoseAction(float played)

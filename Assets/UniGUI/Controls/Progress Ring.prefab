@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 8068011883157730931}
   - component: {fileID: 8593015454836717180}
   - component: {fileID: 1434844541589894946}
-  - component: {fileID: 3036775756704400712}
   - component: {fileID: 6547245054770887041}
   m_Layer: 5
   m_Name: Label
@@ -92,20 +91,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
---- !u!114 &3036775756704400712
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1681078447116246263}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9bb6dad575f19514a8aea7b5529f19b5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LightSide.UniGUI::LightSide.UniTextSwatch
-  swatch: Ink
-  opacity: 1
 --- !u!114 &6547245054770887041
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -186,10 +171,11 @@ MonoBehaviour:
   hitTest: 0
   hitTolerance: 0
   color: {r: 1, g: 1, b: 1, a: 1}
+  opacity: 1
   material: {fileID: 0}
   raycastTarget: 0
   shape:
-    rid: 7892641974859595795
+    rid: 1686326731377792032
   rect:
     anchorMin: {x: 0, y: 0}
     anchorMax: {x: 1, y: 1}
@@ -198,17 +184,47 @@ MonoBehaviour:
     pivot: {x: 0.5, y: 0.5}
     rotation: 0
   fit: 0
-  paints:
-    rid: 7892641974859595796
   layers:
     items:
-    - rid: 7892641974859595797
+    - rid: 1407449472641269697
   raycastPadding: {x: 0, y: 0, z: 0, w: 0}
   maskable: 1
   references:
     version: 2
     RefIds:
-    - rid: 7892641974859595795
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 1407449472641269697
+      type: {class: FillLayer, ns: LightSide, asm: LightSide.UniShapes}
+      data:
+        nodeId:
+          high: 7612476664885706988
+          low: 15459664229500370229
+        disabled: 0
+        rect:
+          anchorMin: {x: 0, y: 0}
+          anchorMax: {x: 1, y: 1}
+          anchoredPosition: {x: 0, y: 0}
+          sizeDelta: {x: 0, y: 0}
+          pivot: {x: 0.5, y: 0.5}
+          rotation: 0
+        paint:
+          tint:
+            serializedVersion: 2
+            rgba: 4294967295
+          color:
+            serializedVersion: 2
+            rgba: 4280491290
+          blend: 0
+          source:
+            rid: -2
+          projection:
+            rid: -2
+          slice: 0
+          sliceScale: 1
+          outlineImage: 0
+        feather: 0
+    - rid: 1686326731377792032
       type: {class: PrimitiveShapeProvider, ns: LightSide, asm: LightSide.UniShapes}
       data:
         kind: 11
@@ -227,82 +243,6 @@ MonoBehaviour:
         chord: 0.5
         skew: 20
         taper: 20
-    - rid: 7892641974859595796
-      type: {class: GlobalSettingsShapePaintProvider, ns: LightSide, asm: LightSide.UniShapes}
-      data: 
-    - rid: 7892641974859595797
-      type: {class: FillLayer, ns: LightSide, asm: LightSide.UniShapes}
-      data:
-        nodeId:
-          high: 4924755671302674542
-          low: 6783926321175212704
-        disabled: 0
-        rect:
-          anchorMin: {x: 0, y: 0}
-          anchorMax: {x: 1, y: 1}
-          anchoredPosition: {x: 0, y: 0}
-          sizeDelta: {x: 0, y: 0}
-          pivot: {x: 0.5, y: 0.5}
-          rotation: 0
-        paint:
-          paint:
-            source:
-              kind: 0
-              color: {r: 1, g: 1, b: 1, a: 1}
-              gradient:
-                stops:
-                - time: 0
-                  color: {r: 0, g: 0, b: 0, a: 1}
-                - time: 1
-                  color: {r: 1, g: 1, b: 1, a: 1}
-                interpolation: 0
-              texture: {fileID: 0}
-              sprite: {fileID: 0}
-              dither: 0
-            projection:
-              kind: 0
-              fit: 0
-              spread: 0
-              angle: 0
-              scale: 1
-              offset: {x: 0, y: 0}
-            blend: 0
-          swatch: Inset
-          followShape: 0
-          pattern:
-            element:
-              kind: 1
-              uniformRadius: 1
-              radius: 16
-              cornerRadii: {x: 16, y: 16, z: 16, w: 16}
-              smoothing: 0
-              cornerStyle: 0
-              cap: 0
-              rounding: 0
-              starPoints: 5
-              starSharpness: 0.5
-              start: -45
-              end: 225
-              thickness: 0.3
-              chord: 0.5
-              skew: 20
-              taper: 20
-            cells: {x: 8, y: 8}
-            layout: 0
-            rotation: 0
-            softness: 0
-            drive: 1
-            curve:
-              kind: 0
-              type: 0
-              controls: {x: 0, y: 0, z: 0, w: 0}
-              keys: []
-              authoredControls: {x: 0, y: 0, z: 0, w: 0}
-              authoredKeys: []
-          outlineImage: 0
-          slice: 0
-          sliceScale: 1
-        feather: 0
 --- !u!1 &6009497615834296514
 GameObject:
   m_ObjectHideFlags: 0
@@ -364,10 +304,11 @@ MonoBehaviour:
   hitTest: 0
   hitTolerance: 0
   color: {r: 1, g: 1, b: 1, a: 1}
+  opacity: 1
   material: {fileID: 0}
   raycastTarget: 0
   shape:
-    rid: 7892641974859595798
+    rid: 2667499847093958256
   rect:
     anchorMin: {x: 0, y: 0}
     anchorMax: {x: 1, y: 1}
@@ -376,17 +317,47 @@ MonoBehaviour:
     pivot: {x: 0.5, y: 0.5}
     rotation: 0
   fit: 0
-  paints:
-    rid: 7892641974859595799
   layers:
     items:
-    - rid: 7892641974859595800
+    - rid: 167935461218596913
   raycastPadding: {x: 0, y: 0, z: 0, w: 0}
   maskable: 1
   references:
     version: 2
     RefIds:
-    - rid: 7892641974859595798
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 167935461218596913
+      type: {class: FillLayer, ns: LightSide, asm: LightSide.UniShapes}
+      data:
+        nodeId:
+          high: 9001617383663315413
+          low: 7684164159240300107
+        disabled: 0
+        rect:
+          anchorMin: {x: 0, y: 0}
+          anchorMax: {x: 1, y: 1}
+          anchoredPosition: {x: 0, y: 0}
+          sizeDelta: {x: 0, y: 0}
+          pivot: {x: 0.5, y: 0.5}
+          rotation: 0
+        paint:
+          tint:
+            serializedVersion: 2
+            rgba: 4294967295
+          color:
+            serializedVersion: 2
+            rgba: 4294937933
+          blend: 0
+          source:
+            rid: -2
+          projection:
+            rid: -2
+          slice: 0
+          sliceScale: 1
+          outlineImage: 0
+        feather: 0
+    - rid: 2667499847093958256
       type: {class: PrimitiveShapeProvider, ns: LightSide, asm: LightSide.UniShapes}
       data:
         kind: 10
@@ -400,87 +371,11 @@ MonoBehaviour:
         starPoints: 5
         starSharpness: 0.5
         start: 90
-        end: -53.96
+        end: -53.960007
         thickness: 0.14
         chord: 0.5
         skew: 20
         taper: 20
-    - rid: 7892641974859595799
-      type: {class: GlobalSettingsShapePaintProvider, ns: LightSide, asm: LightSide.UniShapes}
-      data: 
-    - rid: 7892641974859595800
-      type: {class: FillLayer, ns: LightSide, asm: LightSide.UniShapes}
-      data:
-        nodeId:
-          high: 4638269872402343767
-          low: 9791984733453162380
-        disabled: 0
-        rect:
-          anchorMin: {x: 0, y: 0}
-          anchorMax: {x: 1, y: 1}
-          anchoredPosition: {x: 0, y: 0}
-          sizeDelta: {x: 0, y: 0}
-          pivot: {x: 0.5, y: 0.5}
-          rotation: 0
-        paint:
-          paint:
-            source:
-              kind: 0
-              color: {r: 1, g: 1, b: 1, a: 1}
-              gradient:
-                stops:
-                - time: 0
-                  color: {r: 0, g: 0, b: 0, a: 1}
-                - time: 1
-                  color: {r: 1, g: 1, b: 1, a: 1}
-                interpolation: 0
-              texture: {fileID: 0}
-              sprite: {fileID: 0}
-              dither: 0
-            projection:
-              kind: 0
-              fit: 0
-              spread: 0
-              angle: 0
-              scale: 1
-              offset: {x: 0, y: 0}
-            blend: 0
-          swatch: Accent
-          followShape: 0
-          pattern:
-            element:
-              kind: 1
-              uniformRadius: 1
-              radius: 16
-              cornerRadii: {x: 16, y: 16, z: 16, w: 16}
-              smoothing: 0
-              cornerStyle: 0
-              cap: 0
-              rounding: 0
-              starPoints: 5
-              starSharpness: 0.5
-              start: -45
-              end: 225
-              thickness: 0.3
-              chord: 0.5
-              skew: 20
-              taper: 20
-            cells: {x: 8, y: 8}
-            layout: 0
-            rotation: 0
-            softness: 0
-            drive: 1
-            curve:
-              kind: 0
-              type: 0
-              controls: {x: 0, y: 0, z: 0, w: 0}
-              keys: []
-              authoredControls: {x: 0, y: 0, z: 0, w: 0}
-              authoredKeys: []
-          outlineImage: 0
-          slice: 0
-          sliceScale: 1
-        feather: 0
 --- !u!114 &754154743347822875
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -497,19 +392,19 @@ MonoBehaviour:
   value: 0.4
   min: 0
   max: 1
-  floor: {fileID: 0}
-  ceiling: {fileID: 0}
   step: 0
+  wrap: 0
   bindings:
   - target:
+      role: 
       node:
         high: 0
         low: 0
       member: shape.end
     value:
-      rid: 7892641974859595801
+      rid: 6944694454574028863
     to:
-      rid: 7892641974859595802
+      rid: 4777122744284208323
     ease:
       kind: 0
       type: 0
@@ -517,12 +412,8 @@ MonoBehaviour:
       keys: []
       authoredControls: {x: 0, y: 0, z: 0, w: 0}
       authoredKeys: []
-  gesture:
-    rid: -2
   source:
     rid: -2
-  keys: {fileID: 0}
-  keyAxis: 1
   travelSeconds: 0.2
   travelEase:
     kind: 1
@@ -531,20 +422,19 @@ MonoBehaviour:
     keys: []
     authoredControls: {x: 0.2, y: 0, z: 0, w: 1}
     authoredKeys: []
-  wrap: 0
   references:
     version: 2
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 7892641974859595801
-      type: {class: __PropertyValue_float, ns: LightSide, asm: LightSide.Core}
-      data:
-        value: 90
-    - rid: 7892641974859595802
+    - rid: 4777122744284208323
       type: {class: __PropertyValue_float, ns: LightSide, asm: LightSide.Core}
       data:
         value: -269.9
+    - rid: 6944694454574028863
+      type: {class: __PropertyValue_float, ns: LightSide, asm: LightSide.Core}
+      data:
+        value: 90
 --- !u!1 &7465375575021214698
 GameObject:
   m_ObjectHideFlags: 0
@@ -554,6 +444,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 419286639073238159}
+  - component: {fileID: 5028208274871786485}
   m_Layer: 5
   m_Name: Progress Ring
   m_TagString: Untagged
@@ -583,3 +474,85 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &5028208274871786485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7465375575021214698}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000dd1ddeaf85594783e77941cbd9216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniValues::LightSide.UniStyles
+  roles:
+  - rid: 1340168099717122729
+  - rid: 1340167000205494518
+  - rid: 1340165900693866307
+  host: {fileID: 0}
+  bindings:
+    entries:
+    - rid: 3038049139169036667
+    - rid: 3038048039657408456
+    - rid: 3038051338192293089
+  states:
+    rules:
+      items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 1340165900693866307
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Label
+        component: {fileID: 1434844541589894946}
+    - rid: 1340167000205494518
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Value
+        component: {fileID: 5490638349269259441}
+    - rid: 1340168099717122729
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Groove
+        component: {fileID: 891494858834132098}
+    - rid: 3038048039657408456
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Value
+          node:
+            high: 9001617383663315413
+            low: 7684164159240300107
+          member: paint.color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 464942d1a3dd54688c109ebc86e2f931
+        opacity: 1
+    - rid: 3038049139169036667
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Groove
+          node:
+            high: 7612476664885706988
+            low: 15459664229500370229
+          member: paint.color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 1731ad0ba5dc59fda3a9f26d81d758af
+        opacity: 1
+    - rid: 3038051338192293089
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Label
+          node:
+            high: 0
+            low: 0
+          member: color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
+        opacity: 1

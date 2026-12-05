@@ -14,7 +14,8 @@ using Object = UnityEngine.Object;
 /// </summary>
 /// <remarks>
 /// Shown rows are read from Core's registry of serialized rows on a panel (<c>AnimatedPropertyVisual.attached</c>); the
-/// check runs on the first tick after their count changed and then held.
+/// check runs on the first tick after their count changed and then held. A row stays registered until its inspector is
+/// rebuilt, after its <see cref="SerializedObject"/> may already be disposed, so targets come from the row's own record.
 /// </remarks>
 [InitializeOnLoad]
 internal static class InspectorCoverage
@@ -29,6 +30,7 @@ internal static class InspectorCoverage
     private static readonly IEnumerable shownRows;
     private static readonly Func<int> shownCount;
     private static readonly FieldInfo rowBinding;
+    private static readonly FieldInfo rowTargets;
     private static readonly HashSet<Type> checkedTypes = new();
     private static Dictionary<Type, bool> houseEditors;
     private static int lastCount;
@@ -42,8 +44,12 @@ internal static class InspectorCoverage
                    throw new InvalidOperationException("AnimatedPropertyVisual no longer keeps its shown rows in 'attached'.");
         shownRows = (IEnumerable)rows;
         shownCount = (Func<int>)Delegate.CreateDelegate(typeof(Func<int>), rows, rows.GetType().GetProperty("Count")!.GetGetMethod());
-        rowBinding = registry.GetNestedType("Tracker", hidden)?.GetField("binding", hidden) ??
+        var tracker = registry.GetNestedType("Tracker", hidden) ??
+                      throw new InvalidOperationException("AnimatedPropertyVisual no longer tracks its rows with 'Tracker'.");
+        rowBinding = tracker.GetField("binding", hidden) ??
                      throw new InvalidOperationException("AnimatedPropertyVisual's row tracker no longer holds its 'binding'.");
+        rowTargets = tracker.GetField("targets", hidden) ??
+                     throw new InvalidOperationException("AnimatedPropertyVisual's row tracker no longer holds its 'targets'.");
         EditorApplication.update += Update;
     }
 
@@ -67,9 +73,10 @@ internal static class InspectorCoverage
         var drawn = new Dictionary<Object, HashSet<string>>();
         foreach (var row in shownRows)
         {
-            var binding = (SerializedPropertyBinding)rowBinding.GetValue(row);
-            var target = binding.SerializedObject.targetObject;
+            var targets = (Object[])rowTargets.GetValue(row);
+            var target = targets.Length > 0 ? targets[0] : null;
             if (target == null || checkedTypes.Contains(target.GetType())) continue;
+            var binding = (SerializedPropertyBinding)rowBinding.GetValue(row);
             if (!drawn.TryGetValue(target, out var names)) drawn[target] = names = new HashSet<string>();
             var path = binding.PropertyPath;
             var dot = path.IndexOf('.');

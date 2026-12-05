@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 namespace LightSide.Promo
 {
@@ -107,14 +106,14 @@ namespace LightSide.Promo
             protected static void Size(GameObject control, Vector2 size)
             {
                 var layout = control.GetComponent<UniLayout>();
-                layout.Width = LayoutSize.Fixed;
-                layout.Height = LayoutSize.Fixed;
+                layout.Layout.Width = LayoutSize.Fixed;
+                layout.Layout.Height = LayoutSize.Fixed;
                 ((RectTransform)control.transform).sizeDelta = size;
             }
 
             /// <summary>
-            /// Registers the cursor each part of <paramref name="control"/> asks the kit for over its own rect: a value
-            /// gesture's declared cursor, the text beam over editable text, the column cursor over a column's resize edge,
+            /// Registers the cursor each part of <paramref name="control"/> asks the kit for over its own rect: a
+            /// range's cursor, the text beam over editable text, the column cursor over a column's resize edge,
             /// a window's resize cursors over its edges and corners.
             /// A control whose root takes the pointer first claims the plain cursor over all of itself, hiding what earlier
             /// controls claim beneath it, as it hides them from the pointer.
@@ -123,9 +122,9 @@ namespace LightSide.Promo
             {
                 if (control.TryGetComponent<UniShapeBase>(out var face) && face.RaycastTarget)
                     stage.Cursors.Add((RectTransform)control.transform, CursorType.Default);
-                foreach (var value in control.GetComponentsInChildren<UniShapeValue>(true))
-                    if (value.Cursor != CursorType.Default)
-                        stage.Cursors.Add((RectTransform)value.transform, value.Cursor);
+                foreach (var range in control.GetComponentsInChildren<UniRange>(true))
+                    if (range.Cursor != CursorType.Default)
+                        stage.Cursors.Add((RectTransform)range.transform, range.Cursor);
                 foreach (var editable in control.GetComponentsInChildren<UniTextEditable>(true))
                     stage.Cursors.Add((RectTransform)editable.transform, CursorType.Text);
                 foreach (var edge in control.GetComponentsInChildren<UniColumnResize>(true))
@@ -188,11 +187,11 @@ namespace LightSide.Promo
                 row.pivot = new Vector2(0f, 0.5f);
                 row.anchoredPosition = native;
                 var layout = row.gameObject.AddComponent<UniLayout>();
-                layout.Mode = LayoutMode.Row;
-                layout.Gap = new Vector2(gap, gap);
-                layout.AlignY = LayoutAlign.Center;
-                layout.Width = LayoutSize.Hug;
-                layout.Height = LayoutSize.Hug;
+                layout.Layout.Mode = LayoutMode.Row;
+                layout.Layout.Gap = new Vector2(gap, gap);
+                layout.Layout.AlignY = LayoutAlign.Center;
+                layout.Layout.Width = LayoutSize.Hug;
+                layout.Layout.Height = LayoutSize.Hug;
                 foreach (var control in controls) control.transform.SetParent(row, false);
                 return row;
             }
@@ -308,16 +307,25 @@ namespace LightSide.Promo
             }
 
             /// <summary>
-            /// Clicks <paramref name="control"/> through its own pointer handlers — down, up, click — as a press of the left
-            /// button would, so it takes the press the way the kit takes a person's: focus as from a pointer, and whatever
-            /// its click does.
+            /// Taps <paramref name="control"/> at its center with a scripted finger at the next update, so it takes the press
+            /// the way the kit takes a person's: focus as from a pointer, and whatever its click does.
             /// </summary>
             protected static void Click(GameObject control)
             {
-                var press = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
-                ExecuteEvents.Execute(control, press, ExecuteEvents.pointerDownHandler);
-                ExecuteEvents.Execute(control, press, ExecuteEvents.pointerUpHandler);
-                ExecuteEvents.Execute(control, press, ExecuteEvents.pointerClickHandler);
+                var system = LightSideEventSystem.Of(control) ??
+                             throw new InvalidOperationException($"[Promo] No LightSideEventSystem takes input for '{control.name}'.");
+                var rect = (RectTransform)control.transform;
+                var at = RectTransformUtility.WorldToScreenPoint(EyeOf(rect), rect.TransformPoint(rect.rect.center));
+                system.DriveScriptedPointer(ScriptedFinger, at, true, PointerKind.Touch);
+                system.DriveScriptedPointer(ScriptedFinger, at, false, PointerKind.Touch);
+            }
+
+            private const int ScriptedFinger = 7;
+
+            private static Camera EyeOf(Transform target)
+            {
+                var canvas = target.GetComponentInParent<Canvas>().rootCanvas;
+                return canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
             }
 
             /// <summary>Requires the press named <paramref name="id"/> to land inside what <paramref name="target"/> answers as it presses.</summary>
@@ -376,9 +384,10 @@ namespace LightSide.Promo
             {
                 var native = Native(point);
                 var world = Holder.TransformPoint(native);
-                foreach (var receiver in Holder.GetComponentsInChildren<UnityEngine.EventSystems.IEventSystemHandler>())
+                foreach (var behaviour in Holder.GetComponentsInChildren<Behaviour>())
                 {
-                    if (receiver is not Behaviour { enabled: true } behaviour) continue;
+                    if (!behaviour.enabled || behaviour is not (IPointerPressReceiver or IPointerClickReceiver or IDragReceiver
+                            or IPointerHoverReceiver or IScrollReceiver)) continue;
                     var rect = (RectTransform)behaviour.transform;
                     if (rect.rect.Contains(rect.InverseTransformPoint(world))) return;
                 }
@@ -399,12 +408,12 @@ namespace LightSide.Promo
             {
                 public Flick(UniShapeValue wheel, string id, int cells)
                 {
-                    Scroll = wheel.GetComponentInChildren<UniLayoutScroll>(true);
+                    Scroll = wheel.GetComponentInChildren<UniScrollView>(true);
                     Id = id;
                     Cells = cells;
                 }
 
-                public UniLayoutScroll Scroll { get; }
+                public UniScrollView Scroll { get; }
                 public string Id { get; }
                 public int Cells { get; }
 
@@ -441,87 +450,24 @@ namespace LightSide.Promo
 
                 public GameObject Control { get; }
                 public string Id { get; }
-
-                /// <summary>The press the drag runs on, from the moment it went down.</summary>
-                public PointerEventData Press { get; set; }
-
-                /// <summary>What takes the drag: the nearest drag handler at or above the control.</summary>
-                public GameObject Dragged { get; set; }
-
-                public bool Dragging { get; set; }
                 public bool Released { get; set; }
             }
 
             /// <summary>
-            /// Delivers <paramref name="grip"/>'s drag up to <paramref name="played"/> as an input module delivers a hand's:
-            /// the press, the drag starting once the pointer moves, a move every pose, then the release — so the control
-            /// answers the drag with its own behavior.
+            /// Delivers <paramref name="grip"/>'s drag up to <paramref name="played"/> with a scripted finger, one sample per
+            /// pose — down where the path starts, a move every pose, up where it ends — so the control answers the drag with
+            /// its own behavior through the event system.
             /// </summary>
             protected void Pose(Grip grip, float played)
             {
                 var span = Pointer.Timeline.Span(grip.Id);
                 if (played < span.x || grip.Released) return;
+                var system = LightSideEventSystem.Of(grip.Control) ??
+                             throw new InvalidOperationException($"[Promo] No LightSideEventSystem takes input for '{grip.Control.name}'.");
                 var at = Screen(Pointer.Timeline.Sample(Mathf.Min(played, span.y)).Position);
-                if (grip.Press == null)
-                {
-                    var camera = Holder.GetComponentInParent<BaseRaycaster>()
-                                 ?? throw new InvalidOperationException($"[Promo] '{Root.name}' stands on no canvas a pointer reaches.");
-                    var hit = Hit(grip.Control, Holder.TransformPoint(Native(Pointer.Timeline.Sample(span.x).Position)));
-                    grip.Press = new PointerEventData(EventSystem.current)
-                    {
-                        button = PointerEventData.InputButton.Left,
-                        position = at,
-                        pressPosition = at,
-                        pointerPressRaycast = new RaycastResult { module = camera, gameObject = hit },
-                        pointerCurrentRaycast = new RaycastResult { module = camera, gameObject = hit },
-                        eligibleForClick = true
-                    };
-                    ExecuteEvents.ExecuteHierarchy(hit, grip.Press, ExecuteEvents.pointerDownHandler);
-                    grip.Dragged = ExecuteEvents.GetEventHandler<IDragHandler>(hit);
-                    if (grip.Dragged != null)
-                        ExecuteEvents.Execute(grip.Dragged, grip.Press, ExecuteEvents.initializePotentialDrag);
-                }
-
-                if (at != grip.Press.position)
-                {
-                    grip.Press.delta = at - grip.Press.position;
-                    grip.Press.position = at;
-                    if (!grip.Dragging && grip.Dragged != null)
-                    {
-                        grip.Dragging = true;
-                        grip.Press.dragging = true;
-                        ExecuteEvents.Execute(grip.Dragged, grip.Press, ExecuteEvents.beginDragHandler);
-                    }
-                    if (grip.Dragging) ExecuteEvents.Execute(grip.Dragged, grip.Press, ExecuteEvents.dragHandler);
-                }
-
-                if (played < span.y) return;
-                grip.Released = true;
-                ExecuteEvents.ExecuteHierarchy(grip.Press.pointerPressRaycast.gameObject, grip.Press, ExecuteEvents.pointerUpHandler);
-                if (grip.Dragging) ExecuteEvents.Execute(grip.Dragged, grip.Press, ExecuteEvents.endDragHandler);
-                grip.Press.dragging = false;
-            }
-
-            /// <summary>
-            /// What a press at <paramref name="world"/> lands on within <paramref name="control"/>, as a raycast finds it:
-            /// the deepest part taking pointer events whose rect holds the point, or the control itself.
-            /// </summary>
-            private static GameObject Hit(GameObject control, Vector3 world)
-            {
-                var found = control;
-                var depth = -1;
-                foreach (var part in control.GetComponentsInChildren<RectTransform>())
-                {
-                    if (!part.TryGetComponent<IEventSystemHandler>(out _)) continue;
-                    if (!part.rect.Contains(part.InverseTransformPoint(world))) continue;
-                    var level = 0;
-                    for (var node = part.parent; node != null; node = node.parent) level++;
-                    if (level <= depth) continue;
-                    depth = level;
-                    found = part.gameObject;
-                }
-
-                return found;
+                var done = played >= span.y;
+                system.DriveScriptedPointer(ScriptedFinger, at, !done, PointerKind.Touch);
+                grip.Released = done;
             }
 
             /// <summary>Where the stage point <paramref name="point"/> stands on the screen the canvas draws to.</summary>

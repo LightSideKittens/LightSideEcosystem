@@ -74,6 +74,20 @@ public static class CIBuildSettings
             return;
         }
 
+        if (benchmarkArg == "false" && slideshowArg == "false")
+        {
+            SetBuildScene(ScenarioBenchmarkScenePath);
+            EnableBenchmark();
+            EnableFrameTimingStats();
+            DisableSlideshow();
+            DisableDebug();
+            ConfigureIOSForDevice();
+            SetHighStripping();
+            EnableAndroidSymbols();
+            ConfigureAndroidArchitectures(args);
+            return;
+        }
+
         if (EditorUserBuildSettings.activeBuildTarget == BuildTarget.WebGL)
         {
             var diagnosticsPath = Path.GetFullPath("Logs/Clang");

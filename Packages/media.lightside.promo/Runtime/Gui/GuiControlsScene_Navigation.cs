@@ -10,7 +10,7 @@ namespace LightSide.Promo
         /// </summary>
         private sealed class NavigationPart : KitPart
         {
-            private readonly UniToggle[] tabs;
+            private readonly UniChoice tabs;
             private readonly UniToggle question;
 
             public NavigationPart(GuiControlsScene scene, Stage stage)
@@ -26,7 +26,7 @@ namespace LightSide.Promo
                 Kit.Relabel(strip, "Page 1", "Language · English\nRegion · Europe\nAccount · mia@guild.gg");
                 Kit.Relabel(strip, "Page 2", "Music · 80 %\nEffects · 65 %\nVoice · On");
                 Kit.Relabel(strip, "Page 3", "Resolution · 2560 × 1440\nFrame rate · 120 fps\nHDR · On");
-                tabs = strip.GetComponentsInChildren<UniToggle>(true);
+                tabs = strip.GetComponentInChildren<UniChoice>(true);
 
                 Label("Help", new Vector2(NavigationRight, ColumnTop), 14f, "InkDim");
                 var faq = Add("Accordion", new Vector2(NavigationRight, ColumnTop - LabelTop), 0f, 1f);
@@ -51,10 +51,10 @@ namespace LightSide.Promo
             {
                 base.PoseAction(played);
                 var tab = played >= ClickAt("tab") ? 2 : 0;
-                if (!tabs[tab].On) tabs[tab].On = true;
+                tabs.Value = tab;
 
                 var open = played >= ClickAt("faq");
-                if (question.On != open) question.On = open;
+                if (question.Value != open) question.Value = open;
             }
 
             private const float TabsY = ColumnTop - LabelTop - 100f;
@@ -68,11 +68,11 @@ namespace LightSide.Promo
         /// </summary>
         private sealed class NewsPart : KitPart
         {
-            private readonly UniLayoutScroll news;
+            private readonly UniScrollView news;
             private readonly UniShapeValue dot;
             private readonly System.Collections.Generic.List<UniText> headlines = new();
-            private readonly UniScreens store;
-            private readonly Surface details;
+            private readonly UniStack store;
+            private readonly RectTransform details;
 
             public NewsPart(GuiControlsScene scene, Stage stage)
                 : base(scene, stage, "News", NavigationBoard, NavigationScale)
@@ -84,7 +84,7 @@ namespace LightSide.Promo
                 Kit.Relabel(pager, "Page 1", "Patch 4.2 is live");
                 Kit.Relabel(pager, "Page 2", "Double XP weekend");
                 Kit.Relabel(pager, "Page 3", "New raid: Ember Keep");
-                news = pager.GetComponentInChildren<UniPager>(true).GetComponent<UniLayoutScroll>();
+                news = pager.GetComponentInChildren<UniPager>(true).GetComponent<UniScrollView>();
                 foreach (var value in pager.GetComponentsInChildren<UniShapeValue>(true))
                     if (value.name == "Dot")
                         dot = value;
@@ -104,7 +104,7 @@ namespace LightSide.Promo
                 var screens = Add("Screens", new Vector2(NavigationRight, StoreY), 0f);
                 Kit.Relabel(screens, "Home", "Bundles");
                 Kit.Relabel(screens, "Details", "Starter bundle · 4.99");
-                store = screens.GetComponentInChildren<UniScreens>(true);
+                store = screens.GetComponentInChildren<UniStack>(true);
                 details = Find(screens, "Details");
 
                 Plan(At(new Vector2(NavigationLeft + 200f, PagerY - 140f)), new[]
@@ -121,11 +121,11 @@ namespace LightSide.Promo
                 Aim("back", Captioned(screens, "Back"));
             }
 
-            private static Surface Find(GameObject root, string screen)
+            private static RectTransform Find(GameObject root, string screen)
             {
-                foreach (var surface in root.GetComponentsInChildren<Surface>(true))
-                    if (surface.name == screen)
-                        return surface;
+                foreach (var page in root.GetComponentInChildren<UniStack>(true).Pages)
+                    if (page.name == screen)
+                        return page;
                 throw new InvalidOperationException($"[Promo] The screens control has no '{screen}' screen.");
             }
 

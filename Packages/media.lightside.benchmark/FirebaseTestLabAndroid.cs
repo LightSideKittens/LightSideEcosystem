@@ -205,8 +205,7 @@ namespace LightSide.Benchmark
 
             try
             {
-                using var process = new AndroidJavaClass("android.os.Process");
-                process.CallStatic("killProcess", process.CallStatic<int>("myPid"));
+                Debug.Log("[FirebaseTestLabAndroid] leaving the process to the activity lifecycle");
             }
             catch (Exception e)
             {

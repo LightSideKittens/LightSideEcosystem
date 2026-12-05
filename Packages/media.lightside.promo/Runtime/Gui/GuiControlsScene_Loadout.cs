@@ -23,7 +23,7 @@ namespace LightSide.Promo
                 Label("Stats", new Vector2(StatsAt.x + CardSize.x * 0.5f - 24f, CardTop), 15f, "InkDim", 1f);
                 var radar = Add("Radar Chart", StatsAt + new Vector2(0f, -22f));
                 ((RectTransform)radar.transform).sizeDelta = Vector2.one * RadarSize;
-                stats = radar.GetComponentInChildren<UniPathChart>(true).Series[0].Values;
+                stats = radar.GetComponentInChildren<UniChart>(true).Series[0].Values;
                 for (var i = 0; i < gains.Length; i++) gains[i] = Gain(stage, scene, Changes[i].text, Changes[i].up);
 
                 Card(stage, scene, GearAt);
@@ -39,7 +39,7 @@ namespace LightSide.Promo
 
                 var menu = Add("Radial Menu", WeaponAt);
                 ((RectTransform)menu.transform).sizeDelta = Vector2.one * WheelBox;
-                wheel = menu.GetComponent<Surface>();
+                wheel = menu.GetComponent<UniPopup>();
                 ring = menu.GetComponentInChildren<UniRadialMenu>(true);
                 items = menu.GetComponentsInChildren<UniButton>(true);
                 for (var i = 0; i < Gear.Length; i++)
@@ -84,7 +84,7 @@ namespace LightSide.Promo
             private readonly UniShape weaponIcon;
             private readonly GameObject save;
             private readonly UniText saveLabel;
-            private readonly Surface wheel;
+            private readonly UniPopup wheel;
             private readonly UniRadialMenu ring;
             private readonly UniTutorial tutorial;
             private readonly float[] posed = new float[StatCount];
@@ -120,7 +120,7 @@ namespace LightSide.Promo
             {
                 var icon = stage.Shape("Icon", parent, ShapeKind.RoundedRect, 0f);
                 stage.Box(icon.Rect, Vector2.zero, Vector2.one * size);
-                icon.Rect.gameObject.AddComponent<UniLayout>().IgnoreLayout = true;
+                icon.Rect.gameObject.AddComponent<UniLayout>().Layout.IgnoreLayout = true;
                 Paint(icon.Shape, item);
                 icon.Shape.RaycastTarget = false;
                 return icon.Shape;
