@@ -64,10 +64,10 @@ namespace LightSide.Promo
             {
                 base.PoseAction(played);
                 Show(role, played >= ClickAt("class") && played < ClickAt("ranger") + ListLinger);
-                role.Value = played >= ClickAt("ranger") ? 1 : -1;
+                role.Value = played >= ClickAt("ranger") ? 1 : Collection.NoKey;
                 Show(skills, played >= ClickAt("skills") && played < Pointer.Timeline.Mark("level") - ListLead);
-                skills.SetChosen(0, played >= ClickAt("archery"));
-                skills.SetChosen(2, played >= ClickAt("tracking"));
+                Hold(skills, 0, played >= ClickAt("archery"));
+                Hold(skills, 2, played >= ClickAt("tracking"));
                 Pose(levelFlick, played);
             }
 
@@ -147,7 +147,7 @@ namespace LightSide.Promo
                     At(new Vector2(PickerLeft + Hue(HueFrom), HueRise)), At(new Vector2(PickerLeft + Hue(HueTo), HueRise))));
                 var toned = played >= ClickAt("tone");
                 var picked = Color.HSVToRGB(hue, toned ? ToneSaturation : StartSaturation, toned ? ToneBrightness : StartBrightness);
-                if (color.Color != picked) color.Color = picked;
+                if (color.Value != picked) color.Value = picked;
                 if (banner.Color != picked) Stage.Solid(banner, picked);
             }
 
@@ -354,6 +354,11 @@ namespace LightSide.Promo
         {
             var cell = (int)Month.DayOfWeek + day - 1;
             return new Vector2(-108f + 36f * (cell % 7) + 138f, 60f - 36f * (cell / 7));
+        }
+
+        private static void Hold(UniDropdown dropdown, long key, bool chosen)
+        {
+            if (dropdown.Selection.Contains(key) != chosen) dropdown.Selection.Pick(key, PickModifiers.Toggle);
         }
 
         private static void Show(UniDropdown dropdown, bool open)

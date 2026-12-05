@@ -47,7 +47,7 @@ namespace LightSide.Promo
             Label(stage, holder, "Volume", 15f, "Ink", new Vector2(left, row), 0f);
             var slider = Kit.Spawn(sliderPrefab, holder, palette);
             Kit.Place(slider, new Vector2(right, row), 1f);
-            settled.Add((slider.GetComponentInChildren<UniShapeValue>(true), 0.72f));
+            settled.Add((slider.GetComponentInChildren<UniRange>(true), 0.72f));
 
             row -= RowStep;
             Label(stage, holder, "Difficulty", 15f, "Ink", new Vector2(left, row), 0f);
@@ -56,7 +56,7 @@ namespace LightSide.Promo
             Kit.Relabel(segmented, "Option 2", "Normal");
             Kit.Relabel(segmented, "Option 3", "Hard");
             Kit.Place(segmented, new Vector2(right, row), 1f);
-            settled.Add((segmented.GetComponentInChildren<UniShapeValue>(true), 1f));
+            settled.Add((segmented.GetComponentInChildren<UniRange>(true), 1f));
 
             row -= RowStep;
             Label(stage, holder, "Update", 15f, "Ink", new Vector2(left, row), 0f);
@@ -105,7 +105,7 @@ namespace LightSide.Promo
             WritePalette(modes.Mode(local - modes.ActionAt), accents.Accent(local - accents.ActionAt));
 
             foreach (var toggle in toggles)
-                if (!toggle.On) toggle.On = true;
+                if (!toggle.Value) toggle.Value = true;
             foreach (var (value, at) in settled)
                 if (value.Value != at) value.SnapTo(at);
 

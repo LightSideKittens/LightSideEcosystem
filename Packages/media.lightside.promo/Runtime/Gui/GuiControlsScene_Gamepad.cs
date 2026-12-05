@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 namespace LightSide.Promo
 {
@@ -48,9 +47,8 @@ namespace LightSide.Promo
                 Kit.Relabel(difficulty, "Option 1", "Easy");
                 Kit.Relabel(difficulty, "Option 2", "Normal");
                 Kit.Relabel(difficulty, "Option 3", "Hard");
-                volume = music.GetComponentInChildren<UniShapeValue>(true);
-                thumb = music.GetComponentInChildren<Interactable>(true).gameObject;
-                level = difficulty.GetComponent<UniShapeValue>();
+                volume = music.GetComponentInChildren<UniRange>(true);
+                level = difficulty.GetComponent<UniChoice>();
                 toggle = vibration.GetComponent<UniToggle>();
 
                 buttons = new (RectTransform rect, UniShape face)[Prompts.Length];
@@ -68,12 +66,11 @@ namespace LightSide.Promo
             private readonly GameObject music;
             private readonly GameObject vibration;
             private readonly GameObject difficulty;
-            private readonly UniShapeValue volume;
-            private readonly UniShapeValue level;
+            private readonly UniRange volume;
+            private readonly UniChoice level;
             private readonly UniToggle toggle;
             private readonly (RectTransform rect, UniShape face)[] buttons;
             private GameObject focused;
-            private readonly GameObject thumb;
             private int sent;
 
             private static float RowY(int row) => PanelSize.y * 0.5f - 104f - row * RowStep;
@@ -126,22 +123,21 @@ namespace LightSide.Promo
                 if (panel.gameObject.activeSelf != open) panel.gameObject.SetActive(open);
 
                 var target = Focus(played, out var flipped, out var harder);
-                if (target != focused && target.activeInHierarchy && EventSystem.current != null)
+                var system = LightSideEventSystem.Of(target);
+                if (target != focused && target.activeInHierarchy && system != null)
                 {
                     focused = target;
-                    EventSystem.current.SetSelectedGameObject(target, new AxisEventData(EventSystem.current));
+                    system.Focus(target, true);
                 }
 
                 if (played < Inputs[0].at && !Mathf.Approximately(volume.Value, MusicFrom)) volume.SnapTo(MusicFrom);
                 while (sent < Inputs.Length && played >= Inputs[sent].at)
                 {
-                    if (Inputs[sent].button == Right && target == thumb && EventSystem.current != null)
-                        ExecuteEvents.Execute(thumb, new AxisEventData(EventSystem.current) { moveDir = MoveDirection.Right, moveVector = Vector2.right },
-                            ExecuteEvents.moveHandler);
+                    if (Inputs[sent].button == Right && target == volume.gameObject && system != null) system.Navigate(NavigationDirection.Right);
                     sent++;
                 }
-                if (toggle.On != flipped) toggle.On = flipped;
-                if (!Mathf.Approximately(level.Value, harder)) level.Value = harder;
+                if (toggle.Value != flipped) toggle.Value = flipped;
+                level.Value = harder;
 
                 for (var i = 0; i < buttons.Length; i++)
                 {
