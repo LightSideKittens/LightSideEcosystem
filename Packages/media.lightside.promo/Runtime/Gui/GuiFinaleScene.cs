@@ -25,8 +25,8 @@ namespace LightSide.Promo
         [SerializeField] private string wordmark = "UniGUI";
         [SerializeField] private string site = "lightside.media";
 
-        /// <summary>The kit's palette the scene's own copy starts from.</summary>
-        [SerializeField] private UniShapePaints basePalette;
+        /// <summary>The UniGUI theme the scene's own colors start from.</summary>
+        [SerializeField] private VariableCollection themeColors;
 
         /// <summary>The kit's control prefabs, the wall's cells in the order given.</summary>
         [SerializeField] private GameObject[] kit = Array.Empty<GameObject>();
@@ -68,17 +68,15 @@ namespace LightSide.Promo
 
         protected override void OnBuild(Stage stage)
         {
-            if (!basePalette) throw new InvalidOperationException($"[Promo] '{name}' needs its palette assigned.");
+            if (!themeColors) throw new InvalidOperationException($"[Promo] '{name}' needs its theme colors assigned.");
 
             var theme = stage.Theme;
             frameHeight = stage.Height;
             stage.Backdrop(stage.Root);
-            palette?.Dispose();
-            palette = new ScenePalette(basePalette);
+            palette = new ScenePalette(themeColors);
             palette.Warm(theme);
 
             BuildWall(stage);
-            palette.Present();
 
             var shade = stage.Shape("Scrim", stage.Root, ShapeKind.Ellipse);
             stage.Box(shade.Rect, Vector2.zero, new Vector2(stage.Width * 1.25f, stage.Height * 1.1f));
@@ -194,7 +192,7 @@ namespace LightSide.Promo
                 case "Checkbox":
                 case "Switch":
                 case "Chip":
-                    control.GetComponent<UniToggle>().On = true;
+                    control.GetComponent<UniToggle>().Value = true;
                     break;
                 case "Calendar":
                     var calendar = control.GetComponent<UniCalendar>();
@@ -544,8 +542,6 @@ namespace LightSide.Promo
 
             Content.anchoredPosition = impacts.Pose(local);
         }
-
-        private void OnDestroy() => palette?.Dispose();
 
         /// <summary>The space the wall leaves at the frame's edges.</summary>
         private const float WallMargin = 30f;

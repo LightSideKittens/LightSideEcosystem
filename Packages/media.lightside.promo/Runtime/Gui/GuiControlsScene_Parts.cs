@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 namespace LightSide.Promo
 {
@@ -47,7 +46,7 @@ namespace LightSide.Promo
             /// <summary>The kit pie's slice colors, in the order of its slices.</summary>
             private static readonly string[] ModeSwatches = { "Accent", "Danger", "InkDim", "Line" };
 
-            private readonly UniShapeValue period;
+            private readonly UniChoice period;
             private readonly UniChart matches;
             private readonly UniChart winRate;
             private readonly UniChart modes;
@@ -64,7 +63,7 @@ namespace LightSide.Promo
                 Kit.Relabel(switcher, "Option 1", "Day");
                 Kit.Relabel(switcher, "Option 2", "Week");
                 Kit.Relabel(switcher, "Option 3", "Month");
-                period = switcher.GetComponent<UniShapeValue>();
+                period = switcher.GetComponent<UniChoice>();
 
                 Label("Matches", new Vector2(Left, CaptionY), 13f, "InkDim");
                 matches = Add("Bar Chart", new Vector2(Left, ChartY), 0f).GetComponentInChildren<UniChart>(true);

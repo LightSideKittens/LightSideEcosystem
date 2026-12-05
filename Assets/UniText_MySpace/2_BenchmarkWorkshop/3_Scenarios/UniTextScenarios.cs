@@ -80,6 +80,9 @@ abstract class UniTextScenario
     protected virtual string EngineFamily =>
         TextEngine is ScenarioEngine.Tmp or ScenarioEngine.TmpPlain or ScenarioEngine.TmpLayered ? "tmp" : "unitext";
 
+    /// <summary>Whether the arm draws TMP text.</summary>
+    public bool DrawsTmp => EngineFamily == "tmp";
+
     /// <summary>
     /// What tells the arm apart from arms of its case that the other descriptor keys describe alike, as dot-joined
     /// camelCase words (<c>tmpLayered</c>, <c>merged</c>, an effect, motion or mask); null when nothing needs telling apart.
@@ -97,7 +100,8 @@ abstract class UniTextScenario
     /// <summary>
     /// Writes the arm's descriptor for the reducers: <c>engine</c>, <c>threads</c> (<c>parallel</c> or <c>single</c>
     /// for UniText, null for TMP), <c>style</c> (<c>styled</c> or <c>plain</c>), <c>load</c>, <c>baseline</c>, and
-    /// <c>variant</c> and <c>comparable</c> = false where they apply.
+    /// <c>variant</c> and <c>comparable</c> = false where they apply. A TMP arm whose fonts run without runtime font
+    /// features is not comparable; the arm must be set up.
     /// </summary>
     public void DescribeArm(JObject arm)
     {
@@ -110,7 +114,7 @@ abstract class UniTextScenario
         arm["baseline"] = Baseline;
         var variant = Variant;
         if (variant != null) arm["variant"] = variant;
-        if (!Comparable) arm["comparable"] = false;
+        if (!Comparable || DrawsTmp && !rig.TmpFontFeatures) arm["comparable"] = false;
     }
 
     /// <summary>The camelCase name of <paramref name="value"/>, a variant word.</summary>
@@ -175,6 +179,12 @@ abstract class UniTextScenario
 
     /// <summary>Called before the first measured frame of a slot: counters of the scenario's own start here.</summary>
     public virtual void MeasuringStarts() { }
+
+    /// <summary>
+    /// Called after the last measured frame of a slot, before the suite deactivates or describes the arm: counters of the
+    /// scenario's own stop here, so the activation that describes the arm never lands in them.
+    /// </summary>
+    public virtual void MeasuringEnds() { }
 
     /// <summary>Throws when the text named by <see cref="ExpectCommitEveryFrame"/> reprocessed in fewer than 90% of <paramref name="frames"/>.</summary>
     public void RequireCommits(int frames)
@@ -325,6 +335,15 @@ sealed class ScenarioLabel
 
     public int Characters => uniText != null ? uniText.RenderedText.Length : layers[layers.Length - 1].text.Length;
 
+    /// <summary>Whether the label's source text is <paramref name="text"/>, in every layer.</summary>
+    public bool Shows(string text)
+    {
+        if (uniText != null) return uniText.RenderedText.Span.SequenceEqual(text.AsSpan());
+        foreach (var layer in layers)
+            if (layer.text != text) return false;
+        return true;
+    }
+
     /// <summary>Positioned glyphs of UniText; characters TMP laid out.</summary>
     public int Glyphs => uniText != null ? uniText.GlyphCount : layers[layers.Length - 1].textInfo.characterCount;
 
@@ -351,17 +370,24 @@ sealed class ScenarioRig : IDisposable
     public const float ReferenceWidth = 1080f;
     public const float ReferenceHeight = 1920f;
 
+    /// <summary>The canvas scaler's width-to-height match; UI Toolkit panels drawn beside the canvas scale the same way.</summary>
+    public const float Match = 0.5f;
+
     /// <summary>Width of the content area: the 960-unit safe frame minus 48-unit side margins; every test phone's canvas is at least 961 units wide.</summary>
     public const float ContentWidth = 864f;
 
     /// <summary>Height of the content area on the shortest test canvas (16:9).</summary>
     public const float ContentHeight = ReferenceHeight - TopMargin - BottomMargin;
 
+    /// <summary>Distance from the top of the canvas to the content area.</summary>
+    public const float TopMargin = 120f;
+
+    /// <summary>Distance from the content area to the bottom of the canvas.</summary>
+    public const float BottomMargin = 80f;
+
     /// <summary>Size of a world label in the world text prefab's units: one line of a long label at 36 points, no wrapping.</summary>
     public static readonly Vector2 NameplateSize = new(400f, 60f);
 
-    const float TopMargin = 120f;
-    const float BottomMargin = 80f;
     const float TmpWorldUnitsPerPoint = 0.1f;
     const string TwoPassShader = "BenchmarkTmpTwoPass";
 
@@ -420,13 +446,19 @@ sealed class ScenarioRig : IDisposable
         var scaler = canvasObject.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(ReferenceWidth, ReferenceHeight);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.matchWidthOrHeight = Match;
         CanvasRect = (RectTransform)canvasObject.transform;
     }
 
     public Camera Camera { get; }
 
     public RectTransform CanvasRect { get; }
+
+    /// <summary>The TMP primary font every TMP label of the rig draws with.</summary>
+    public TMP_FontAsset TmpFont => tmpFont;
+
+    /// <summary>Whether TMP adds font features for every font of the TMP font's chain (<see cref="TmpFontChain.FeaturesOn"/>).</summary>
+    public bool TmpFontFeatures => TmpFontChain.FeaturesOn(tmpFont);
 
     /// <summary>The render pipeline's default particle material, the one a new <c>ParticleSystem</c> gets.</summary>
     public Material ParticleMaterial { get; }
@@ -444,6 +476,19 @@ sealed class ScenarioRig : IDisposable
 
     /// <summary>The content area of a new full-canvas container destroyed by <see cref="Clear"/>.</summary>
     public RectTransform CreateContent(string name) => Content(CreateRoot(name));
+
+    /// <summary>
+    /// A full-canvas container under the rig's inactive template root: a prefab built at run time, whose children never
+    /// wake until a copy of it lands under an active container. The caller destroys it; <see cref="Dispose"/> destroys
+    /// the ones left.
+    /// </summary>
+    public RectTransform CreateTemplate(string name)
+    {
+        var rect = new GameObject(name, typeof(RectTransform)) { layer = 5 }.GetComponent<RectTransform>();
+        rect.SetParent(templates.transform, false);
+        Stretch(rect);
+        return rect;
+    }
 
     /// <summary>
     /// The content area inside <paramref name="screen"/>, a rect spanning the canvas: <see cref="ContentWidth"/> wide and
@@ -776,6 +821,135 @@ sealed class ScenarioRig : IDisposable
     }
 }
 
+/// <summary>The TMP font assets a primary font reaches through its fallback tables, and what runtime font features add to them.</summary>
+/// <remarks>
+/// TMP adds a dynamic font asset's ligature, kerning and mark records for every glyph it adds only while
+/// <see cref="TMP_Settings.getFontFeaturesAtRuntime"/> and the asset's <see cref="TMP_FontAsset.getFontFeatures"/> are both
+/// on: the configuration whose kerning and mark positioning match UniText's, which always applies them.
+/// </remarks>
+static class TmpFontChain
+{
+    /// <summary><paramref name="primary"/> and every font asset its fallback tables reach, each once, primary first.</summary>
+    public static List<TMP_FontAsset> Of(TMP_FontAsset primary)
+    {
+        var chain = new List<TMP_FontAsset> { primary };
+        for (var i = 0; i < chain.Count; i++)
+        {
+            if (chain[i].fallbackFontAssetTable == null) continue;
+            foreach (var fallback in chain[i].fallbackFontAssetTable)
+                if (fallback != null && !chain.Contains(fallback))
+                    chain.Add(fallback);
+        }
+        return chain;
+    }
+
+    /// <summary>Whether TMP adds font features for every font of <paramref name="primary"/>'s chain.</summary>
+    public static bool FeaturesOn(TMP_FontAsset primary)
+    {
+        if (!TMP_Settings.getFontFeaturesAtRuntime) return false;
+        foreach (var font in Of(primary))
+            if (!font.getFontFeatures) return false;
+        return true;
+    }
+
+    /// <summary>Empties <paramref name="primary"/>'s fallback table; the returned action restores it.</summary>
+    public static Action RemoveFallbacks(TMP_FontAsset primary)
+    {
+        var fallbacks = primary.fallbackFontAssetTable;
+        primary.fallbackFontAssetTable = new List<TMP_FontAsset>();
+        return () => primary.fallbackFontAssetTable = fallbacks;
+    }
+
+    /// <summary>Turns runtime font features off on every font of <paramref name="primary"/>'s chain; the returned action restores each font's own setting.</summary>
+    public static Action DisableFeatures(TMP_FontAsset primary)
+    {
+        var chain = Of(primary);
+        var previous = new bool[chain.Count];
+        for (var i = 0; i < chain.Count; i++)
+        {
+            previous[i] = chain[i].getFontFeatures;
+            chain[i].getFontFeatures = false;
+        }
+        return () =>
+        {
+            for (var i = 0; i < chain.Count; i++)
+                chain[i].getFontFeatures = previous[i];
+        };
+    }
+
+    /// <summary>Per font of <paramref name="primary"/>'s chain: its name, whether it reads font features, and the counts of its glyphs and of each kind of font feature record it holds.</summary>
+    public static JArray Tables(TMP_FontAsset primary)
+    {
+        var fonts = new JArray();
+        foreach (var font in Of(primary))
+        {
+            var features = font.fontFeatureTable;
+            fonts.Add(new JObject
+            {
+                ["name"] = font.name,
+                ["getFontFeatures"] = font.getFontFeatures,
+                ["glyphs"] = font.glyphTable.Count,
+                ["ligatures"] = features.ligatureRecords.Count,
+                ["pairAdjustments"] = features.glyphPairAdjustmentRecords.Count,
+                ["markToBase"] = features.MarkToBaseAdjustmentRecords.Count,
+                ["markToMark"] = features.MarkToMarkAdjustmentRecords.Count
+            });
+        }
+        return fonts;
+    }
+
+    /// <summary>
+    /// The rival block of a TMP label drawn by <paramref name="layers"/>, bottom to top: its font with sampling, padding,
+    /// atlas, fallbacks and whether its chain adds font features, the layers' materials and their shader.
+    /// </summary>
+    public static JObject Rival(IReadOnlyList<TMP_Text> layers)
+    {
+        var font = layers[0].font;
+        var materials = new JArray();
+        foreach (var layer in layers)
+            materials.Add(layer.fontSharedMaterial.name);
+        var fallbacks = new JArray();
+        if (font.fallbackFontAssetTable != null)
+            foreach (var fallback in font.fallbackFontAssetTable)
+                fallbacks.Add(fallback.name);
+        return new JObject
+        {
+            ["font"] = font.name,
+            ["samplingPointSize"] = font.faceInfo.pointSize,
+            ["atlasPadding"] = font.atlasPadding,
+            ["atlasWidth"] = font.atlasWidth,
+            ["atlasHeight"] = font.atlasHeight,
+            ["fallbacks"] = fallbacks,
+            ["fontFeatures"] = FeaturesOn(font),
+            ["materials"] = materials,
+            ["shader"] = layers[0].fontSharedMaterial.shader.name
+        };
+    }
+}
+
+/// <summary>A memory-only TMP participant: its id, its variant word, whether its fonts lose their fallbacks, and the scenario it measures.</summary>
+sealed class FontFeatureProbe
+{
+    readonly Func<UniTextScenario> create;
+
+    public FontFeatureProbe(string id, string variant, bool noFallbacks, Func<UniTextScenario> create)
+    {
+        Id = id;
+        Variant = variant;
+        NoFallbacks = noFallbacks;
+        this.create = create;
+    }
+
+    public string Id { get; }
+    public string Variant { get; }
+
+    /// <summary>Whether the TMP font's fallback table is emptied for the launch.</summary>
+    public bool NoFallbacks { get; }
+
+    /// <summary>A new scenario of the probe.</summary>
+    public UniTextScenario Create() => create();
+}
+
 /// <summary>The scenario catalog and the content it draws from.</summary>
 /// <remarks>
 /// Every case's first arm is UniText's default configuration; <c>.st</c> is single-threaded, <c>.tmp</c> the TMP twin,
@@ -786,8 +960,37 @@ sealed class ScenarioRig : IDisposable
 static class UniTextScenarios
 {
     public const string MemoryId = "memory.cycles";
+
+    /// <summary>Suffix of a case's memory-only participant: its first TMP arm with runtime font features off.</summary>
+    public const string NoFontFeaturesSuffix = "." + NoFontFeaturesVariant;
+
+    /// <summary>Variant word of the memory-only participant whose TMP fonts run without runtime font features.</summary>
+    public const string NoFontFeaturesVariant = "noFontFeatures";
+
+    /// <summary>The case whose memory the TMP font feature probes explain.</summary>
+    public const string FontFeatureProbeCase = "counters.240";
+
+    /// <summary>A new TMP arm of <see cref="FontFeatureProbeCase"/>: 240 seven-digit counters drawn by the rig's TMP font.</summary>
+    public static UniTextScenario TmpCounters() => new CounterGridScenario("counters.240.tmp", ScenarioEngine.Tmp);
+
+    /// <summary>The glyphs of the Latin counter probe: both cases of the alphabet, the digits and six signs.</summary>
+    const string LatinGlyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+%:#!?";
+
+    /// <summary>
+    /// Memory-only TMP participants of <see cref="FontFeatureProbeCase"/> that locate the memory TMP's runtime font
+    /// features take: its TMP counters without fallback fonts, 30 counters of the same digits, and 240 counters drawing
+    /// the 68 glyphs of a Latin alphabet. Each runs by participant id, also with <see cref="NoFontFeaturesSuffix"/>, and
+    /// none is listed among the suite's memory participants.
+    /// </summary>
+    public static readonly FontFeatureProbe[] FontFeatureProbes =
+    {
+        new("counters.240.tmp.noFallbacks", "noFallbacks", true, TmpCounters),
+        new("counters.30.tmp", "labels30", false,
+            () => new CounterGridScenario("counters.30.tmp", ScenarioEngine.Tmp, count: 30)),
+        new("counters.240.latin.tmp", "latin", false,
+            () => new CounterGridScenario("counters.240.latin.tmp", ScenarioEngine.Tmp, latin: true))
+    };
     public const string HiddenMemoryId = "memory.hidden";
-    public const string StartupId = "startup";
 
     const int PageColumns = 2;
     const int PageRows = 30;
@@ -1008,19 +1211,9 @@ static class UniTextScenarios
     }
 
     /// <summary>
-    /// Fills <paramref name="page"/>, a rect spanning the canvas, with page <paramref name="index"/> of a shop: two
+    /// Fills <paramref name="page"/>, a rect spanning the canvas, with page <paramref name="index"/> of a price list: two
     /// columns of 30 rows, each row an item name and its price, 120 labels at the dense type step.
     /// </summary>
-    public static MaskableGraphic[] FillPage(ScenarioRig rig, ScenarioEngine engine, RectTransform page, int index)
-    {
-        var labels = new List<ScenarioLabel>(PageColumns * PageRows * 2);
-        BuildPage(rig, engine, page, index, labels);
-        var graphics = new MaskableGraphic[labels.Count];
-        for (var i = 0; i < graphics.Length; i++)
-            graphics[i] = labels[i].Graphic;
-        return graphics;
-    }
-
     static void BuildPage(ScenarioRig rig, ScenarioEngine engine, RectTransform page, int index, List<ScenarioLabel> labels)
     {
         var content = ScenarioRig.Content(page);
@@ -1123,26 +1316,8 @@ static class UniTextScenarios
         var first = labels[0];
         if (first.UniText == null)
         {
-            var font = first.TmpLayers[0].font;
-            var materials = new JArray();
-            foreach (var layer in first.TmpLayers)
-                materials.Add(layer.fontSharedMaterial.name);
-            var fallbacks = new JArray();
-            if (font.fallbackFontAssetTable != null)
-                foreach (var fallback in font.fallbackFontAssetTable)
-                    fallbacks.Add(fallback.name);
             workload["engine"] = "TMP";
-            workload["rival"] = new JObject
-            {
-                ["font"] = font.name,
-                ["samplingPointSize"] = font.faceInfo.pointSize,
-                ["atlasPadding"] = font.atlasPadding,
-                ["atlasWidth"] = font.atlasWidth,
-                ["atlasHeight"] = font.atlasHeight,
-                ["fallbacks"] = fallbacks,
-                ["materials"] = materials,
-                ["shader"] = first.TmpLayers[0].fontSharedMaterial.shader.name
-            };
+            workload["rival"] = TmpFontChain.Rival(first.TmpLayers);
         }
         else
         {
@@ -1591,27 +1766,41 @@ static class UniTextScenarios
         }
     }
 
-    /// <summary>240 seven-digit counters in a 6 × 40 grid at the dense type step, end-aligned, each showing a new number every frame.</summary>
+    /// <summary>
+    /// Counters in a six-column grid at the dense type step, end-aligned, each showing new text every frame: 240 by
+    /// default. Seven-digit numbers by default; the Latin variant shows five-character windows of
+    /// <see cref="LatinGlyphs"/>, all 68 of its glyphs on screen in every frame.
+    /// </summary>
     sealed class CounterGridScenario : UniTextScenario
     {
         const int Columns = 6;
-        const int Count = 240;
+        const int LatinLength = 5;
         const float ColumnGutter = 16f;
 
-        readonly ScenarioLabel[] labels = new ScenarioLabel[Count];
-        readonly char[][] buffers = new char[Count][];
+        readonly int count;
+        readonly bool latin;
+        readonly ScenarioLabel[] labels;
+        readonly char[][] buffers;
         RectTransform root;
 
-        public CounterGridScenario(string id, ScenarioEngine engine, bool parallel = true) : base(id, parallel, engine) { }
+        public CounterGridScenario(string id, ScenarioEngine engine, bool parallel = true, int count = 240,
+            bool latin = false) : base(id, parallel, engine)
+        {
+            this.count = count;
+            this.latin = latin;
+            labels = new ScenarioLabel[count];
+            buffers = new char[count][];
+        }
 
         protected override void Build(ScenarioRig rig)
         {
             root = rig.CreateContent(Id);
             var width = (ScenarioRig.ContentWidth - ColumnGutter * (Columns - 1)) / Columns;
             var height = TypeStep.Line(TypeStep.Dense);
-            for (var i = 0; i < Count; i++)
+            for (var i = 0; i < count; i++)
             {
-                buffers[i] = Digits(StillValue(i)).ToCharArray();
+                buffers[i] = new char[latin ? LatinLength : CounterDigits];
+                Write(i, UniTextScenarioSuite.StillFrame);
                 labels[i] = rig.CreateLabel(TextEngine, root, new string(buffers[i]), TypeStep.Dense);
                 labels[i].Place(i % Columns * (width + ColumnGutter), i / Columns * (height + 3f), width,
                     height);
@@ -1622,15 +1811,27 @@ static class UniTextScenarios
 
         public override void Step(int frame)
         {
-            var still = frame == UniTextScenarioSuite.StillFrame;
-            for (var i = 0; i < Count; i++)
+            for (var i = 0; i < count; i++)
             {
-                WriteDigits(buffers[i], 0, CounterDigits, still ? StillValue(i) : NextCounterValue());
+                Write(i, frame);
                 labels[i].SetText(buffers[i]);
             }
         }
 
-        protected override int Load => Count;
+        void Write(int index, int frame)
+        {
+            var still = frame == UniTextScenarioSuite.StillFrame;
+            if (!latin)
+            {
+                WriteDigits(buffers[index], 0, CounterDigits, still ? StillValue(index) : NextCounterValue());
+                return;
+            }
+            var start = (int)((index * 7L + (still ? 0 : frame % LatinGlyphs.Length) * 5L) % LatinGlyphs.Length);
+            for (var j = 0; j < LatinLength; j++)
+                buffers[index][j] = LatinGlyphs[(start + j) % LatinGlyphs.Length];
+        }
+
+        protected override int Load => count;
 
         public override void Validate()
         {
@@ -1640,8 +1841,10 @@ static class UniTextScenarios
 
         public override void Describe(JObject workload)
         {
-            DescribeLabels(workload, labels, TypeStep.Dense, Count);
+            DescribeLabels(workload, labels, TypeStep.Dense, count);
             workload["api"] = "SetText(char[], int, int)";
+            workload["content"] = latin ? "Latin" : "digits";
+            workload["distinctGlyphs"] = latin ? LatinGlyphs.Length : 10;
         }
     }
 
@@ -1871,9 +2074,10 @@ static class UniTextScenarios
     }
 
     /// <summary>
-    /// One keystroke per frame into an input field filling the content area: a character typed on even frames and erased
-    /// with backspace on odd ones, so the document length stays constant.
+    /// One keystroke per step into an input field filling the content area: a character typed and erased with backspace on
+    /// alternate steps, so the document length stays constant; the still erases a pending character.
     /// </summary>
+    /// <remarks>The field's own state picks the keystroke, never the frame number: the suite's frame numbers restart and jump between setup, warm-up, slots and stills.</remarks>
     sealed class TypingScenario : UniTextScenario
     {
         const string Typed = "x";
@@ -1884,7 +2088,7 @@ static class UniTextScenarios
         UniTextEditable editable;
         string initial;
         string typed;
-        bool lastWasInsert;
+        bool inserted;
 
         public TypingScenario(string id, int length, bool middle, int firstLine) : base(id, true)
         {
@@ -1908,22 +2112,16 @@ static class UniTextScenarios
 
         public override void Step(int frame)
         {
-            if (frame == UniTextScenarioSuite.StillFrame)
+            if (inserted)
             {
-                if (lastWasInsert) editable.DeletePrevious();
-                lastWasInsert = false;
-                return;
+                editable.DeletePrevious();
+                inserted = false;
             }
-            if ((frame & 1) == 0)
+            else if (frame != UniTextScenarioSuite.StillFrame)
             {
                 editable.MoveCaretTo(Caret);
                 editable.InsertText(Typed);
-                lastWasInsert = true;
-            }
-            else
-            {
-                editable.DeletePrevious();
-                lastWasInsert = false;
+                inserted = true;
             }
         }
 
@@ -1935,7 +2133,7 @@ static class UniTextScenarios
         {
             if (editable.TextComponent.GlyphCount == 0)
                 throw new InvalidOperationException("The field produced no glyphs.");
-            if (!editable.TextEquals(lastWasInsert ? typed : initial))
+            if (!editable.TextEquals(inserted ? typed : initial))
                 throw new InvalidOperationException("The field does not hold the text the keystrokes should leave.");
         }
 
