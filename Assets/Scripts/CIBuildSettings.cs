@@ -74,6 +74,18 @@ public static class CIBuildSettings
             return;
         }
 
+        if (benchmarkArg != null)
+        {
+            SetBuildScene("Assets/DeviceCheck/DeviceCheck.unity");
+            DisableSlideshow();
+            DisableDebug();
+            ConfigureIOSForDevice();
+            SetHighStripping();
+            EnableAndroidSymbols();
+            ConfigureAndroidArchitectures(args);
+            return;
+        }
+
         if (EditorUserBuildSettings.activeBuildTarget == BuildTarget.WebGL)
         {
             var diagnosticsPath = Path.GetFullPath("Logs/Clang");
