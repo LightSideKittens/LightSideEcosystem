@@ -99,6 +99,17 @@ namespace LightSide.Benchmark
         /// <summary>Upper bound of an arm's warm-up before the first round; an arm still drifting after it is recorded as unsettled.</summary>
         public int maxWarmupFrames = 180;
 
+        /// <summary>
+        /// Idle time after every slot and every arm's warm-up, as a multiple of its own time: frames with no arm active
+        /// and no fill.
+        /// </summary>
+        /// <remarks>
+        /// A phone's thermal daemon caps its big cores within tens of seconds of sustained load and lifts the cap within
+        /// seconds of idle; a case that keeps the device busy without rests measures its arms at clocks that step from
+        /// round to round.
+        /// </remarks>
+        public double restRatio = 1d;
+
         /// <summary>Frames a one-shot operation may take to commit before its slot fails.</summary>
         public int maxCommitFrames = 30;
 
@@ -117,7 +128,8 @@ namespace LightSide.Benchmark
             ["settleFrames"] = settleFrames,
             ["measuredFrames"] = measuredFrames,
             ["maxWarmupFrames"] = maxWarmupFrames,
-            ["maxCommitFrames"] = maxCommitFrames
+            ["maxCommitFrames"] = maxCommitFrames,
+            ["restRatio"] = restRatio
         };
     }
 
@@ -235,6 +247,7 @@ namespace LightSide.Benchmark
             for (var i = 0; i < arms.Count; i++)
             {
                 var arm = arms[i];
+                var warmupStarted = Stopwatch.GetTimestamp();
                 arm.Activate();
                 BenchmarkClock.StopFilling();
                 var steady = new BenchmarkSteadyState();
@@ -258,6 +271,7 @@ namespace LightSide.Benchmark
                     ["frames"] = stepped, ["settled"] = steady.Settled, ["signal"] = "updateMs + canvasMs",
                     ["workMs"] = Math.Round(expectedWork[i], 4)
                 };
+                yield return Rest(warmupStarted, settings.restRatio);
             }
 
             var random = new System.Random(settings.seed);
@@ -275,6 +289,7 @@ namespace LightSide.Benchmark
                 {
                     var arm = arms[index];
                     orderIds.Add(arm.Id);
+                    var slotStarted = Stopwatch.GetTimestamp();
                     GC.Collect();
                     GC.WaitForPendingFinalizers();
                     GC.Collect();
@@ -315,6 +330,7 @@ namespace LightSide.Benchmark
                         slots[arm.Id] = slot;
                     }
                     arm.Deactivate();
+                    yield return Rest(slotStarted, settings.restRatio);
                 }
                 thermal.Add(BenchmarkThermal.Read());
                 var roundRecord = new JObject { ["round"] = round, ["warmup"] = round == 0, ["order"] = orderIds, ["slots"] = slots };
@@ -323,7 +339,6 @@ namespace LightSide.Benchmark
                 rounds.Add(roundRecord);
             }
             record["clockGuard"] = guard.Finish();
-            BenchmarkClock.StopFilling();
         }
 
         /// <summary>
@@ -382,6 +397,7 @@ namespace LightSide.Benchmark
                     var arm = arms[index];
                     orderIds.Add(arm.Id);
                     if (arm == control) control.BusyIterations = BenchmarkClock.Iterations(OneShotControlTarget(baseWork, baseFirstWork));
+                    var slotStarted = Stopwatch.GetTimestamp();
                     var slot = new JObject();
                     LogSlot("prepare", caseId, arm.Id, round);
                     yield return arm.Prepare();
@@ -395,6 +411,7 @@ namespace LightSide.Benchmark
                     if (round > 0 && index == controlBase) baseWork.Add((float)(double)slot["workMs"]);
                     slots[arm.Id] = slot;
                     yield return arm.Reset();
+                    yield return Rest(slotStarted, settings.restRatio);
                 }
                 thermal.Add(BenchmarkThermal.Read());
                 var roundRecord = new JObject { ["round"] = round, ["order"] = orderIds, ["slots"] = slots };
@@ -426,7 +443,15 @@ namespace LightSide.Benchmark
                 record["armInfo"] = info;
             }
             record["clockGuard"] = guard.Finish();
+        }
+
+        static IEnumerator Rest(long started, double ratio)
+        {
             BenchmarkClock.StopFilling();
+            var now = Stopwatch.GetTimestamp();
+            var end = now + (long)((now - started) * ratio);
+            while (Stopwatch.GetTimestamp() < end)
+                yield return null;
         }
 
         static double OneShotControlTarget(List<float> baseWork, double baseFirstWork)
