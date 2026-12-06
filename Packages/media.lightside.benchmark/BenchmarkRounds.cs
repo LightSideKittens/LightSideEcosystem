@@ -279,7 +279,7 @@ namespace LightSide.Benchmark
             var rounds = new JArray();
             record["thermal"] = thermal;
             record["rounds"] = rounds;
-            var guard = new BenchmarkClockGuard(settings.rounds - 1, false);
+            var guard = new BenchmarkClockGuard(settings.rounds - 1, BenchmarkClockGuard.FrameLevelTolerance);
             for (var round = 0; round == 0 || !guard.Done; round++)
             {
                 var order = Shuffled(arms.Count, random);
@@ -386,7 +386,7 @@ namespace LightSide.Benchmark
             var rounds = new JArray();
             record["thermal"] = thermal;
             record["rounds"] = rounds;
-            var guard = new BenchmarkClockGuard(settings.rounds - 1, true);
+            var guard = new BenchmarkClockGuard(settings.rounds - 1, BenchmarkClockGuard.OneShotLevelTolerance);
             for (var round = 0; round == 0 || !guard.Done; round++)
             {
                 var order = Shuffled(arms.Count, random);

@@ -23,7 +23,12 @@ namespace LightSide.Benchmark
     /// <see cref="LoadMilliseconds"/> minus the arm's own work, and never below <see cref="MinimumFillMilliseconds"/>: every
     /// frame of every slot outlasts its interval, the next starts without waiting, and every arm runs at the ceiling the
     /// system sets. The fill waits a fixed time, not a fixed amount of work, so a frame outlasts its interval at every
-    /// clock. Outlasting the interval keeps the thread busy only on players that start a late frame's successor at once;
+    /// clock. A frame-aware governor (MediaTek FPSGO) clocks the chain of threads a frame waits on, which ends at the
+    /// render thread: a frame whose GPU part outlasts its CPU part leaves the render thread waiting for the GPU, the main
+    /// thread drops off the chain and its clock falls however busy it is. The GPU governor lowers the GPU clock until the
+    /// GPU part fills about 0.8 of the frame period, so the CPU part must outlast the GPU part at the highest GPU clock;
+    /// the load spans two intervals, which covers arms whose GPU part at that clock stays under about 0.8 of the load.
+    /// Outlasting the interval keeps the thread busy only on players that start a late frame's successor at once;
     /// WebGL players get no fill, since a browser starts frames at its own ticks and a frame that outlasts one may wait
     /// for the next. The fill's time per frame is <see cref="LastFillMilliseconds"/> and its running total
     /// <see cref="FillTicks"/>; main-thread and process CPU are read without it.
@@ -40,6 +45,7 @@ namespace LightSide.Benchmark
         struct FillMarker { }
 
         const double HintTargetMilliseconds = 1d;
+        const int LoadIntervals = 2;
         const double OverrunMilliseconds = 2d;
         const double UnpacedIntervalMilliseconds = 4d;
         const double MinimumFillMilliseconds = 1d;
@@ -65,7 +71,7 @@ namespace LightSide.Benchmark
         static long fillChunkIterations;
 
         /// <summary>
-        /// The milliseconds of fill plus update and canvas work every paced frame is brought to: the frame interval plus
+        /// The milliseconds of fill plus update and canvas work every paced frame is brought to: two frame intervals plus
         /// 2 ms; 0 where the fill is not installed.
         /// </summary>
         internal static double LoadMilliseconds { get; private set; }
@@ -275,7 +281,7 @@ namespace LightSide.Benchmark
                 return;
             }
             fillReason = null;
-            LoadMilliseconds = frameIntervalMilliseconds + OverrunMilliseconds;
+            LoadMilliseconds = LoadIntervals * frameIntervalMilliseconds + OverrunMilliseconds;
             fillChunkIterations = Iterations(ChunkMilliseconds);
             StopFilling();
             FillTicks = 0;
