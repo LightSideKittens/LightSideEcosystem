@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using Unity.Profiling;
@@ -18,8 +19,9 @@ namespace LightSide.Benchmark
     /// <c>yield return null</c> and records the frame that just completed; sampling allocates nothing. Allocated bytes
     /// come from <see cref="BenchmarkFrameAllocation"/>, so release players report them as unavailable; allocated
     /// objects come from <see cref="BenchmarkObjectAllocation"/>, so only IL2CPP players report them.
-    /// FrameTimingManager delivers a frame only once its GPU time is known, a few frames late, so its series has
-    /// the same length shifted by that latency and represents the window only on a steady workload. It reports
+    /// FrameTimingManager delivers a frame with a fixed delay of four frames, <see cref="TimingLagFrames"/> calls of
+    /// <see cref="Sample"/> after the call that records it; its series holds the sampled frames themselves once
+    /// <see cref="FinishTiming"/> has run after the last one, and the window's first frames until then. It reports
     /// nothing unless the player was built with Frame Timing Stats or as a development build, and some drivers
     /// report no GPU time; such series are marked unavailable rather than filled with zeros. Marker series exist only
     /// in development players and the editor, where markers are compiled in; each is the marker's total time in the
@@ -104,6 +106,12 @@ namespace LightSide.Benchmark
             peakStart = BenchmarkProcessMemory.StartPeak();
         }
 
+        /// <summary>
+        /// Frames between the frame <see cref="Sample"/> records and the newest one FrameTimingManager has delivered at
+        /// that call: its fixed delay of four frames counts from the frame the call runs in, one after the recorded frame.
+        /// </summary>
+        public const int TimingLagFrames = 3;
+
         /// <summary>Frames recorded so far.</summary>
         public int Frames => frameMs.Count;
 
@@ -133,7 +141,26 @@ namespace LightSide.Benchmark
                 counter.Sample();
             foreach (var marker in markers)
                 marker.Sample();
+            if (frameMs.Count > TimingLagFrames) ReadTiming();
+        }
 
+        /// <summary>
+        /// Runs the <see cref="TimingLagFrames"/> frames after the last <see cref="Sample"/> and records FrameTimingManager's
+        /// timing of the window's last frames as it delivers them; the sampled workload need not run in them, and no other
+        /// series records them. Yields nothing where FrameTimingManager is disabled.
+        /// </summary>
+        public IEnumerator FinishTiming()
+        {
+            if (!frameTimingEnabled) yield break;
+            for (var i = 0; i < TimingLagFrames; i++)
+            {
+                yield return null;
+                ReadTiming();
+            }
+        }
+
+        void ReadTiming()
+        {
             if (!frameTimingEnabled) return;
             FrameTimingManager.CaptureFrameTimings();
             if (FrameTimingManager.GetLatestTimings(1, timing) == 0) return;

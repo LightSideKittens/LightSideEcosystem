@@ -305,6 +305,7 @@ public sealed class AnimationBenchmarkSuite : MonoBehaviour, IBenchmarkSuite
                     yield return null;
                     sampler.Sample();
                 }
+                yield return sampler.FinishTiming();
                 record["metrics"] = sampler.Serialize(includeSamples);
             }
 

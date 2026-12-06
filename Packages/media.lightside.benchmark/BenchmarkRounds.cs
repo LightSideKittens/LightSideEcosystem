@@ -96,12 +96,27 @@ namespace LightSide.Benchmark
         /// <summary>Measured frames of a frame slot.</summary>
         public int measuredFrames = 60;
 
-        /// <summary>Upper bound of an arm's warm-up before the first round; an arm still drifting after it is recorded as unsettled.</summary>
+        /// <summary>
+        /// Upper bound of an arm's warm-up before the first round: this many frames, or twice <see cref="slotSeconds"/> once
+        /// it has stepped the minimum settle and measured frames; an arm still drifting after it is recorded as unsettled.
+        /// </summary>
         public int maxWarmupFrames = 180;
 
         /// <summary>
-        /// Idle time after every slot and every arm's warm-up, as a multiple of its own time: frames with no arm active
-        /// and no fill.
+        /// Seconds of loaded frames a frame slot may last: an arm whose settle and measured frames would outlast it at its
+        /// expected frame time steps fewer frames, down to <see cref="BenchmarkRounds.MinimumSettleFrames"/> settle and
+        /// then <see cref="BenchmarkRounds.MinimumMeasuredFrames"/> measured frames.
+        /// </summary>
+        /// <remarks>
+        /// A phone's thermal daemon caps its big cores within seconds of sustained heavy load once the launch has warmed
+        /// it, and the cap stays until seconds of idle; a slot that keeps cores busy for longer measures its later frames
+        /// at the capped clock.
+        /// </remarks>
+        public double slotSeconds = 4d;
+
+        /// <summary>
+        /// Idle time after every slot and every arm's warm-up, as a multiple of its own time, and before every frame slot
+        /// at least that multiple of the slot's expected time: frames with no arm active and no fill.
         /// </summary>
         /// <remarks>
         /// A phone's thermal daemon caps its big cores within tens of seconds of sustained load and lifts the cap within
@@ -128,6 +143,7 @@ namespace LightSide.Benchmark
             ["settleFrames"] = settleFrames,
             ["measuredFrames"] = measuredFrames,
             ["maxWarmupFrames"] = maxWarmupFrames,
+            ["slotSeconds"] = slotSeconds,
             ["maxCommitFrames"] = maxCommitFrames,
             ["restRatio"] = restRatio
         };
@@ -166,6 +182,15 @@ namespace LightSide.Benchmark
         /// <summary>Least busy loop the positive-control arm adds, in milliseconds at the calibrated clock: well above a slot's noise.</summary>
         public const double ControlFloorMilliseconds = 1d;
 
+        /// <summary>Fewest measured frames a frame slot shortened by <see cref="BenchmarkRoundSettings.slotSeconds"/> keeps.</summary>
+        public const int MinimumMeasuredFrames = 3;
+
+        /// <summary>
+        /// Fewest settle frames a frame slot shortened by <see cref="BenchmarkRoundSettings.slotSeconds"/> keeps: the frame
+        /// that activates the arm and one after it.
+        /// </summary>
+        public const int MinimumSettleFrames = 2;
+
         const int ControlSizingFrames = 24;
 
         const int GateFrameOffset = 1 << 20;
@@ -191,11 +216,12 @@ namespace LightSide.Benchmark
         /// <summary>
         /// Warms every arm up, then runs a warm-up round and rounds of frame slots until every arm has
         /// <see cref="BenchmarkRoundSettings.rounds"/> minus one slots counted at one main-thread speed
-        /// (<see cref="BenchmarkClockGuard"/>, judged on each slot's <c>metrics.clockSpeed</c>), and writes the case record
+        /// (<see cref="BenchmarkClockGuard"/>, judged on each slot's <c>metrics.clockSpeed</c>), each slot as long as
+        /// <see cref="BenchmarkRoundSettings.slotSeconds"/> allows at the arm's latest median frame, and writes the case record
         /// into <paramref name="record"/>: kind, seed, settings, arms, armInfo, clockThreads (the threads the clock's hint
         /// session covers, <see cref="BenchmarkClock.CoverProcessThreads"/>), processCpu
         /// (<see cref="BenchmarkProcessCpu.Describe"/>), warmup, thermal (one reading per round boundary), rounds (order,
-        /// <c>clock</c> and, per arm, <c>clock</c>, <c>cpuMs</c>, <c>cpuSource</c>, the sampler's <c>metrics</c> and, where the player reads it, <c>processCpuMs</c>:
+        /// <c>clock</c> and, per arm, <c>clock</c>, <c>settleFrames</c>, <c>cpuMs</c>, <c>cpuSource</c>, the sampler's <c>metrics</c> and, where the player reads it, <c>processCpuMs</c>:
         /// the process's CPU time on all threads over the measured frames, per frame) and clockGuard
         /// (<see cref="BenchmarkClockGuard.Finish"/>). With
         /// <c>-benchmarkGates</c> it adds <c>controlBase</c>, <c>controlFraction</c> and <c>controlMsAtCalibration</c>, and
@@ -244,6 +270,8 @@ namespace LightSide.Benchmark
             var slotWork = new float[settings.measuredFrames];
             var warmup = new JObject();
             record["warmup"] = warmup;
+            var restedMilliseconds = 0d;
+            var warmupLimit = (long)(2d * settings.slotSeconds * Stopwatch.Frequency);
             for (var i = 0; i < arms.Count; i++)
             {
                 var arm = arms[i];
@@ -253,7 +281,8 @@ namespace LightSide.Benchmark
                 var steady = new BenchmarkSteadyState();
                 var stepped = 0;
                 var observed = new List<float>(settings.maxWarmupFrames);
-                while (!steady.Settled && stepped < settings.maxWarmupFrames)
+                while (!steady.Settled && stepped < settings.maxWarmupFrames &&
+                       (stepped < MinimumSettleFrames + MinimumMeasuredFrames || Stopwatch.GetTimestamp() - warmupStarted < warmupLimit))
                 {
                     arm.Step(frames[i]++);
                     stepped++;
@@ -271,7 +300,8 @@ namespace LightSide.Benchmark
                     ["frames"] = stepped, ["settled"] = steady.Settled, ["signal"] = "updateMs + canvasMs",
                     ["workMs"] = Math.Round(expectedWork[i], 4)
                 };
-                yield return Rest(warmupStarted, settings.restRatio);
+                restedMilliseconds = Elapsed(warmupStarted) * settings.restRatio;
+                yield return Rest(restedMilliseconds);
             }
 
             var random = new System.Random(settings.seed);
@@ -289,25 +319,29 @@ namespace LightSide.Benchmark
                 {
                     var arm = arms[index];
                     orderIds.Add(arm.Id);
+                    var frameMilliseconds = Math.Max(expectedWork[index], BenchmarkClock.LoadMilliseconds);
+                    SlotFrames(settings, frameMilliseconds, out var settle, out var measured);
+                    var restBefore = (settle + measured) * frameMilliseconds * settings.restRatio - restedMilliseconds;
+                    if (restBefore > 0) yield return Rest(restBefore);
                     var slotStarted = Stopwatch.GetTimestamp();
                     GC.Collect();
                     GC.WaitForPendingFinalizers();
                     GC.Collect();
-                    var slot = new JObject();
+                    var slot = new JObject { ["settleFrames"] = settle };
                     BenchmarkClock.FillFor(expectedWork[index]);
                     arm.Activate();
-                    for (var i = 0; i < settings.settleFrames; i++)
+                    for (var i = 0; i < settle; i++)
                     {
-                        if (i == settings.settleFrames - 1) LogSlot("start", caseId, arm.Id, round);
+                        if (i == settle - 1) LogSlot("start", caseId, arm.Id, round);
                         arm.Step(frames[index]++);
                         yield return null;
                     }
-                    using (var sampler = new BenchmarkFrameSampler(settings.measuredFrames, arm.Markers))
+                    using (var sampler = new BenchmarkFrameSampler(measured, arm.Markers))
                     {
                         arm.SlotStarts();
                         var processStart = processCpu ? BenchmarkProcessCpu.Nanoseconds() : 0L;
                         var fillStart = BenchmarkClock.FillTicks;
-                        for (var i = 0; i < settings.measuredFrames; i++)
+                        for (var i = 0; i < measured; i++)
                         {
                             arm.Step(frames[index]++);
                             yield return null;
@@ -317,20 +351,23 @@ namespace LightSide.Benchmark
                         var processEnd = processCpu ? BenchmarkProcessCpu.Nanoseconds() : 0L;
                         var fill = BenchmarkClock.FillTicks - fillStart;
                         LogSlot("end", caseId, arm.Id, round);
-                        Array.Sort(slotWork);
-                        expectedWork[index] = BenchmarkStatistics.MedianSorted(slotWork);
-                        arm.SlotEnds(settings.measuredFrames);
+                        Array.Sort(slotWork, 0, measured);
+                        expectedWork[index] = BenchmarkStatistics.MedianSorted(new ArraySegment<float>(slotWork, 0, measured));
+                        arm.SlotEnds(measured);
                         BenchmarkClock.ThrowOnFailure();
+                        arm.Deactivate();
+                        BenchmarkClock.StopFilling();
+                        yield return sampler.FinishTiming();
                         slot["cpuMs"] = sampler.CpuMilliseconds(out var source);
                         slot["cpuSource"] = source;
                         slot["metrics"] = sampler.Serialize(settings.includeSamples);
                         if (processCpu)
-                            slot["processCpuMs"] = Math.Round(((processEnd - processStart) / 1e6 - fill * 1000d / Stopwatch.Frequency) / settings.measuredFrames, 4);
+                            slot["processCpuMs"] = Math.Round(((processEnd - processStart) / 1e6 - fill * 1000d / Stopwatch.Frequency) / measured, 4);
                         if (arm == control) slot["controlBusyMs"] = control.SlotBusyMilliseconds();
                         slots[arm.Id] = slot;
                     }
-                    arm.Deactivate();
-                    yield return Rest(slotStarted, settings.restRatio);
+                    restedMilliseconds = Elapsed(slotStarted) * settings.restRatio;
+                    yield return Rest(restedMilliseconds);
                 }
                 thermal.Add(BenchmarkThermal.Read());
                 var roundRecord = new JObject { ["round"] = round, ["warmup"] = round == 0, ["order"] = orderIds, ["slots"] = slots };
@@ -411,7 +448,7 @@ namespace LightSide.Benchmark
                     if (round > 0 && index == controlBase) baseWork.Add((float)(double)slot["workMs"]);
                     slots[arm.Id] = slot;
                     yield return arm.Reset();
-                    yield return Rest(slotStarted, settings.restRatio);
+                    yield return Rest(Elapsed(slotStarted) * settings.restRatio);
                 }
                 thermal.Add(BenchmarkThermal.Read());
                 var roundRecord = new JObject { ["round"] = round, ["order"] = orderIds, ["slots"] = slots };
@@ -445,13 +482,26 @@ namespace LightSide.Benchmark
             record["clockGuard"] = guard.Finish();
         }
 
-        static IEnumerator Rest(long started, double ratio)
+        static IEnumerator Rest(double milliseconds)
         {
             BenchmarkClock.StopFilling();
-            var now = Stopwatch.GetTimestamp();
-            var end = now + (long)((now - started) * ratio);
+            var end = Stopwatch.GetTimestamp() + (long)(milliseconds * Stopwatch.Frequency / 1000d);
             while (Stopwatch.GetTimestamp() < end)
                 yield return null;
+        }
+
+        static double Elapsed(long started) => (Stopwatch.GetTimestamp() - started) * 1000d / Stopwatch.Frequency;
+
+        /// <summary>
+        /// The settle and measured frames of a slot whose frames take <paramref name="frameMilliseconds"/>: the settings'
+        /// counts while they fit <see cref="BenchmarkRoundSettings.slotSeconds"/>, else fewer settle frames, then fewer
+        /// measured frames, never below the minimums.
+        /// </summary>
+        static void SlotFrames(BenchmarkRoundSettings settings, double frameMilliseconds, out int settle, out int measured)
+        {
+            var fitting = (int)(settings.slotSeconds * 1000d / frameMilliseconds);
+            settle = Math.Min(settings.settleFrames, Math.Max(MinimumSettleFrames, fitting - settings.measuredFrames));
+            measured = Math.Min(settings.measuredFrames, Math.Max(MinimumMeasuredFrames, fitting - settle));
         }
 
         static double OneShotControlTarget(List<float> baseWork, double baseFirstWork)
