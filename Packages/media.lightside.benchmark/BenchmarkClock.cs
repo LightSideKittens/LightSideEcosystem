@@ -69,6 +69,7 @@ namespace LightSide.Benchmark
         static double frameIntervalMilliseconds;
         static long fillTicksPerFrame;
         static long fillChunkIterations;
+        static long[] fillChunkTicks = new long[512];
 
         /// <summary>
         /// The milliseconds of fill plus update and canvas work every paced frame is brought to: two frame intervals plus
@@ -93,13 +94,15 @@ namespace LightSide.Benchmark
         internal static double LastFillMilliseconds { get; private set; }
 
         /// <summary>
-        /// How fast the main thread ran during the fill of the most recently completed frame, as a share of the speed
-        /// <see cref="Start"/> priced <see cref="Busy"/> at; zero where the fill did not run.
+        /// How fast the main thread's core ran during the fill of the most recently completed frame, as a share of the
+        /// speed <see cref="Start"/> priced <see cref="Busy"/> at: the speed of the fill's median 0.01 ms chunk; zero where
+        /// the fill did not run.
         /// </summary>
         /// <remarks>
         /// A phone that caps its clocks under load (a thermal daemon lowering the big cluster's ceiling) changes this from
         /// one frame to the next; the fill runs right before the frame's measured work on the same thread, so it reads the
-        /// speed that work ran at.
+        /// clock that work ran at. Threads an arm left running share the core with the fill and stretch the chunks they
+        /// preempt; the median chunk runs undisturbed, so their share of the core does not read as a slower clock.
         /// </remarks>
         internal static double LastFillSpeed { get; private set; }
 
@@ -322,17 +325,21 @@ namespace LightSide.Benchmark
             }
             var begin = Stopwatch.GetTimestamp();
             var deadline = begin + fillTicksPerFrame;
-            var chunks = 0L;
+            var previous = begin;
+            var chunks = 0;
             long now;
             do
             {
                 Busy(fillChunkIterations);
-                chunks++;
                 now = Stopwatch.GetTimestamp();
+                if (chunks == fillChunkTicks.Length) Array.Resize(ref fillChunkTicks, chunks * 2);
+                fillChunkTicks[chunks++] = now - previous;
+                previous = now;
             } while (now < deadline);
             FillTicks += now - begin;
             LastFillMilliseconds = (now - begin) * 1000d / Stopwatch.Frequency;
-            LastFillSpeed = Milliseconds(chunks * fillChunkIterations) / LastFillMilliseconds;
+            Array.Sort(fillChunkTicks, 0, chunks);
+            LastFillSpeed = Milliseconds(fillChunkIterations) / (fillChunkTicks[chunks / 2] * 1000d / Stopwatch.Frequency);
         }
 
         static void Calibrate()
