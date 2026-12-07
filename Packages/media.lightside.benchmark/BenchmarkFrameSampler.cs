@@ -28,7 +28,10 @@ namespace LightSide.Benchmark
     /// frame over every thread. GPU cycle counters come from System Metrics Mali on Mali GPUs, sampled by that package once
     /// a frame after <c>PreLateUpdate</c>, so each value spans one frame interval of the GPU's work; they count only cycles
     /// with work queued and do not depend on the GPU's clock, and stand in for GPU time where the driver reports none.
-    /// The sampler holds a peak window (<see cref="BenchmarkProcessMemory.StartPeak"/>) from
+    /// Memory launches (<see cref="BenchmarkProcessMemory.EnableSampling"/>) sample no GPU cycle counters: while a counter
+    /// session lives, the system's GPU memory accounting of the process (Android memtrack, read by
+    /// <see cref="BenchmarkProcessMemory.SystemFootprint"/>) reports the session's own allocation instead of the
+    /// process's GPU memory, as on the Redmi Note 8 Pro's Mali-G76. The sampler holds a peak window (<see cref="BenchmarkProcessMemory.StartPeak"/>) from
     /// construction to <see cref="Serialize"/>, so no other window may open while it lives; outside memory launches that
     /// window is empty.
     /// </remarks>
@@ -95,12 +98,14 @@ namespace LightSide.Benchmark
                 new Counter("triangles", frames, CounterFamily.Render, new[] { "Triangles Count" }),
                 new Counter("vertices", frames, CounterFamily.Render, new[] { "Vertices Count" })
             };
-            gpuCounters = new[]
-            {
-                new Counter("activeCycles", frames, CounterFamily.GpuCycles, new[] { "GPU Cycles" }),
-                new Counter("fragmentCycles", frames, CounterFamily.GpuCycles, new[] { "Fragment Queue Cycles" }),
-                new Counter("nonFragmentCycles", frames, CounterFamily.GpuCycles, new[] { "Non Fragment Queue Cycles" })
-            };
+            gpuCounters = BenchmarkProcessMemory.SamplingEnabled
+                ? Array.Empty<Counter>()
+                : new[]
+                {
+                    new Counter("activeCycles", frames, CounterFamily.GpuCycles, new[] { "GPU Cycles" }),
+                    new Counter("fragmentCycles", frames, CounterFamily.GpuCycles, new[] { "Fragment Queue Cycles" }),
+                    new Counter("nonFragmentCycles", frames, CounterFamily.GpuCycles, new[] { "Non Fragment Queue Cycles" })
+                };
             this.markers = new Marker[markers.Length];
             for (var i = 0; i < markers.Length; i++) this.markers[i] = new Marker(markers[i], frames);
             peakStart = BenchmarkProcessMemory.StartPeak();
@@ -230,10 +235,18 @@ namespace LightSide.Benchmark
             foreach (var counter in counters)
                 render[counter.Key] = counter.Serialize();
             result["render"] = render;
-            var gpu = new JObject();
-            foreach (var counter in gpuCounters)
-                gpu[counter.Key] = counter.Serialize();
-            result["gpuCounters"] = gpu;
+            if (gpuCounters.Length == 0)
+            {
+                result["gpuCounters"] = Unavailable(
+                    "Not sampled in memory launches: a GPU counter session hides the process's GPU memory from the system's accounting.");
+            }
+            else
+            {
+                var gpu = new JObject();
+                foreach (var counter in gpuCounters)
+                    gpu[counter.Key] = counter.Serialize();
+                result["gpuCounters"] = gpu;
+            }
             if (markers.Length == 0) return result;
             var timings = new JObject();
             foreach (var marker in markers)

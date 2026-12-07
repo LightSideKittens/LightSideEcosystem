@@ -1529,7 +1529,8 @@ static class UniTextScenarios
     /// settings screen (title, three sections of eight name/value rows), Titles a results screen of twelve title lines,
     /// Multilingual one paragraph per script, Emoji forty lines of eight emoji. A style variant drops one of the two effects
     /// or adds one to them. The default-material variant draws every renderer with the default canvas material a few frames
-    /// after each activation, so its GPU time is the geometry's and the difference to the base arm is the text shader's.
+    /// after it is built and after each activation, so its GPU time is the geometry's and the difference to the base arm
+    /// is the text shader's.
     /// </summary>
     sealed class ScreenScenario : UniTextScenario
     {
@@ -1557,6 +1558,7 @@ static class UniTextScenarios
         protected override void Build(ScenarioRig rig)
         {
             root = rig.CreateContent(Id);
+            if (defaultMaterial) swapCountdown = SwapDelayFrames;
             switch (content)
             {
                 case ScreenContent.Settings:
@@ -2213,9 +2215,10 @@ static class UniTextScenarios
             }
         }
 
-        protected override int Load => recycle ? RecycledPerFrame : Cells;
+        protected override int Load => Cells;
 
-        protected override string Variant => mask == ScenarioMask.LightSide ? "lsmask" : null;
+        protected override string Variant =>
+            JoinVariant(recycle ? "recycle" : null, mask == ScenarioMask.LightSide ? "lsmask" : null);
 
         public override void Validate()
         {
