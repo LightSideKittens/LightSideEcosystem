@@ -72,4 +72,108 @@ namespace LightSide.Benchmark
             ? new JObject { ["status"] = "measured", ["source"] = "clock_gettime(CLOCK_PROCESS_CPUTIME_ID)" }
             : new JObject { ["status"] = "unavailable", ["reason"] = UnavailableReason };
     }
+
+    /// <summary>
+    /// CPU time the render thread, Unity's job workers and LightSide's worker pool run over a window, from each thread's
+    /// <c>/proc/self/task/&lt;tid&gt;/schedstat</c> in Android and Linux players.
+    /// </summary>
+    /// <remarks>
+    /// A thread's schedstat counts the nanoseconds it ran: a thread blocked on another counts nothing, a spin-wait counts in
+    /// full, and time on a slower core counts as it ran. Threads are found by the names Unity and LightSide give them when
+    /// the window opens. FrameTimingManager's render-thread frame time does not hold the render thread's work: on Vulkan
+    /// Android it stays under a millisecond while the thread runs tens of milliseconds a frame.
+    /// </remarks>
+    internal sealed class BenchmarkThreadCpu
+    {
+        static readonly string[] RolePrefixes = { "UnityGfxDevice", "Job.Worker", "LightSideWorker" };
+        static readonly string[] RoleKeys = { "render", "jobWorkers", "lightSideWorkers" };
+
+        readonly byte[][] paths;
+        readonly int[] roles;
+        readonly long[] started;
+
+        BenchmarkThreadCpu(byte[][] paths, int[] roles, long[] started)
+        {
+            this.paths = paths;
+            this.roles = roles;
+            this.started = started;
+        }
+
+#if (UNITY_ANDROID || UNITY_STANDALONE_LINUX) && !UNITY_EDITOR
+        static readonly byte[] Buffer = new byte[128];
+
+        internal static string UnavailableReason => null;
+
+        internal static BenchmarkThreadCpu Open()
+        {
+            var paths = new System.Collections.Generic.List<byte[]>();
+            var roles = new System.Collections.Generic.List<int>();
+            var started = new System.Collections.Generic.List<long>();
+            foreach (var task in System.IO.Directory.GetDirectories("/proc/self/task"))
+            {
+                string name;
+                try { name = System.IO.File.ReadAllText(task + "/comm"); }
+                catch (System.IO.IOException) { continue; }
+                var role = Array.FindIndex(RolePrefixes, prefix => name.StartsWith(prefix, StringComparison.Ordinal));
+                if (role < 0) continue;
+                var path = System.Text.Encoding.ASCII.GetBytes(task + "/schedstat\0");
+                var ran = Read(path);
+                if (ran < 0) continue;
+                paths.Add(path);
+                roles.Add(role);
+                started.Add(ran);
+            }
+            return new BenchmarkThreadCpu(paths.ToArray(), roles.ToArray(), started.ToArray());
+        }
+
+        static long Read(byte[] path)
+        {
+            var fd = BenchmarkProcessMemory.open(path, 0);
+            if (fd < 0) return -1;
+            var count = (int)(long)BenchmarkProcessMemory.read(fd, Buffer, (UIntPtr)(uint)Buffer.Length);
+            BenchmarkProcessMemory.close(fd);
+            var nanoseconds = 0L;
+            var digits = 0;
+            for (; digits < count && Buffer[digits] >= (byte)'0' && Buffer[digits] <= (byte)'9'; digits++)
+                nanoseconds = nanoseconds * 10 + (Buffer[digits] - (byte)'0');
+            return digits > 0 ? nanoseconds : -1;
+        }
+#else
+        internal static string UnavailableReason => "Per-thread CPU time is read in Android and Linux players only.";
+
+        internal static BenchmarkThreadCpu Open() => throw new NotSupportedException(UnavailableReason);
+
+        static long Read(byte[] path) => throw new NotSupportedException(UnavailableReason);
+#endif
+
+        internal static bool Available => UnavailableReason == null;
+
+        /// <summary>Milliseconds per frame each role's threads ran since <see cref="Open"/>; a role with no thread is absent.</summary>
+        /// <exception cref="InvalidOperationException">A thread of a role exited inside the window.</exception>
+        internal JObject Close(int frames)
+        {
+            var ran = new long[RoleKeys.Length];
+            var threads = new int[RoleKeys.Length];
+            for (var i = 0; i < paths.Length; i++)
+            {
+                var ended = Read(paths[i]);
+                if (ended < 0)
+                    throw new InvalidOperationException($"A {RoleKeys[roles[i]]} thread exited inside a measured window, so the window's {RoleKeys[roles[i]]} time is unknown.");
+                ran[roles[i]] += ended - started[i];
+                threads[roles[i]]++;
+            }
+            var result = new JObject();
+            for (var role = 0; role < RoleKeys.Length; role++)
+                if (threads[role] > 0)
+                    result[RoleKeys[role]] = Math.Round(ran[role] / 1e6 / frames, 4);
+            return result;
+        }
+
+        internal static JObject Describe() => Available
+            ? new JObject { ["status"] = "measured", ["source"] = "/proc/self/task/<tid>/schedstat by thread name", ["roles"] = new JObject
+                {
+                    ["render"] = RolePrefixes[0] + "*", ["jobWorkers"] = RolePrefixes[1] + "*", ["lightSideWorkers"] = RolePrefixes[2] + "*"
+                } }
+            : new JObject { ["status"] = "unavailable", ["reason"] = UnavailableReason };
+    }
 }

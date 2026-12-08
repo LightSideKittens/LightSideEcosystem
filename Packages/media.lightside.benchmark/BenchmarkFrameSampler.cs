@@ -10,7 +10,7 @@ namespace LightSide.Benchmark
 {
     /// <summary>
     /// Per-frame series of one measured window: the <see cref="BenchmarkFrameProbe"/> windows, the <see cref="BenchmarkClock"/>
-    /// fill and the main thread's speed during it, the frame interval, managed bytes and objects allocated on every thread, FrameTimingManager CPU and GPU times,
+    /// fill and the main thread's speed during it, the frame interval, managed bytes and objects allocated on every thread, FrameTimingManager's main-thread and GPU times,
     /// the render counters, the GPU's hardware cycle counters where the player publishes them, and the time of each
     /// requested profiler marker.
     /// </summary>
@@ -48,7 +48,6 @@ namespace LightSide.Benchmark
         readonly List<float> cpuFrameMs;
         readonly List<float> cpuMainMs;
         readonly List<float> cpuPresentWaitMs;
-        readonly List<float> cpuRenderMs;
         readonly List<float> gpuMs;
         readonly Counter[] counters;
         readonly Counter[] gpuCounters;
@@ -87,7 +86,6 @@ namespace LightSide.Benchmark
             cpuFrameMs = new List<float>(frames);
             cpuMainMs = new List<float>(frames);
             cpuPresentWaitMs = new List<float>(frames);
-            cpuRenderMs = new List<float>(frames);
             gpuMs = new List<float>(frames);
             frameTimingEnabled = FrameTimingManager.IsFeatureEnabled();
             counters = new[]
@@ -176,7 +174,6 @@ namespace LightSide.Benchmark
             AddPositive(cpuFrameMs, (float)latest.cpuFrameTime);
             AddPositive(cpuMainMs, (float)latest.cpuMainThreadFrameTime);
             cpuPresentWaitMs.Add((float)latest.cpuMainThreadPresentWaitTime);
-            AddPositive(cpuRenderMs, (float)latest.cpuRenderThreadFrameTime);
             AddPositive(gpuMs, (float)latest.gpuFrameTime);
         }
 
@@ -227,7 +224,6 @@ namespace LightSide.Benchmark
                 result["cpuPresentWaitMs"] = timedFrames > 0
                     ? BenchmarkStatistics.Summarize(cpuPresentWaitMs, includeSamples)
                     : Unavailable("FrameTimingManager delivered no frame.");
-                result["cpuRenderMs"] = Timed(cpuRenderMs, includeSamples, "render thread time");
                 result["gpuMs"] = Timed(gpuMs, includeSamples, "GPU time");
             }
 

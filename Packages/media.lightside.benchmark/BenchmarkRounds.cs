@@ -220,9 +220,11 @@ namespace LightSide.Benchmark
         /// <see cref="BenchmarkRoundSettings.slotSeconds"/> allows at the arm's latest median frame, and writes the case record
         /// into <paramref name="record"/>: kind, seed, settings, arms, armInfo, clockThreads (the threads the clock's hint
         /// session covers, <see cref="BenchmarkClock.CoverProcessThreads"/>), processCpu
-        /// (<see cref="BenchmarkProcessCpu.Describe"/>), warmup, thermal (one reading per round boundary), rounds (order,
-        /// <c>clock</c> and, per arm, <c>clock</c>, <c>settleFrames</c>, <c>cpuMs</c>, <c>cpuSource</c>, the sampler's <c>metrics</c> and, where the player reads it, <c>processCpuMs</c>:
-        /// the process's CPU time on all threads over the measured frames, per frame) and clockGuard
+        /// (<see cref="BenchmarkProcessCpu.Describe"/>), threadCpu (<see cref="BenchmarkThreadCpu.Describe"/>), warmup,
+        /// thermal (one reading per round boundary), rounds (order, <c>clock</c> and, per arm, <c>clock</c>,
+        /// <c>settleFrames</c>, <c>cpuMs</c>, <c>cpuSource</c>, the sampler's <c>metrics</c> and, where the player reads them,
+        /// <c>processCpuMs</c>, the process's CPU time on all threads over the measured frames, per frame, and
+        /// <c>threadCpuMs</c>, the render thread's, Unity's job workers' and LightSide's workers' per frame) and clockGuard
         /// (<see cref="BenchmarkClockGuard.Finish"/>). With
         /// <c>-benchmarkGates</c> it adds <c>controlBase</c>, <c>controlFraction</c> and <c>controlMsAtCalibration</c>, and
         /// each control slot adds <c>controlBusyMs</c>, the median time of the busy loop in its measured frames: the
@@ -264,6 +266,7 @@ namespace LightSide.Benchmark
             record["clockThreads"] = BenchmarkClock.CoverProcessThreads();
             record["processCpu"] = BenchmarkProcessCpu.Describe();
             var processCpu = BenchmarkProcessCpu.Available;
+            record["threadCpu"] = BenchmarkThreadCpu.Describe();
 
             var frames = new int[arms.Count];
             var expectedWork = new double[arms.Count];
@@ -336,6 +339,7 @@ namespace LightSide.Benchmark
                         arm.Step(frames[index]++);
                         yield return null;
                     }
+                    var threadCpu = BenchmarkThreadCpu.Available ? BenchmarkThreadCpu.Open() : null;
                     using (var sampler = new BenchmarkFrameSampler(measured, arm.Markers))
                     {
                         arm.SlotStarts();
@@ -349,6 +353,7 @@ namespace LightSide.Benchmark
                             slotWork[i] = (float)FrameWork();
                         }
                         var processEnd = processCpu ? BenchmarkProcessCpu.Nanoseconds() : 0L;
+                        var threadCpuMs = threadCpu?.Close(measured);
                         var fill = BenchmarkClock.FillTicks - fillStart;
                         LogSlot("end", caseId, arm.Id, round);
                         Array.Sort(slotWork, 0, measured);
@@ -363,6 +368,7 @@ namespace LightSide.Benchmark
                         slot["metrics"] = sampler.Serialize(settings.includeSamples);
                         if (processCpu)
                             slot["processCpuMs"] = Math.Round(((processEnd - processStart) / 1e6 - fill * 1000d / Stopwatch.Frequency) / measured, 4);
+                        if (threadCpuMs != null) slot["threadCpuMs"] = threadCpuMs;
                         if (arm == control) slot["controlBusyMs"] = control.SlotBusyMilliseconds();
                         slots[arm.Id] = slot;
                     }

@@ -398,16 +398,16 @@ namespace LightSide.Benchmark
 #endif
 
         [DllImport("c")]
-        static extern int open(byte[] path, int flags);
+        internal static extern int open(byte[] path, int flags);
 
         [DllImport("c")]
-        static extern IntPtr read(int fd, byte[] buffer, UIntPtr count);
+        internal static extern IntPtr read(int fd, byte[] buffer, UIntPtr count);
 
         [DllImport("c")]
         static extern IntPtr pread64(int fd, ref byte buffer, UIntPtr count, long offset);
 
         [DllImport("c")]
-        static extern int close(int fd);
+        internal static extern int close(int fd);
 
         [DllImport("c")]
         static extern int getpagesize();
