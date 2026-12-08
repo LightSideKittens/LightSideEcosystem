@@ -331,6 +331,7 @@ namespace LightSide.Benchmark
                     GC.WaitForPendingFinalizers();
                     GC.Collect();
                     var slot = new JObject { ["settleFrames"] = settle };
+                    var threadCpu = BenchmarkThreadCpu.Available ? BenchmarkThreadCpu.Find() : null;
                     BenchmarkClock.FillFor(expectedWork[index]);
                     arm.Activate();
                     for (var i = 0; i < settle; i++)
@@ -339,11 +340,11 @@ namespace LightSide.Benchmark
                         arm.Step(frames[index]++);
                         yield return null;
                     }
-                    var threadCpu = BenchmarkThreadCpu.Available ? BenchmarkThreadCpu.Open() : null;
                     using (var sampler = new BenchmarkFrameSampler(measured, arm.Markers))
                     {
                         arm.SlotStarts();
                         var processStart = processCpu ? BenchmarkProcessCpu.Nanoseconds() : 0L;
+                        threadCpu?.Start();
                         var fillStart = BenchmarkClock.FillTicks;
                         for (var i = 0; i < measured; i++)
                         {

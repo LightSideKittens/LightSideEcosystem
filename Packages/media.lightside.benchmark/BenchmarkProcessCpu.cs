@@ -79,9 +79,11 @@ namespace LightSide.Benchmark
     /// </summary>
     /// <remarks>
     /// A thread's schedstat counts the nanoseconds it ran: a thread blocked on another counts nothing, a spin-wait counts in
-    /// full, and time on a slower core counts as it ran. Threads are found by the names Unity and LightSide give them when
-    /// the window opens. FrameTimingManager's render-thread frame time does not hold the render thread's work: on Vulkan
-    /// Android it stays under a millisecond while the thread runs tens of milliseconds a frame.
+    /// full, and time on a slower core counts as it ran. <see cref="Find"/> lists the threads by the names Unity and LightSide
+    /// give them, reading every thread's name and allocating, so it runs outside measured frames; <see cref="Start"/> reads
+    /// only the found threads' counters and allocates nothing. FrameTimingManager's render-thread frame time does not hold
+    /// the render thread's work: on Vulkan Android it stays under a millisecond while the thread runs tens of milliseconds
+    /// a frame.
     /// </remarks>
     internal sealed class BenchmarkThreadCpu
     {
@@ -92,11 +94,11 @@ namespace LightSide.Benchmark
         readonly int[] roles;
         readonly long[] started;
 
-        BenchmarkThreadCpu(byte[][] paths, int[] roles, long[] started)
+        BenchmarkThreadCpu(byte[][] paths, int[] roles)
         {
             this.paths = paths;
             this.roles = roles;
-            this.started = started;
+            started = new long[paths.Length];
         }
 
 #if (UNITY_ANDROID || UNITY_STANDALONE_LINUX) && !UNITY_EDITOR
@@ -104,11 +106,10 @@ namespace LightSide.Benchmark
 
         internal static string UnavailableReason => null;
 
-        internal static BenchmarkThreadCpu Open()
+        internal static BenchmarkThreadCpu Find()
         {
             var paths = new System.Collections.Generic.List<byte[]>();
             var roles = new System.Collections.Generic.List<int>();
-            var started = new System.Collections.Generic.List<long>();
             foreach (var task in System.IO.Directory.GetDirectories("/proc/self/task"))
             {
                 string name;
@@ -116,14 +117,10 @@ namespace LightSide.Benchmark
                 catch (System.IO.IOException) { continue; }
                 var role = Array.FindIndex(RolePrefixes, prefix => name.StartsWith(prefix, StringComparison.Ordinal));
                 if (role < 0) continue;
-                var path = System.Text.Encoding.ASCII.GetBytes(task + "/schedstat\0");
-                var ran = Read(path);
-                if (ran < 0) continue;
-                paths.Add(path);
+                paths.Add(System.Text.Encoding.ASCII.GetBytes(task + "/schedstat\0"));
                 roles.Add(role);
-                started.Add(ran);
             }
-            return new BenchmarkThreadCpu(paths.ToArray(), roles.ToArray(), started.ToArray());
+            return new BenchmarkThreadCpu(paths.ToArray(), roles.ToArray());
         }
 
         static long Read(byte[] path)
@@ -141,25 +138,30 @@ namespace LightSide.Benchmark
 #else
         internal static string UnavailableReason => "Per-thread CPU time is read in Android and Linux players only.";
 
-        internal static BenchmarkThreadCpu Open() => throw new NotSupportedException(UnavailableReason);
+        internal static BenchmarkThreadCpu Find() => throw new NotSupportedException(UnavailableReason);
 
         static long Read(byte[] path) => throw new NotSupportedException(UnavailableReason);
 #endif
 
         internal static bool Available => UnavailableReason == null;
 
-        /// <summary>Milliseconds per frame each role's threads ran since <see cref="Open"/>; a role with no thread is absent.</summary>
-        /// <exception cref="InvalidOperationException">A thread of a role exited inside the window.</exception>
+        /// <summary>Opens the window.</summary>
+        /// <exception cref="InvalidOperationException">A found thread exited.</exception>
+        internal void Start()
+        {
+            for (var i = 0; i < paths.Length; i++)
+                started[i] = Ran(i);
+        }
+
+        /// <summary>Milliseconds per frame each role's threads ran since <see cref="Start"/>; a role with no thread is absent.</summary>
+        /// <exception cref="InvalidOperationException">A found thread exited.</exception>
         internal JObject Close(int frames)
         {
             var ran = new long[RoleKeys.Length];
             var threads = new int[RoleKeys.Length];
             for (var i = 0; i < paths.Length; i++)
             {
-                var ended = Read(paths[i]);
-                if (ended < 0)
-                    throw new InvalidOperationException($"A {RoleKeys[roles[i]]} thread exited inside a measured window, so the window's {RoleKeys[roles[i]]} time is unknown.");
-                ran[roles[i]] += ended - started[i];
+                ran[roles[i]] += Ran(i) - started[i];
                 threads[roles[i]]++;
             }
             var result = new JObject();
@@ -167,6 +169,14 @@ namespace LightSide.Benchmark
                 if (threads[role] > 0)
                     result[RoleKeys[role]] = Math.Round(ran[role] / 1e6 / frames, 4);
             return result;
+        }
+
+        long Ran(int thread)
+        {
+            var ran = Read(paths[thread]);
+            if (ran < 0)
+                throw new InvalidOperationException($"A {RoleKeys[roles[thread]]} thread exited around a measured window, so the window's {RoleKeys[roles[thread]]} time is unknown.");
+            return ran;
         }
 
         internal static JObject Describe() => Available
