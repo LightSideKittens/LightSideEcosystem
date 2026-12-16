@@ -27,8 +27,8 @@ namespace LightSide.Promo
 
         [SerializeField] private string promise = "One palette. Every control follows.";
 
-        [SerializeField] private UniShapePaints darkPalette;
-        [SerializeField] private UniShapePaints lightPalette;
+        /// <summary>The UniGUI theme whose Dark and Light modes the scene mixes between.</summary>
+        [SerializeField] private VariableCollection themeColors;
 
         [SerializeField] private GameObject switchPrefab;
         [SerializeField] private GameObject checkboxPrefab;
@@ -53,7 +53,7 @@ namespace LightSide.Promo
         private readonly List<UniToggle> toggles = new();
 
         /// <summary>The value controls and the value each one holds.</summary>
-        private readonly List<(UniShapeValue value, float at)> settled = new();
+        private readonly List<(UniRange value, float at)> settled = new();
 
         protected override string Lead => lead;
 
@@ -65,8 +65,7 @@ namespace LightSide.Promo
 
         protected override Part[] BuildParts(Stage stage)
         {
-            if (!darkPalette || !lightPalette)
-                throw new InvalidOperationException($"[Promo] '{name}' needs its dark and light palettes assigned.");
+            if (!themeColors) throw new InvalidOperationException($"[Promo] '{name}' needs its theme colors assigned.");
             if (!switchPrefab || !checkboxPrefab || !sliderPrefab || !segmentedPrefab || !progressPrefab || !buttonPrefab)
                 throw new InvalidOperationException($"[Promo] '{name}' needs every control prefab assigned.");
 
@@ -78,35 +77,32 @@ namespace LightSide.Promo
         }
 
         /// <summary>
-        /// The scene's palette, a copy of the dark one, and the dark and light colors each of its swatches is mixed
-        /// from, matched by name.
+        /// The scene's palette, starting from the theme's Dark mode, and the Dark and Light colors each of its colors is
+        /// mixed from.
         /// </summary>
+        /// <exception cref="InvalidOperationException">The theme has no Dark or Light mode.</exception>
         private void BuildPalette()
         {
-            palette?.Dispose();
-            palette = new ScenePalette(darkPalette);
-
-            var lights = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase);
-            foreach (var entry in lightPalette.Enumerate()) lights[entry.name] = entry.paint.source.color;
+            var darkMode = themeColors.FindModeByName("Dark") ?? throw new InvalidOperationException(
+                $"[Promo] '{themeColors.name}' has no Dark mode.");
+            var lightMode = themeColors.FindModeByName("Light") ?? throw new InvalidOperationException(
+                $"[Promo] '{themeColors.name}' has no Light mode.");
+            palette = new ScenePalette(themeColors, darkMode);
 
             dark = new Color[palette.Count];
             light = new Color[palette.Count];
             accented = new bool[palette.Count];
             for (var i = 0; i < palette.Count; i++)
             {
-                var swatch = palette.NameOf(i);
                 dark[i] = palette[i];
-                light[i] = lights.TryGetValue(swatch, out var match)
-                    ? match
-                    : throw new InvalidOperationException(
-                        $"[Promo] '{lightPalette.name}' has no swatch '{swatch}' to match '{darkPalette.name}'.");
-                accented[i] = Array.IndexOf(AccentSwatches, swatch) >= 0;
+                light[i] = ScenePalette.ColorIn(palette.VariableAt(i), lightMode);
+                accented[i] = Array.IndexOf(AccentSwatches, palette.NameOf(i)) >= 0;
             }
         }
 
         /// <summary>
         /// Writes the palette for a mix of <paramref name="mode"/> between dark and light and the accent
-        /// <paramref name="accent"/>, and colors the texts that follow it.
+        /// <paramref name="accent"/>.
         /// </summary>
         private void WritePalette(float mode, Color accent)
         {
@@ -116,14 +112,6 @@ namespace LightSide.Promo
                 if (accented[i]) color = new Color(accent.r, accent.g, accent.b, color.a);
                 palette.Write(i, color);
             }
-
-            palette.Present();
-        }
-
-        protected override void OnDestroy()
-        {
-            base.OnDestroy();
-            palette?.Dispose();
         }
     }
 }

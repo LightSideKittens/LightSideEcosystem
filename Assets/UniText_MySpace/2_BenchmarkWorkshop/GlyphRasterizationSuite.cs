@@ -72,7 +72,7 @@ public sealed class GlyphRasterizationSuite : MonoBehaviour, IBenchmarkSuite, II
     public IEnumerable<KeyValuePair<string, string>> PhaseNotes => new[]
     {
         new KeyValuePair<string, string>("glyphRasterization",
-            "A case is one font in one tier; its arms are every engine at every rung of the font's ladder: the first 32, 128, 512 and 2,048 distinct glyphs of the font's corpus that the font draws, below their count, then all of them (rung all). A round empties every engine's glyph tables under its hidden text, keeps the atlas storage already grown, shows the text and counts the frames until the engine drew it: UniText once every text committed its layout after the GPU upload of its glyphs, TMP once every text regenerated its mesh, UI Toolkit once the panel repainted the label and its font gained glyphs. The record holds the synchronous trigger, the frames to pixels and FrameTimingManager's CPU and GPU of those frames. Round 0 is each arm's first rasterization in the process: a warm-up. Every round of an arm must add the same glyphs."),
+            "A case is one font in one tier; its arms are every engine at every rung of the font's ladder: the first 32, 128, 512 and 2,048 distinct glyphs of the font's corpus that the font draws, below their count, then all of them (rung all). Each engine lists its rungs from all down, so the A/A and the positive control repeat UniText's whole corpus, the rung whose operation varies least from slot to slot. A round empties every engine's glyph tables under its hidden text, keeps the atlas storage already grown, shows the text and counts the frames until the engine drew it: UniText once every text committed its layout after the GPU upload of its glyphs, TMP once every text regenerated its mesh, UI Toolkit once the panel repainted the label and its font gained glyphs. The record holds the synchronous trigger, the frames to pixels and FrameTimingManager's CPU and GPU of those frames. Round 0 is each arm's first rasterization in the process: a warm-up. Every round of an arm must add the same glyphs."),
         new KeyValuePair<string, string>("glyphRasterization.tiers",
             "Rival font assets are made per case from the source font of the pair's TMP asset, at that asset's sampling size and atlas size, SDFAA, multi-atlas, font features on (TMP only where TMP Settings enables them at runtime; the case workload records it per arm). plain: that asset's padding, no effects. styled: padding 0.33 em, which holds the house look (outline 0.12 em, shadow offset (0.05, -0.14) em, spread and blur 0.05 em), every engine drawing the look: UniText its whole-text stroke and shadow, TMP an outline-and-underlay material, UI Toolkit text outline and shadow. UniText's fonts keep their own tile settings."),
         new KeyValuePair<string, string>("glyphRasterization.threads",
@@ -147,8 +147,8 @@ public sealed class GlyphRasterizationSuite : MonoBehaviour, IBenchmarkSuite, II
                 bench.BeginCase(font, tier);
                 opened.Add(bench);
                 foreach (var engineId in bench.EngineIds)
-                    foreach (var rung in rungs)
-                        arms.Add(new GlyphRasterArm(bench, engineId, rung, tier == GlyphTier.Styled));
+                    for (var rung = rungs.Count - 1; rung >= 0; rung--)
+                        arms.Add(new GlyphRasterArm(bench, engineId, rungs[rung], tier == GlyphTier.Styled));
             }
             var band = BenchmarkConfig.GlyphBand(font.corpus);
             record["font"] = new JObject

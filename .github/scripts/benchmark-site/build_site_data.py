@@ -14,7 +14,7 @@ runs built from one host commit. Writes into <out>:
   raw/devices.json      the phones with tier and fingerprint
   raw/glyph_shapes.json outlines and outline complexity of the glyph suite's fonts
 With --archive, every per-launch result file the reduction read goes into that zip byte for byte, so anyone can re-run
-this script on it; --archive-url is where the page links it. When the run lacks the control arms the gates need, or the
+this script on it, and the raw/ tables go in under reduced/; --archive-url is where the page links it. When the run lacks the control arms the gates need, or the
 inputs do not belong to one build, only raw/gates.json is written and the script exits non-zero."""
 import argparse
 import glob
@@ -92,7 +92,7 @@ def package(commit, path):
     stands against the release tags of the package's remote, read from a fresh clone of the remote (local tags are
     never consulted). `text` is `3.50.2` on a release tag, else `3.50.2 + 5 commits (725c658)`; the nearest release
     tag must be `v` plus the version, as the release pipeline writes it."""
-    entry = git('ls-tree', commit, path).split()
+    entry = git('ls-tree', '--full-tree', commit, path).split()
     if len(entry) < 3 or entry[1] != 'commit':
         raise SystemExit(f'{commit}: no gitlink at {path}')
     sha = entry[2]
@@ -146,6 +146,8 @@ def main():
     p.add_argument('--fonts', action='append', default=[], help='a folder searched for the glyph suite fonts')
     p.add_argument('--archive', help='zip that receives every per-launch result file the reduction read')
     p.add_argument('--archive-url', help='where the page links the archive')
+    p.add_argument('--phones', type=int, default=gates.MIN_PHONES,
+                   help=f'phones a row needs (default {gates.MIN_PHONES}); 1 publishes the run of one phone, every number that phone\'s')
     p.add_argument('runs', nargs='+')
     a = p.parse_args()
 
@@ -159,27 +161,27 @@ def main():
             raise SystemExit(f'memory launches of {case} have no timing launch that defines its arms')
         return arms[case]
 
-    controls = [r for r in compare.comparisons(check.timing, lambda d, m: None) if r['comparison'] == 'aa']
-    aa = gates.aa(controls)
+    spread = gates.launch_spread(compare.comparisons(check.timing, lambda device, metric, scale: None))
 
-    def sigma(device, metric):
-        return (aa.get((device, metric)) or {}).get('sigma')
+    def sigma(device, metric, scale):
+        return spread.get((device, metric, scale))
 
-    rows = controls + [r for r in compare.comparisons(check.timing, sigma) if r['comparison'] != 'aa']
-    rows += compare.ladders(check.timing, sigma)
-    positive = gates.positive(rows)
+    rows = compare.comparisons(check.timing, sigma) + compare.ladders(check.timing, sigma)
     gpu = gates.gpu_counter(rows)
+    by_case = gates.case_gates(check.timing, rows, gpu)
     physical = gates.physical(rows)
     look = gates.look(check.look)
-    gates.apply(rows, aa, positive, gpu, physical, look)
-    run_reasons = gates.run_level(aa, positive, rows)
+    gates.apply(rows, by_case, physical, look, a.phones)
+    run_reasons = gates.run_level(rows)
 
     raw = os.path.join(a.out, 'raw')
     report = {
         'run': run_reasons,
-        'aa': [{'device': d, 'metric': m, **v} for (d, m), v in sorted(aa.items())],
-        'positive': [{'device': d, 'metric': m, **v} for (d, m), v in sorted(positive.items())],
-        'gpuCounter': [{'device': d, **v} for d, v in sorted(gpu.items())],
+        'phonesPerRow': a.phones,
+        'cases': [g for _, g in sorted(by_case.items())],
+        'clock': gates.clocks(by_case),
+        'launchSpread': [{'device': d, 'metric': m, 'scale': s, 'sigma': v} for (d, m, s), v in sorted(spread.items())],
+        'gpuCounter': [{'device': d, 'metric': m, **v} for (d, m), v in sorted(gpu.items())],
         'physical': [{'case': c, 'arm': n, 'threads': t, 'metric': m, 'reason': r}
                      for (c, n, t, m), r in sorted(physical.items())],
         'look': [{'engine': e, **v} for e, v in sorted(look.items())],
@@ -196,13 +198,12 @@ def main():
     absolute = compare.absolute(check.timing)
     for row in absolute:
         for point in row['points']:
-            point['excluded'] = gates.device_gate(point, row['metric'], aa, positive, gpu) if row['metric'] in ('cpu', 'gpu') else None
+            point['excluded'] = gates.device_gate(point, row['case'], row['metric'], by_case)
     arm_rows = memory.per_arm(check.memory)
     fonts = {}
     for l in check.timing:
-        stem = page.font_file(l.font)
-        if stem:
-            fonts.setdefault(stem, set()).update(page.rasterized(l))
+        if l.font:
+            fonts.setdefault(page.font_file(l.font), set()).update(page.rasterized(l))
 
     build['runs'] = sorted({os.path.basename(os.path.normpath(r)) for r in a.runs})
     build['measured'] = sorted(d for d in check.dates if d)
@@ -212,11 +213,6 @@ def main():
     shapes = glyph_shapes.build(sorted(fonts), a.fonts, {f: ''.join(sorted(c)) for f, c in fonts.items() if c}) if fonts else {}
     if bool(a.archive) != bool(a.archive_url):
         raise SystemExit('--archive and --archive-url go together')
-    if a.archive:
-        with zipfile.ZipFile(a.archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-            for root in a.runs:
-                for path in sorted(glob.glob(os.path.join(root, 'BenchmarkJson-*', 'benchmarkResults_*.json'))):
-                    archive.write(path, os.path.relpath(path, os.path.dirname(os.path.normpath(root))))
     unmapped = set()
     page_rows = page.rows(rows, absolute, arms, unmapped)
     run = page.run_block(build, check, report, page_rows)
@@ -227,7 +223,7 @@ def main():
                              'suites': sorted(info.get('suites', ()))}
                             for d, info in sorted(check.phones.items())],
                 'rows': page_rows, 'memory': page.memory_rows(twins, arms, unmapped) +
-                                            [r for r in [page.cycles_row(check.special)] if r],
+                                            [r for r in [page.cycles_row(check.special), page.font_features_row(arm_rows)] if r],
                 'glyph': page.glyph(absolute, arms, check.timing), 'stills': {}}
     write(raw, 'check', build)
     write(raw, 'devices', [{'device': d, **devices.phone(d), **info, 'suites': sorted(info.get('suites', ()))}
@@ -238,6 +234,13 @@ def main():
                           'special': check.special})
     if shapes:
         write(raw, 'glyph_shapes', shapes)
+    if a.archive:
+        with zipfile.ZipFile(a.archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+            for root in a.runs:
+                for path in sorted(glob.glob(os.path.join(root, 'BenchmarkJson-*', 'benchmarkResults_*.json'))):
+                    archive.write(path, os.path.relpath(path, os.path.dirname(os.path.normpath(root))))
+            for path in sorted(glob.glob(os.path.join(raw, '*.json'))):
+                archive.write(path, 'reduced/' + os.path.basename(path))
     write(a.out, 'page', document)
     published = sum(1 for r in rows if r.get('summary'))
     print(f'UniText {build["unitext"]["text"]} / Core {build["core"]["text"]} (host {build["host"]["commit"][:7]}, '

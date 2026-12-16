@@ -50,7 +50,11 @@ public class UniTextBenchmark : UGuiTextBenchmarkBase
         }
     }
 
-    protected override bool CountsCommits => true;
+    /// <summary>
+    /// UniText draws a color change as a tint in the color setter, without a pipeline pass, once a text's first change has
+    /// rebuilt it for tinting; glyph-major paint order (<c>-benchmarkMergedLayers</c>) rebuilds the mesh on every change.
+    /// </summary>
+    protected override bool ReprocessesOnColorChange => UniTextBenchmarkEnvironment.MergedLayers;
     protected override void WatchCommits(Component instance) => ((UniText)instance).LayoutCommitted += countCommit;
     protected override void UnwatchCommits(Component instance) => ((UniText)instance).LayoutCommitted -= countCommit;
 

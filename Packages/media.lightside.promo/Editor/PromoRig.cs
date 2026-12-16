@@ -45,7 +45,7 @@ namespace LightSide.Promo
             camera.backgroundColor = Color.black;
             camera.cullingMask = 1 << UiLayer;
 
-            var canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(LightSideRaycaster))
+            var canvasObject = new GameObject("Canvas", typeof(Canvas))
             {
                 layer = UiLayer
             };

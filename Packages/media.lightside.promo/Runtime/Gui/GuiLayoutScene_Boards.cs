@@ -24,7 +24,7 @@ namespace LightSide.Promo
                 Kit.Relabel(sort, "Option 1", "Level");
                 Kit.Relabel(sort, "Option 2", "Class");
                 Kit.Relabel(sort, "Option 3", "Name");
-                sorting = sort.GetComponent<UniShapeValue>();
+                sorting = sort.GetComponent<UniChoice>();
                 var recruit = Add("Button", RecruitAt);
                 Size(recruit, RecruitSize);
                 Kit.Relabel(recruit, "Button", "+ Recruit");
@@ -35,12 +35,12 @@ namespace LightSide.Promo
                 grid.sizeDelta = new Vector2(GridWidth, GridHeight);
                 grid.anchoredPosition = new Vector2(0f, GridTop);
                 layout = grid.gameObject.AddComponent<UniLayout>();
-                layout.Mode = LayoutMode.Row;
-                layout.Wrap = true;
-                layout.Gap = new Vector2(CardGap, CardGap);
-                layout.Width = LayoutSize.Fixed;
-                layout.Height = LayoutSize.Fixed;
-                layout.Motion = LayoutMotion.Bouncy;
+                layout.Layout.Mode = LayoutMode.Row;
+                layout.Layout.Wrap = true;
+                layout.Layout.Gap = new Vector2(CardGap, CardGap);
+                layout.Layout.Width = LayoutSize.Fixed;
+                layout.Layout.Height = LayoutSize.Fixed;
+                grid.gameObject.AddComponent<UniLayoutMotion>().Motion = LayoutMotion.Bouncy;
                 foreach (var hero in Heroes) cards.Add((hero, Card(grid, hero)));
                 newcomer = Card(grid, Newcomer);
                 newcomer.gameObject.SetActive(false);
@@ -71,7 +71,7 @@ namespace LightSide.Promo
             private readonly GuiLayoutScene scene;
             private readonly Stage stage;
             private readonly UniText count;
-            private readonly UniShapeValue sorting;
+            private readonly UniChoice sorting;
             private readonly UniLayout layout;
             private readonly List<((string name, string role, int level, float angle) hero, RectTransform card)> cards = new();
             private readonly RectTransform newcomer;
@@ -86,8 +86,8 @@ namespace LightSide.Promo
                 Stage.Solid(card.Fill, scene.palette["Raised"]);
                 Stage.AddStroke(card.Shape, scene.palette["Line"], 1f, -1f);
                 var size = card.Rect.gameObject.AddComponent<UniLayout>();
-                size.Width = LayoutSize.Fixed;
-                size.Height = LayoutSize.Fixed;
+                size.Layout.Width = LayoutSize.Fixed;
+                size.Layout.Height = LayoutSize.Fixed;
 
                 var avatar = stage.Shape("Avatar", card.Rect, ShapeKind.Circle);
                 Pin(avatar.Rect, new Vector2(18f + AvatarSize * 0.5f, -18f - AvatarSize * 0.5f), Vector2.one * AvatarSize, 0.5f);
@@ -147,14 +147,14 @@ namespace LightSide.Promo
             {
                 base.PoseAction(played);
                 var key = played >= ClickAt("name") ? 2 : played >= ClickAt("level") ? 0 : 1;
-                if (!Mathf.Approximately(sorting.Value, key)) sorting.Value = key;
+                sorting.Value = key;
                 var recruited = played >= ClickAt("recruit");
                 if (newcomer.gameObject.activeSelf != recruited) newcomer.gameObject.SetActive(recruited);
                 Arrange(key, recruited);
                 if (played >= ClickAt("dismiss") && !gone)
                 {
                     gone = true;
-                    layout.Dismiss(cards[Dismissed].card);
+                    layout.Layout.Dismiss(cards[Dismissed].card);
                 }
 
                 var heroes = Heroes.Length + (recruited ? 1 : 0) - (gone ? 1 : 0);
@@ -224,14 +224,14 @@ namespace LightSide.Promo
                 row.sizeDelta = new Vector2(RowWidth, CardSize.y + 40f);
                 row.anchoredPosition = new Vector2(0f, RowY);
                 var flow = row.gameObject.AddComponent<UniLayout>();
-                flow.Mode = LayoutMode.Row;
-                flow.Gap = new Vector2(CardGap, CardGap);
-                flow.AlignY = LayoutAlign.Center;
-                flow.Width = LayoutSize.Fixed;
-                flow.Height = LayoutSize.Fixed;
+                flow.Layout.Mode = LayoutMode.Row;
+                flow.Layout.Gap = new Vector2(CardGap, CardGap);
+                flow.Layout.AlignY = LayoutAlign.Center;
+                flow.Layout.Width = LayoutSize.Fixed;
+                flow.Layout.Height = LayoutSize.Fixed;
                 var side = (RowWidth - CardSize.x) * 0.5f;
-                flow.Padding = new Vector4(side, 0f, side, 0f);
-                scroll = row.gameObject.AddComponent<UniLayoutScroll>();
+                flow.Layout.Padding = new Vector4(side, 0f, side, 0f);
+                scroll = row.gameObject.AddComponent<UniScrollView>();
                 scroll.Axes = LayoutAxes.Horizontal;
                 scroll.Snap = ScrollSnap.Center;
                 for (var i = 0; i < Worlds.Length; i++) World(stage, scene, items, row, i);
@@ -258,7 +258,7 @@ namespace LightSide.Promo
                 this.grab = grab;
             }
 
-            private readonly UniLayoutScroll scroll;
+            private readonly UniScrollView scroll;
             private readonly UniText playLabel;
             private readonly Vector2 grab;
 
@@ -269,8 +269,8 @@ namespace LightSide.Promo
                 var card = stage.Node("World " + (index + 1), row);
                 card.sizeDelta = CardSize;
                 var size = card.gameObject.AddComponent<UniLayout>();
-                size.Width = LayoutSize.Fixed;
-                size.Height = LayoutSize.Fixed;
+                size.Layout.Width = LayoutSize.Fixed;
+                size.Layout.Height = LayoutSize.Fixed;
 
                 var face = stage.Shape("Face", card, ShapeKind.RoundedRect, 26f);
                 stage.Stretch(face.Rect);

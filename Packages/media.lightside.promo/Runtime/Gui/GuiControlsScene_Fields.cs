@@ -19,7 +19,7 @@ namespace LightSide.Promo
         {
             private readonly Typed typed;
             private readonly PasswordBehavior password;
-            private readonly UniShapeValue age;
+            private readonly UniRange age;
             private readonly Interactable next;
 
             public FieldsPart(GuiControlsScene scene, Stage stage)
@@ -37,7 +37,7 @@ namespace LightSide.Promo
                 foreach (var text in number.GetComponentsInChildren<UniText>(true))
                     if (text.Text == "Amount")
                         text.gameObject.SetActive(false);
-                age = number.GetComponent<UniShapeValue>();
+                age = number.GetComponent<UniRange>();
 
                 Divider(new Vector2(0f, Bottom + ButtonHalf * 2f + FooterGap), Board.x / Scale - Pad * 2f);
                 var create = Add("Button", new Vector2(-LeftColumn, Bottom + ButtonHalf), 1f);
@@ -191,7 +191,7 @@ namespace LightSide.Promo
                     else country.Close();
                 }
 
-                country.Value = played >= ClickAt("japan") ? 1 : -1;
+                country.Value = played >= ClickAt("japan") ? 1 : Collection.NoKey;
 
                 var tagged = played >= Pointer.Timeline.Mark("commit tag");
                 var tagSpan = Pointer.Timeline.Span("type tag");

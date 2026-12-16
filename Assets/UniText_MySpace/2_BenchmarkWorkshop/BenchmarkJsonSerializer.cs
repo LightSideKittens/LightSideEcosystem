@@ -9,8 +9,8 @@ public static class BenchmarkJsonSerializer
     /// Writes a memory run of the text suite into <paramref name="record"/> in the scenario suite's shape: <c>setupPeak</c>
     /// is the creation window, <c>metrics</c> holds the idle window as <c>processPeak</c> and the system's read before
     /// cleanup as <c>systemFootprint</c>; <c>phases</c> has one object per phase in run order (creation first) with its
-    /// stepped frames, the texts reprocessed over them and their expected count (-1 where the engine reports none or the
-    /// phase sets no requirement), its memory checkpoints and peak window; <c>memory</c> the run's checkpoints. Sets
+    /// stepped frames, the texts reprocessed over them and their expected count (-1 where the phase sets no requirement;
+    /// creation records neither), its memory checkpoints and peak window; <c>memory</c> the run's checkpoints. Sets
     /// <c>status</c> to measured.
     /// </summary>
     internal static void WriteTextMemory(JObject record, TextBenchmarkBase.TestResults results)

@@ -5,7 +5,7 @@ namespace LightSide.Showcase
 {
     /// <summary>Accepts an empty field or an address with a name, an at sign and a dotted domain.</summary>
     [Serializable]
-    public sealed class EmailValidator : InputValidatorBase
+    public sealed partial class EmailValidator : InputValidatorBase
     {
         [Tooltip("What the field says while the address is not valid.")]
         [SerializeField, StatePassive] private string message = "Enter an address like name@example.com";

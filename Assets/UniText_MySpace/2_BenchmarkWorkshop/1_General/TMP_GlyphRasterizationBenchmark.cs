@@ -10,6 +10,10 @@ using Object = UnityEngine.Object;
 /// TextMesh Pro's glyph operations on the child texts: a dynamic font asset made per case, font features on, every
 /// fallback source off; a text is drawn once TMP reports its mesh regenerated, which rasterizes its missing glyphs first.
 /// </summary>
+/// <remarks>
+/// Each text is woken once when the case opens: a TMP text's Awake loads its font asset, which adds the ellipsis and
+/// underline characters to it, so a text first woken by a measured operation would add them to that operation alone.
+/// </remarks>
 public class TMP_GlyphRasterizationBenchmark : GlyphRasterBenchmarkBase
 {
     static readonly string[] Engines = { BenchmarkEngines.Tmp };
@@ -74,6 +78,8 @@ public class TMP_GlyphRasterizationBenchmark : GlyphRasterBenchmarkBase
             text.fontSharedMaterial = caseMaterial != null ? caseMaterial : caseFont.material;
             text.emojiFallbackSupport = false;
             text.spriteAsset = null;
+            text.gameObject.SetActive(true);
+            text.gameObject.SetActive(false);
             watched.Add(text);
         }
         TMPro_EventManager.TEXT_CHANGED_EVENT.Add(countCommit);
@@ -84,6 +90,11 @@ public class TMP_GlyphRasterizationBenchmark : GlyphRasterBenchmarkBase
         if (targets == null) return;
         TMPro_EventManager.TEXT_CHANGED_EVENT.Remove(countCommit);
         watched.Clear();
+        TMP_Settings.fallbackFontAssets = savedGlobalFallback;
+        TMP_Settings.defaultFontAsset = savedDefaultFont;
+        TMP_Settings.emojiFallbackTextAssets = savedEmojiFallback;
+        TMP_Settings.defaultSpriteAsset = savedDefaultSprite;
+        TMP_Settings.enableEmojiSupport = savedEmojiEnabled;
         for (var i = 0; i < targets.Length; i++)
         {
             var text = targets[i];
@@ -91,11 +102,6 @@ public class TMP_GlyphRasterizationBenchmark : GlyphRasterBenchmarkBase
             (text.font, text.fontSharedMaterial, text.emojiFallbackSupport, text.spriteAsset) = savedTexts[i];
         }
         targets = null;
-        TMP_Settings.fallbackFontAssets = savedGlobalFallback;
-        TMP_Settings.defaultFontAsset = savedDefaultFont;
-        TMP_Settings.emojiFallbackTextAssets = savedEmojiFallback;
-        TMP_Settings.defaultSpriteAsset = savedDefaultSprite;
-        TMP_Settings.enableEmojiSupport = savedEmojiEnabled;
 
         if (caseMaterial != null) Destroy(caseMaterial);
         caseMaterial = null;

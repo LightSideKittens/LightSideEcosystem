@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using Unity.Profiling;
@@ -8,21 +9,29 @@ using UnityEngine;
 namespace LightSide.Benchmark
 {
     /// <summary>
-    /// Per-frame series of one measured window: the <see cref="BenchmarkFrameProbe"/> windows and clock hold, the frame
-    /// interval, managed bytes and objects allocated on every thread, FrameTimingManager CPU and GPU times,
-    /// the render counters, and the time of each requested profiler marker.
+    /// Per-frame series of one measured window: the <see cref="BenchmarkFrameProbe"/> windows, the <see cref="BenchmarkClock"/>
+    /// fill and the main thread's speed during it, the frame interval, managed bytes and objects allocated on every thread, FrameTimingManager's main-thread and GPU times,
+    /// the render counters, the GPU's hardware cycle counters where the player publishes them, and the time of each
+    /// requested profiler marker.
     /// </summary>
     /// <remarks>
     /// Needs an installed <see cref="BenchmarkFrameProbe"/>. <see cref="Sample"/> runs once per frame right after
     /// <c>yield return null</c> and records the frame that just completed; sampling allocates nothing. Allocated bytes
     /// come from <see cref="BenchmarkFrameAllocation"/>, so release players report them as unavailable; allocated
     /// objects come from <see cref="BenchmarkObjectAllocation"/>, so only IL2CPP players report them.
-    /// FrameTimingManager delivers a frame only once its GPU time is known, a few frames late, so its series has
-    /// the same length shifted by that latency and represents the window only on a steady workload. It reports
+    /// FrameTimingManager delivers a frame with a fixed delay of four frames, <see cref="TimingLagFrames"/> calls of
+    /// <see cref="Sample"/> after the call that records it; its series holds the sampled frames themselves once
+    /// <see cref="FinishTiming"/> has run after the last one, and the window's first frames until then. It reports
     /// nothing unless the player was built with Frame Timing Stats or as a development build, and some drivers
     /// report no GPU time; such series are marked unavailable rather than filled with zeros. Marker series exist only
     /// in development players and the editor, where markers are compiled in; each is the marker's total time in the
-    /// frame over every thread. The sampler holds a peak window (<see cref="BenchmarkProcessMemory.StartPeak"/>) from
+    /// frame over every thread. GPU cycle counters come from System Metrics Mali on Mali GPUs, sampled by that package once
+    /// a frame after <c>PreLateUpdate</c>, so each value spans one frame interval of the GPU's work; they count only cycles
+    /// with work queued and do not depend on the GPU's clock, and stand in for GPU time where the driver reports none.
+    /// Memory launches (<see cref="BenchmarkProcessMemory.EnableSampling"/>) sample no GPU cycle counters: while a counter
+    /// session lives, the system's GPU memory accounting of the process (Android memtrack, read by
+    /// <see cref="BenchmarkProcessMemory.SystemFootprint"/>) reports the session's own allocation instead of the
+    /// process's GPU memory, as on the Redmi Note 8 Pro's Mali-G76. The sampler holds a peak window (<see cref="BenchmarkProcessMemory.StartPeak"/>) from
     /// construction to <see cref="Serialize"/>, so no other window may open while it lives; outside memory launches that
     /// window is empty.
     /// </remarks>
@@ -32,15 +41,16 @@ namespace LightSide.Benchmark
         readonly List<float> updateMs;
         readonly List<float> canvasMs;
         readonly List<float> intervalMs;
-        readonly List<float> holdMs;
+        readonly List<float> fillMs;
+        readonly List<float> clockSpeed;
         readonly List<float> allocatedBytes;
         readonly List<float> allocatedObjects;
         readonly List<float> cpuFrameMs;
         readonly List<float> cpuMainMs;
         readonly List<float> cpuPresentWaitMs;
-        readonly List<float> cpuRenderMs;
         readonly List<float> gpuMs;
         readonly Counter[] counters;
+        readonly Counter[] gpuCounters;
         readonly Marker[] markers;
         readonly FrameTiming[] timing = new FrameTiming[1];
 
@@ -69,27 +79,41 @@ namespace LightSide.Benchmark
             updateMs = new List<float>(frames);
             canvasMs = new List<float>(frames);
             intervalMs = new List<float>(frames);
-            holdMs = new List<float>(frames);
+            fillMs = new List<float>(frames);
+            clockSpeed = new List<float>(frames);
             allocatedBytes = new List<float>(frames);
             allocatedObjects = new List<float>(frames);
             cpuFrameMs = new List<float>(frames);
             cpuMainMs = new List<float>(frames);
             cpuPresentWaitMs = new List<float>(frames);
-            cpuRenderMs = new List<float>(frames);
             gpuMs = new List<float>(frames);
             frameTimingEnabled = FrameTimingManager.IsFeatureEnabled();
             counters = new[]
             {
-                new Counter("drawCalls", frames, new[] { "Draw Calls Count" }, DrawCallKinds),
-                new Counter("setPassCalls", frames, new[] { "SetPass Calls Count" }),
-                new Counter("batches", frames, new[] { "Batches Count" }),
-                new Counter("triangles", frames, new[] { "Triangles Count" }),
-                new Counter("vertices", frames, new[] { "Vertices Count" })
+                new Counter("drawCalls", frames, CounterFamily.Render, new[] { "Draw Calls Count" }, DrawCallKinds),
+                new Counter("setPassCalls", frames, CounterFamily.Render, new[] { "SetPass Calls Count" }),
+                new Counter("batches", frames, CounterFamily.Render, new[] { "Batches Count" }),
+                new Counter("triangles", frames, CounterFamily.Render, new[] { "Triangles Count" }),
+                new Counter("vertices", frames, CounterFamily.Render, new[] { "Vertices Count" })
             };
+            gpuCounters = BenchmarkProcessMemory.SamplingEnabled
+                ? Array.Empty<Counter>()
+                : new[]
+                {
+                    new Counter("activeCycles", frames, CounterFamily.GpuCycles, new[] { "GPU Cycles" }),
+                    new Counter("fragmentCycles", frames, CounterFamily.GpuCycles, new[] { "Fragment Queue Cycles" }),
+                    new Counter("nonFragmentCycles", frames, CounterFamily.GpuCycles, new[] { "Non Fragment Queue Cycles" })
+                };
             this.markers = new Marker[markers.Length];
             for (var i = 0; i < markers.Length; i++) this.markers[i] = new Marker(markers[i], frames);
             peakStart = BenchmarkProcessMemory.StartPeak();
         }
+
+        /// <summary>
+        /// Frames between the frame <see cref="Sample"/> records and the newest one FrameTimingManager has delivered at
+        /// that call: its fixed delay of four frames counts from the frame the call runs in, one after the recorded frame.
+        /// </summary>
+        public const int TimingLagFrames = 3;
 
         /// <summary>Frames recorded so far.</summary>
         public int Frames => frameMs.Count;
@@ -101,7 +125,8 @@ namespace LightSide.Benchmark
             updateMs.Add((float)BenchmarkFrameProbe.LastMilliseconds);
             canvasMs.Add((float)BenchmarkFrameProbe.LastCanvasMilliseconds);
             intervalMs.Add(Time.unscaledDeltaTime * 1000f);
-            holdMs.Add((float)BenchmarkFrameProbe.LastHoldMilliseconds);
+            fillMs.Add((float)BenchmarkClock.LastFillMilliseconds);
+            AddPositive(clockSpeed, (float)BenchmarkClock.LastFillSpeed);
             if (frameAllocation.Available)
             {
                 allocatedBytes.Add(frameAllocation.LastFrameBytes);
@@ -115,9 +140,30 @@ namespace LightSide.Benchmark
             collections += BenchmarkFrameProbe.LastFrameCollections;
             foreach (var counter in counters)
                 counter.Sample();
+            foreach (var counter in gpuCounters)
+                counter.Sample();
             foreach (var marker in markers)
                 marker.Sample();
+            if (frameMs.Count > TimingLagFrames) ReadTiming();
+        }
 
+        /// <summary>
+        /// Runs the <see cref="TimingLagFrames"/> frames after the last <see cref="Sample"/> and records FrameTimingManager's
+        /// timing of the window's last frames as it delivers them; the sampled workload need not run in them, and no other
+        /// series records them. Yields nothing where FrameTimingManager is disabled.
+        /// </summary>
+        public IEnumerator FinishTiming()
+        {
+            if (!frameTimingEnabled) yield break;
+            for (var i = 0; i < TimingLagFrames; i++)
+            {
+                yield return null;
+                ReadTiming();
+            }
+        }
+
+        void ReadTiming()
+        {
             if (!frameTimingEnabled) return;
             FrameTimingManager.CaptureFrameTimings();
             if (FrameTimingManager.GetLatestTimings(1, timing) == 0) return;
@@ -128,7 +174,6 @@ namespace LightSide.Benchmark
             AddPositive(cpuFrameMs, (float)latest.cpuFrameTime);
             AddPositive(cpuMainMs, (float)latest.cpuMainThreadFrameTime);
             cpuPresentWaitMs.Add((float)latest.cpuMainThreadPresentWaitTime);
-            AddPositive(cpuRenderMs, (float)latest.cpuRenderThreadFrameTime);
             AddPositive(gpuMs, (float)latest.gpuFrameTime);
         }
 
@@ -147,7 +192,10 @@ namespace LightSide.Benchmark
                 ["updateMs"] = BenchmarkStatistics.Summarize(updateMs, includeSamples),
                 ["canvasMs"] = BenchmarkStatistics.Summarize(canvasMs, includeSamples),
                 ["intervalMs"] = BenchmarkStatistics.Summarize(intervalMs, includeSamples),
-                ["holdMs"] = BenchmarkStatistics.Summarize(holdMs, includeSamples),
+                ["fillMs"] = BenchmarkStatistics.Summarize(fillMs, includeSamples),
+                ["clockSpeed"] = clockSpeed.Count > 0
+                    ? BenchmarkStatistics.Summarize(clockSpeed, includeSamples, 4)
+                    : Unavailable("No fill ran in these frames: the player does not pace its frames."),
                 ["allocatedBytes"] = SerializeAllocation(allocatedBytes, totalAllocatedBytes,
                     BenchmarkFrameAllocation.UnavailableReason),
                 ["allocatedObjects"] = SerializeAllocation(allocatedObjects, totalAllocatedObjects,
@@ -176,7 +224,6 @@ namespace LightSide.Benchmark
                 result["cpuPresentWaitMs"] = timedFrames > 0
                     ? BenchmarkStatistics.Summarize(cpuPresentWaitMs, includeSamples)
                     : Unavailable("FrameTimingManager delivered no frame.");
-                result["cpuRenderMs"] = Timed(cpuRenderMs, includeSamples, "render thread time");
                 result["gpuMs"] = Timed(gpuMs, includeSamples, "GPU time");
             }
 
@@ -184,6 +231,18 @@ namespace LightSide.Benchmark
             foreach (var counter in counters)
                 render[counter.Key] = counter.Serialize();
             result["render"] = render;
+            if (gpuCounters.Length == 0)
+            {
+                result["gpuCounters"] = Unavailable(
+                    "Not sampled in memory launches: a GPU counter session hides the process's GPU memory from the system's accounting.");
+            }
+            else
+            {
+                var gpu = new JObject();
+                foreach (var counter in gpuCounters)
+                    gpu[counter.Key] = counter.Serialize();
+                result["gpuCounters"] = gpu;
+            }
             if (markers.Length == 0) return result;
             var timings = new JObject();
             foreach (var marker in markers)
@@ -193,16 +252,17 @@ namespace LightSide.Benchmark
         }
 
         /// <summary>
-        /// Median main-thread CPU of the recorded frames: FrameTimingManager's main-thread time where it delivered at least
-        /// half of the frames (<paramref name="source"/> <c>cpuMainMs</c>), else the frame window (<c>frameMs</c>), which on
-        /// desktop and web players holds no display wait.
+        /// Median main-thread CPU of the recorded frames without the <see cref="BenchmarkClock"/> fill: FrameTimingManager's
+        /// main-thread time minus the median fill where it delivered at least half of the frames (<paramref name="source"/>
+        /// <c>cpuMainMs</c>), else the frame window (<c>frameMs</c>), which starts after the fill and on desktop and web
+        /// players holds no display wait.
         /// </summary>
         public double CpuMilliseconds(out string source)
         {
             if (frameTimingEnabled && cpuMainMs.Count * 2 >= frameMs.Count && cpuMainMs.Count > 0)
             {
                 source = "cpuMainMs";
-                return Median(cpuMainMs);
+                return Math.Round(Median(cpuMainMs) - Median(fillMs), 4);
             }
             source = "frameMs";
             return Median(frameMs);
@@ -219,6 +279,8 @@ namespace LightSide.Benchmark
         public void Dispose()
         {
             foreach (var counter in counters)
+                counter.Dispose();
+            foreach (var counter in gpuCounters)
                 counter.Dispose();
             foreach (var marker in markers)
                 marker.Dispose();
@@ -291,20 +353,54 @@ namespace LightSide.Benchmark
             public void Dispose() => recorder.Dispose();
         }
 
+        /// <summary>The counters a <see cref="Counter"/> belongs among, listed once a process when a requested one is missing.</summary>
+        sealed class CounterFamily
+        {
+            public static readonly CounterFamily Render = new("Render", d => d.Category.Name == ProfilerCategory.Render.Name);
+            public static readonly CounterFamily GpuCycles = new("GPU cycle", d => d.Name.EndsWith(" Cycles", StringComparison.Ordinal));
+
+            readonly string name;
+            readonly Predicate<ProfilerRecorderDescription> member;
+            bool listed;
+
+            CounterFamily(string name, Predicate<ProfilerRecorderDescription> member)
+            {
+                this.name = name;
+                this.member = member;
+            }
+
+            /// <summary>Logs the family's counters the player publishes, once, and only where it publishes any.</summary>
+            public void List()
+            {
+                if (listed) return;
+                listed = true;
+                var handles = new List<ProfilerRecorderHandle>();
+                ProfilerRecorderHandle.GetAvailable(handles);
+                var found = new List<string>();
+                foreach (var handle in handles)
+                {
+                    var description = ProfilerRecorderHandle.GetDescription(handle);
+                    if (member(description)) found.Add(description.Name);
+                }
+                if (found.Count == 0) return;
+                found.Sort(StringComparer.Ordinal);
+                Debug.Log($"[BenchmarkFrameSampler] {name} counters this player publishes: {string.Join(", ", found)}");
+            }
+        }
+
         /// <summary>
-        /// One render figure: the first alternative the player publishes, summing the counters of an alternative that
+        /// One counter figure: the first alternative the player publishes, summing the counters of an alternative that
         /// splits the figure by kind — Unity 6.5 players report draw calls per submission path and no total. A player
-        /// publishing no alternative logs its Render counters once.
+        /// publishing no alternative lists its family's counters once.
         /// </summary>
         sealed class Counter : IDisposable
         {
-            static bool renderCountersListed;
             readonly string[][] alternatives;
             readonly List<float> values;
             ProfilerRecorder[] recorders = Array.Empty<ProfilerRecorder>();
             string source;
 
-            public Counter(string key, int frames, params string[][] alternatives)
+            public Counter(string key, int frames, CounterFamily family, params string[][] alternatives)
             {
                 Key = key;
                 this.alternatives = alternatives;
@@ -329,23 +425,7 @@ namespace LightSide.Benchmark
                     source = string.Join(" + ", names);
                     return;
                 }
-                ListRenderCounters();
-            }
-
-            static void ListRenderCounters()
-            {
-                if (renderCountersListed) return;
-                renderCountersListed = true;
-                var handles = new List<ProfilerRecorderHandle>();
-                ProfilerRecorderHandle.GetAvailable(handles);
-                var found = new List<string>();
-                foreach (var handle in handles)
-                {
-                    var description = ProfilerRecorderHandle.GetDescription(handle);
-                    if (description.Category.Name == ProfilerCategory.Render.Name) found.Add(description.Name);
-                }
-                found.Sort(StringComparer.Ordinal);
-                Debug.Log($"[BenchmarkFrameSampler] Render counters this player publishes: {string.Join(", ", found)}");
+                family.List();
             }
 
             public string Key { get; }

@@ -54,7 +54,8 @@ public class TMPBenchmark : UGuiTextBenchmarkBase
         if (watched.Contains(changed)) commitCount++;
     }
 
-    protected override bool CountsCommits => true;
+    /// <summary>TMP does not shape, so it lays the multilingual corpus out otherwise than UniText.</summary>
+    protected override bool MatchesUniTextOutput => Corpus != TextCorpus.Multilingual;
     protected override void WatchCommits(Component instance) => watched.Add(instance);
     protected override void UnwatchCommits(Component instance) => watched.Remove(instance);
 

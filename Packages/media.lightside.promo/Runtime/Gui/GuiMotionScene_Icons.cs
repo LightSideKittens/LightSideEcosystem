@@ -44,7 +44,7 @@ namespace LightSide.Promo
                     Size(button, Vector2.one * ActionSize);
                     Kit.Relabel(button, "Button", string.Empty);
                     var icon = new Clip(scene.icons[i], (RectTransform)button.transform, Vector2.zero, IconSize);
-                    icon.Rect.gameObject.AddComponent<UniLayout>().IgnoreLayout = true;
+                    icon.Rect.gameObject.AddComponent<UniLayout>().Layout.IgnoreLayout = true;
                     actions[i] = (button, icon);
                     Label(Captions[i], at + new Vector2(0f, -ActionSize * 0.5f - 18f), 15f, "InkDim", 0.5f);
                 }

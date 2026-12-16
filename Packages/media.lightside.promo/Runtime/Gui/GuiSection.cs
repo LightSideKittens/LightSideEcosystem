@@ -242,7 +242,7 @@ namespace LightSide.Promo
         }
 
         /// <summary>The width <paramref name="label"/>'s text lays out at, measured by its own layout.</summary>
-        protected static float Measure(UniText label) => ((UnityEngine.UI.ILayoutElement)label).preferredWidth;
+        protected static float Measure(UniText label) => label.GetMaxContentWidth();
 
         /// <summary>
         /// Lays the beats end to end on the half-second grid: each is thrown in on a grid line, runs its action once it

@@ -5,71 +5,69 @@ using UnityEngine;
 namespace LightSide.Promo
 {
     /// <summary>
-    /// A scene's own copy of a UniGUI palette: the real control prefabs a scene spawns paint from it instead of the
-    /// project's, so the scene recolors them every frame the way a project would — by writing swatches — without
-    /// touching the project's settings or assets.
+    /// A scene's own colors for the UniGUI theme: the real control prefabs a scene spawns follow them instead of the
+    /// project's, so the scene recolors them every frame the way a project would — by setting theme variables on a scope —
+    /// without touching the project's settings or assets.
     /// </summary>
     /// <remarks>
-    /// Shapes that take the project's global palette are pointed at this one when adopted. A text colored from a
-    /// global swatch is taken over instead: its swatch component is disabled and <see cref="Present"/> writes its
-    /// color from this palette. The copy lives until <see cref="Dispose"/>.
+    /// Every root it adopts gets a <see cref="UniScope"/> holding the colors written last; whatever below binds a theme
+    /// color follows them at once.
     /// </remarks>
-    public sealed class ScenePalette : IDisposable
+    public sealed class ScenePalette
     {
-        private readonly UniShapePaints paints;
-        private readonly ShapePaintSwatch[] entries;
+        private readonly Variable[] variables;
         private readonly Color[] written;
-        private readonly List<(UniText text, int swatch, float opacity)> texts = new();
+        private readonly List<UniScope> scopes = new();
 
-        public ScenePalette(UniShapePaints source)
+        /// <summary>Takes the color variables of <paramref name="theme"/> as they are in <paramref name="mode"/>, its default when null.</summary>
+        public ScenePalette(VariableCollection theme, VariableMode mode = null)
         {
-            paints = ScriptableObject.CreateInstance<UniShapePaints>();
-            paints.name = source.name + " (Scene)";
-            paints.hideFlags = HideFlags.DontSave;
-            entries = new List<ShapePaintSwatch>(source.Enumerate()).ToArray();
-            written = new Color[entries.Length];
-            for (var i = 0; i < entries.Length; i++)
-            {
-                written[i] = entries[i].paint.source.color;
-                paints.Entries.Add(entries[i]);
-            }
+            mode ??= theme.DefaultMode;
+            var colors = new List<Variable>();
+            foreach (var variable in theme.Variables)
+                if (variable.ValueIn(mode) is PropertyValue<Color>)
+                    colors.Add(variable);
+            variables = colors.ToArray();
+            written = new Color[variables.Length];
+            for (var i = 0; i < variables.Length; i++) written[i] = ColorIn(variables[i], mode);
         }
 
-        /// <summary>How many swatches the palette holds, in the source's order.</summary>
-        public int Count => entries.Length;
+        /// <summary>The color <paramref name="variable"/> holds in <paramref name="mode"/>.</summary>
+        /// <exception cref="InvalidOperationException">The variable holds no color there.</exception>
+        public static Color ColorIn(Variable variable, VariableMode mode)
+            => variable.ValueIn(mode) is PropertyValue<Color> color
+                ? color.Value
+                : throw new InvalidOperationException($"[Promo] '{variable.Name}' holds no color in mode '{mode.Name}'.");
 
-        /// <summary>The color <paramref name="index"/> was last written, or the source's own before any write.</summary>
+        /// <summary>How many colors the palette holds, in the theme's order.</summary>
+        public int Count => variables.Length;
+
+        /// <summary>The color <paramref name="index"/> was last written, or the theme's own before any write.</summary>
         public Color this[int index] => written[index];
 
-        public Color this[string swatch] => written[IndexOf(swatch)];
+        public Color this[string name] => written[IndexOf(name)];
 
-        public string NameOf(int index) => entries[index].name;
+        public string NameOf(int index) => variables[index].Name;
 
-        /// <summary>The position of <paramref name="swatch"/>, matched case-insensitively as shapes match it.</summary>
-        /// <exception cref="ArgumentException">The palette has no such swatch.</exception>
-        public int IndexOf(string swatch)
+        /// <summary>The variable at <paramref name="index"/>.</summary>
+        public Variable VariableAt(int index) => variables[index];
+
+        /// <summary>The position of <paramref name="name"/>, matched case-insensitively.</summary>
+        /// <exception cref="ArgumentException">The theme has no such color.</exception>
+        public int IndexOf(string name)
         {
-            for (var i = 0; i < entries.Length; i++)
-                if (string.Equals(entries[i].name, swatch, StringComparison.OrdinalIgnoreCase))
+            for (var i = 0; i < variables.Length; i++)
+                if (string.Equals(variables[i].Name, name, StringComparison.OrdinalIgnoreCase))
                     return i;
-            throw new ArgumentException($"[Promo] Palette '{paints.name}' has no swatch '{swatch}'.", nameof(swatch));
+            throw new ArgumentException($"[Promo] The theme has no color '{name}'.", nameof(name));
         }
 
-        /// <summary>
-        /// Points every shape under <paramref name="root"/> that paints from the global palette at this one, and takes
-        /// over every text under it colored from a global swatch.
-        /// </summary>
+        /// <summary>Makes everything under <paramref name="root"/> that binds a theme color follow this palette.</summary>
         public void Adopt(GameObject root)
         {
-            foreach (var shape in root.GetComponentsInChildren<UniShape>(true))
-                if (shape.Paints is GlobalSettingsShapePaintProvider)
-                    shape.Paints = new AssetShapePaintProvider { Asset = paints };
-
-            foreach (var swatch in root.GetComponentsInChildren<UniTextSwatch>(true))
-            {
-                texts.Add((swatch.GetComponent<UniText>(), IndexOf(swatch.Swatch), swatch.Opacity));
-                swatch.enabled = false;
-            }
+            var scope = root.GetComponent<UniScope>() ?? root.AddComponent<UniScope>();
+            scopes.Add(scope);
+            for (var i = 0; i < variables.Length; i++) scope.Set(variables[i], written[i]);
         }
 
         /// <summary>Paints <paramref name="index"/> <paramref name="color"/>; a color already written changes nothing.</summary>
@@ -77,26 +75,26 @@ namespace LightSide.Promo
         {
             if (color == written[index]) return;
             written[index] = color;
-            var entry = entries[index];
-            entry.paint.source.color = color;
-            paints.Entries.Replace(index, entry);
+            foreach (var scope in scopes)
+                if (scope != null)
+                    scope.Set(variables[index], color);
         }
 
         /// <summary>
-        /// Writes the film's warm livery: every neutral swatch turned to the hue of <paramref name="theme"/>'s surface at
-        /// its own lightness, the accent swatches to the theme's orange and the focus ring to its coral.
+        /// Writes the film's warm livery: every neutral color turned to the hue of <paramref name="theme"/>'s surface at
+        /// its own lightness, the accent colors to the theme's orange and the focus ring to its coral.
         /// </summary>
         /// <remarks>
-        /// A swatch counts as neutral below <see cref="NeutralSaturation"/>, which leaves status colors such as danger
-        /// and success as they ship; a black swatch such as a scrim has no hue to turn.
+        /// A color counts as neutral below <see cref="NeutralSaturation"/>, which leaves status colors such as danger
+        /// and success as they ship; a black color such as a scrim has no hue to turn.
         /// </remarks>
         public void Warm(Theme theme)
         {
             Color.RGBToHSV(theme.Surface, out var warmHue, out _, out _);
-            for (var i = 0; i < entries.Length; i++)
+            for (var i = 0; i < variables.Length; i++)
             {
                 var color = written[i];
-                switch (entries[i].name)
+                switch (variables[i].Name)
                 {
                     case "Accent":
                     case "AccentSoft":
@@ -120,18 +118,5 @@ namespace LightSide.Promo
         private const float NeutralSaturation = 0.35f;
         private const float WarmSaturation = 1.2f;
         private const float MaxWarmth = 0.3f;
-
-        /// <summary>Colors every adopted text from its swatch as last written.</summary>
-        public void Present()
-        {
-            foreach (var (text, swatch, opacity) in texts)
-            {
-                var color = written[swatch];
-                color.a *= opacity;
-                text.color = color;
-            }
-        }
-
-        public void Dispose() => ObjectUtils.SafeDestroy(paints);
     }
 }

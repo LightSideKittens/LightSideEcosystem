@@ -82,7 +82,7 @@ public sealed class ShaderCompileProbe
     {
         LightSideSurfaceTier.Text, LightSideSurfaceTier.AtlasQuads, LightSideSurfaceTier.StyledText,
         LightSideSurfaceTier.UnitedText, LightSideSurfaceTier.PanelShapes, LightSideSurfaceTier.ReliefPanelShapes,
-        LightSideSurfaceTier.BasicShapes, LightSideSurfaceTier.Shapes,
+        LightSideSurfaceTier.CutPanelShapes, LightSideSurfaceTier.BasicShapes, LightSideSurfaceTier.Shapes,
     };
 
     /// <summary>Whether the build keeps <paramref name="tier"/>: the capability profile includes the surfaces it draws.</summary>
@@ -92,8 +92,8 @@ public sealed class ShaderCompileProbe
         return tier switch
         {
             LightSideSurfaceTier.Full => true,
-            LightSideSurfaceTier.PanelShapes or LightSideSurfaceTier.ReliefPanelShapes or LightSideSurfaceTier.BasicShapes
-                or LightSideSurfaceTier.Shapes => (features & LightSideShaderFeature.Shapes) != 0,
+            LightSideSurfaceTier.PanelShapes or LightSideSurfaceTier.ReliefPanelShapes or LightSideSurfaceTier.CutPanelShapes
+                or LightSideSurfaceTier.BasicShapes or LightSideSurfaceTier.Shapes => (features & LightSideShaderFeature.Shapes) != 0,
             LightSideSurfaceTier.AtlasQuads => (features & LightSideShaderFeature.AtlasQuads) != 0,
             _ => (features & LightSideShaderFeature.Glyphs) != 0,
         };

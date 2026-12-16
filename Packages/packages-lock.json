@@ -189,6 +189,13 @@
       "dependencies": {},
       "url": "https://packages.unity.com"
     },
+    "com.unity.profiling.systemmetrics.mali": {
+      "version": "1.1.4",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://packages.unity.com"
+    },
     "com.unity.recorder": {
       "version": "5.1.7",
       "depth": 0,
@@ -373,6 +380,7 @@
       "dependencies": {
         "com.unity.burst": "1.6.0",
         "com.unity.nuget.newtonsoft-json": "3.2.2",
+        "com.unity.profiling.systemmetrics.mali": "1.1.4",
         "media.lightside.core": "4.5.1"
       }
     },
@@ -382,7 +390,6 @@
       "source": "embedded",
       "dependencies": {
         "com.unity.burst": "1.6.0",
-        "com.unity.ugui": "1.0.0",
         "com.unity.modules.ui": "1.0.0"
       }
     },
@@ -435,7 +442,7 @@
       "dependencies": {
         "media.lightside.core": "6.0.0",
         "media.lightside.unitext": "3.31.1",
-        "com.unity.ugui": "1.0.0",
+        "com.unity.modules.screencapture": "1.0.0",
         "com.unity.modules.ui": "1.0.0"
       }
     },
@@ -455,7 +462,7 @@
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "media.lightside.core": "7.0.1",
+        "media.lightside.core": "8.0.0",
         "com.unity.burst": "1.8.29",
         "com.unity.mathematics": "1.2.6",
         "com.unity.ugui": "1.0.0",
@@ -560,6 +567,14 @@
       "depth": 0,
       "source": "builtin",
       "dependencies": {}
+    },
+    "com.unity.modules.screencapture": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.modules.imageconversion": "1.0.0"
+      }
     },
     "com.unity.modules.subsystems": {
       "version": "1.0.0",

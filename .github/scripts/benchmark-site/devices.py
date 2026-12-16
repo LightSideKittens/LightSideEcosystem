@@ -12,6 +12,7 @@ PHONES = {
     'a06': {'label': 'Galaxy A06', 'tier': 'entry', 'year': 2024, 'group': 'android'},
     'SH-01L': {'label': 'AQUOS sense2 SH-01L', 'tier': 'entry', 'year': 2018, 'group': 'android'},
     'aruba': {'label': 'moto e20', 'tier': 'entry', 'year': 2021, 'group': 'android'},
+    'begonia': {'label': 'Redmi Note 8 Pro', 'tier': 'mid', 'year': 2019, 'group': 'android'},
 }
 PHONE_PLATFORMS = ('Android', 'iOS')
 

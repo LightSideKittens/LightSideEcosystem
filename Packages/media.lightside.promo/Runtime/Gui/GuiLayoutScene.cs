@@ -60,12 +60,12 @@ namespace LightSide.Promo
                 scrollRect.offsetMin = new Vector2(FlowPad, FlowPad);
                 scrollRect.offsetMax = new Vector2(-FlowPad, -FlowPad);
                 scrollRect.SetAsFirstSibling();
-                var flow = (RectTransform)scroll.GetComponentInChildren<UniLayoutScroll>(true).transform;
+                var flow = (RectTransform)scroll.GetComponentInChildren<UniScrollView>(true).transform;
                 for (var i = flow.childCount - 1; i >= 0; i--) Object.DestroyImmediate(flow.GetChild(i).gameObject);
                 var layout = flow.GetComponent<UniLayout>();
-                layout.Mode = LayoutMode.Row;
-                layout.Wrap = true;
-                layout.Gap = new Vector2(CardGap, CardGap);
+                layout.Layout.Mode = LayoutMode.Row;
+                layout.Layout.Wrap = true;
+                layout.Layout.Gap = new Vector2(CardGap, CardGap);
                 for (var i = 0; i < Quests.Length; i++) Quest(stage, scene, flow, Quests[i], i);
 
                 var corner = WindowAt + new Vector2(WideSize.x - 8f, -WideSize.y + 8f);
@@ -100,8 +100,8 @@ namespace LightSide.Promo
                 Stage.Solid(card.Fill, scene.palette["Raised"]);
                 Stage.AddStroke(card.Shape, scene.palette["Line"], 1f, -1f);
                 var size = card.Rect.gameObject.AddComponent<UniLayout>();
-                size.Width = LayoutSize.Fixed;
-                size.Height = LayoutSize.Fixed;
+                size.Layout.Width = LayoutSize.Fixed;
+                size.Layout.Height = LayoutSize.Fixed;
                 var badge = stage.Shape("Badge", card.Rect, index % 2 == 0 ? ShapeKind.Hexagon : ShapeKind.Circle);
                 badge.Rect.anchorMin = badge.Rect.anchorMax = new Vector2(0f, 1f);
                 badge.Rect.sizeDelta = Vector2.one * 34f;
@@ -162,7 +162,7 @@ namespace LightSide.Promo
         /// the pointer flings it thousands of rows on, then asks for its own row, and the list glides there, the count of
         /// live rows beside it never moving.
         /// </summary>
-        private sealed class LengthPart : KitPart, ILayoutListSource
+        private sealed class LengthPart : KitPart, ICollectionSource
         {
             public LengthPart(GuiLayoutScene scene, Stage stage) : base(scene, stage, "Length", Board, Scale)
             {
@@ -179,24 +179,10 @@ namespace LightSide.Promo
 
                 var control = Add("List", new Vector2(ListLeft, ListTop), 0f, 1f);
                 ((RectTransform)control.transform).sizeDelta = new Vector2(ListWidth, ListHeight);
-                list = control.GetComponentInChildren<UniLayoutList>(true);
-                scroll = list.GetComponent<UniLayoutScroll>();
-                list.GetComponent<UniTextList>().enabled = false;
-                var template = (RectTransform)list.transform.Find("Item");
-                var name = template.GetComponentInChildren<UniText>(true);
-                name.FontSize = RowText;
-                name.GetComponent<UniLayout>().Width = LayoutSize.Fill();
-                var rank = Object.Instantiate(name.gameObject, template).GetComponent<UniText>();
-                rank.name = "Rank";
-                rank.transform.SetAsFirstSibling();
-                var rankSize = rank.GetComponent<UniLayout>();
-                rankSize.Width = LayoutSize.Fixed;
-                ((RectTransform)rank.transform).sizeDelta = new Vector2(RankWidth - RowPad, RowText * 1.4f);
-                var score = Object.Instantiate(name.gameObject, template).GetComponent<UniText>();
-                score.name = "Score";
-                score.HorizontalAlignment = HorizontalAlignment.Right;
-                score.GetComponent<UniLayout>().Width = LayoutSize.Hug;
-                list.Source = this;
+                list = control.GetComponentInChildren<UniList>(true);
+                scroll = control.GetComponentInChildren<UniScrollView>(true);
+                Columns((RectTransform)scroll.transform.Find("Item"));
+                list.Items.Source = this;
 
                 Label("100,000", new Vector2(StatX, 150f), 64f, "Ink", 0.5f, display: true);
                 Label("rows in the list", new Vector2(StatX, 98f), 20f, "InkDim", 0.5f);
@@ -222,20 +208,24 @@ namespace LightSide.Promo
                 this.grab = grab;
             }
 
-            private readonly UniLayoutList list;
-            private readonly UniLayoutScroll scroll;
+            private readonly UniList list;
+            private readonly UniScrollView scroll;
             private readonly UniText alive;
             private readonly Vector2 grab;
             private readonly GuiLayoutScene scene;
             private readonly Dictionary<RectTransform, (UniText rank, UniText name, UniText score)> rows = new();
             private float pitch;
 
-            int ILayoutListSource.Count => Players;
+            int ICollectionSource.Count => Players;
 
-            void ILayoutListSource.Bind(RectTransform item, int index)
+            long ICollectionSource.KeyAt(int index) => index;
+
+            void ICollectionSource.Bind(int index, CollectionView view)
             {
+                var item = view.Rect;
                 if (!rows.TryGetValue(item, out var row))
                 {
+                    Columns(item);
                     row = (Part(item, "Rank"), Part(item, "Label"), Part(item, "Score"));
                     rows.Add(item, row);
                 }
@@ -251,6 +241,24 @@ namespace LightSide.Promo
 
             private static UniText Part(RectTransform item, string name) => item.Find(name).GetComponent<UniText>();
 
+            /// <summary>Turns a row of the kit's list, or its template, into rank, name and score columns, once.</summary>
+            private static void Columns(RectTransform item)
+            {
+                if (item.Find("Rank") != null) return;
+                var name = item.Find("Label").GetComponent<UniText>();
+                name.FontSize = RowText;
+                name.GetComponent<UniLayout>().Layout.Width = LayoutSize.Fill();
+                var rank = Object.Instantiate(name.gameObject, item).GetComponent<UniText>();
+                rank.name = "Rank";
+                rank.transform.SetAsFirstSibling();
+                rank.GetComponent<UniLayout>().Layout.Width = LayoutSize.Fixed;
+                ((RectTransform)rank.transform).sizeDelta = new Vector2(RankWidth - RowPad, RowText * 1.4f);
+                var score = Object.Instantiate(name.gameObject, item).GetComponent<UniText>();
+                score.name = "Score";
+                score.HorizontalAlignment = HorizontalAlignment.Right;
+                score.GetComponent<UniLayout>().Layout.Width = LayoutSize.Hug;
+            }
+
             /// <summary>A number after a name that recurs, so neighboring rows read as different players.</summary>
             private static string Suffix(int index) => index < Names.Length ? string.Empty : (index / Names.Length % 97 + 2).ToString();
 
@@ -260,8 +268,9 @@ namespace LightSide.Promo
             protected override void PoseAction(float played)
             {
                 base.PoseAction(played);
-                if (pitch <= 0f && list.TryGetItem(0, out var first) && list.TryGetItem(1, out var second))
-                    pitch = Mathf.Abs(first.anchoredPosition.y - second.anchoredPosition.y);
+                var shown = list.Items.Views;
+                if (pitch <= 0f && shown.Count > 1)
+                    pitch = Mathf.Abs(shown[0].Rect.anchoredPosition.y - shown[1].Rect.anchoredPosition.y);
                 var step = pitch > 0f ? pitch : RowText * 2.2f;
 
                 var held = FlingReach * Dragged("fling", played, At(grab), At(grab + new Vector2(0f, FlingReach)));
@@ -272,11 +281,7 @@ namespace LightSide.Promo
                 offset = Mathf.Lerp(offset, found, Ease.Emphasized.Window(played, ClickAt("find"), GlideFor));
                 scroll.ScrollTo(new Vector2(0f, Mathf.Max(0f, offset)), false);
 
-                var views = 0;
-                foreach (Transform child in list.transform)
-                    if (child.gameObject.activeSelf && rows.ContainsKey((RectTransform)child))
-                        views++;
-                var count = views.ToString();
+                var count = shown.Count.ToString();
                 if (alive.Text != count) alive.Text = count;
             }
 

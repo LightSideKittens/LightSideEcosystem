@@ -194,7 +194,7 @@ namespace LightSide.Promo
                 Kit.Relabel(tabs, "Option 1", "Video");
                 Kit.Relabel(tabs, "Option 2", "Audio");
                 Kit.Relabel(tabs, "Option 3", "Controls");
-                tab = tabs.GetComponent<UniShapeValue>();
+                tab = tabs.GetComponent<UniChoice>();
 
                 Card("Page", PageAt, PageSize, 18f);
                 video = Page("Video Page");
@@ -263,7 +263,7 @@ namespace LightSide.Promo
                 Aim("rebind", jump);
             }
 
-            private readonly UniShapeValue tab;
+            private readonly UniChoice tab;
             private readonly CanvasGroup video;
             private readonly CanvasGroup controls;
             private readonly GameObject jump;
@@ -357,7 +357,7 @@ namespace LightSide.Promo
                 Kit.Relabel(filter, "Option 1", "All");
                 Kit.Relabel(filter, "Option 2", "Weapons");
                 Kit.Relabel(filter, "Option 3", "Potions");
-                kind = filter.GetComponent<UniShapeValue>();
+                kind = filter.GetComponent<UniChoice>();
 
                 for (var i = 0; i < Slots.Length; i++)
                 {
@@ -385,7 +385,7 @@ namespace LightSide.Promo
                 Art("Blade Art", details + new Vector2(0f, 108f), new Vector2(400f, 140f), Plum, Night,
                     (node, size) => G.Sword(items, node, Vector2.zero, size, Ember, Gold, -90f), 1.6f);
                 Label("Ember Blade", details + new Vector2(-200f, 12f), 24f, "Ink", display: true);
-                rating = Add("Rating", details + new Vector2(-200f, -20f), 0f).GetComponent<UniRating>();
+                rating = Add("Rating", details + new Vector2(-200f, -20f), 0f).GetComponent<UniRange>();
                 attack = Stat("Attack", details + new Vector2(-200f, -60f), "Progress Bar");
                 speed = Stat("Speed", details + new Vector2(-200f, -94f), "Segmented Progress");
                 equip = Add("Button", details + new Vector2(0f, -158f));
@@ -407,9 +407,9 @@ namespace LightSide.Promo
                 Aim("equip", equip);
             }
 
-            private readonly UniShapeValue kind;
+            private readonly UniChoice kind;
             private readonly (CanvasGroup group, bool weapon)[] slots = new (CanvasGroup, bool)[Slots.Length];
-            private readonly UniRating rating;
+            private readonly UniRange rating;
             private readonly UniShapeValue attack;
             private readonly UniShapeValue speed;
             private readonly Widget highlight;
@@ -544,7 +544,7 @@ namespace LightSide.Promo
             protected override void PoseAction(float played)
             {
                 base.PoseAction(played);
-                if (!best.On) best.On = true;
+                if (!best.Value) best.Value = true;
                 var left = Mathf.Max(0f, TimerStart - Mathf.Max(0f, played));
                 var seconds = Mathf.FloorToInt(left);
                 timer.Text = $"Ends in 02:14:{seconds % 60:00}";
@@ -567,7 +567,7 @@ namespace LightSide.Promo
                 if (!bought && toasted) toasts.Clear();
                 toasted = bought;
                 var open = 0f;
-                foreach (var surface in dialogs.GetComponentsInChildren<Surface>(true)) open = Mathf.Max(open, surface.Openness);
+                foreach (var popup in dialogs.GetComponentsInChildren<UniPopup>(true)) open = Mathf.Max(open, Popups.Shown(popup));
                 Stage.Alpha(veil, open);
 
                 Dive(played, At(pack.anchoredPosition));

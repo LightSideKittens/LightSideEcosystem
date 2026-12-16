@@ -127,7 +127,7 @@ static class UniText3DScenarios
         {
             var vertices = 0;
             foreach (var text in texts)
-                vertices += text.GetComponent<MeshFilter>().sharedMesh.vertexCount;
+                vertices += text.GetComponent<MeshFilter>().sharedMesh.GetSubMesh(0).vertexCount;
             description["texts"] = Count;
             description["glyphs"] = UniTextScenarios.CountGlyphs(root);
             description["vertices"] = vertices;

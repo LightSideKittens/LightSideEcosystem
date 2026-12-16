@@ -143,7 +143,7 @@ public abstract class TextBenchmarkBase : MonoBehaviour
         public long processPeakStart;
 
         /// <summary>The phase's peak window over its stepped frames (<see cref="BenchmarkProcessMemory.PeakRecord"/>), null outside memory launches.</summary>
-        public JObject processPeak;
+        internal JObject processPeak;
 
         internal static PhaseMemoryMetrics Create() => new()
         {
@@ -168,7 +168,7 @@ public abstract class TextBenchmarkBase : MonoBehaviour
         public MemorySnapshot peak;
         public MemorySnapshot beforeCleanup;
         /// <summary>The system's read of the process memory with its GPU part as the cleanup starts, the engine's texts alive; null unless the process reads its footprint (<see cref="BenchmarkProcessMemory.SystemFootprint"/>).</summary>
-        public JObject systemFootprint;
+        internal JObject systemFootprint;
         public MemorySnapshot afterCleanup;
         public MemorySnapshot afterRetention;
     }
@@ -276,7 +276,7 @@ public abstract class TextBenchmarkBase : MonoBehaviour
     /// <summary>Applies frame <paramref name="frame"/> of <paramref name="phase"/>; <paramref name="inputs"/> are the arm's texts for text phases.</summary>
     public abstract void Step(TextPhase phase, string[] inputs, int frame);
 
-    /// <summary>Texts reprocessed since the session opened; -1 where the engine reports none.</summary>
+    /// <summary>Texts reprocessed since the session opened, each counted once per frame it was reprocessed in.</summary>
     public abstract long Commits { get; }
 
     /// <summary>Whether every text created after <paramref name="commitsBefore"/> was counted has been processed by the engine.</summary>
@@ -470,7 +470,7 @@ public abstract class TextBenchmarkBase : MonoBehaviour
             result.memory.measuredPeak = MemorySnapshot.Max(result.memory.measuredPeak, ReadMemory());
         }
         result.frames = config.textMeasuredFrames;
-        result.commits = Commits >= 0 ? Commits - commitsBefore : -1;
+        result.commits = Commits - commitsBefore;
         result.expectedCommits = ExpectedCommits(phase, config.textMeasuredFrames);
         result.memory.measuredEnd = ReadMemory();
         result.memory.normalizedEnd = result.memory.measuredEnd;
@@ -573,27 +573,38 @@ public abstract class TextBenchmarkBase : MonoBehaviour
 
     /// <summary>Writes the arm descriptor of <paramref name="engineId"/> over the open session's texts; TMP on the multilingual corpus, which it does not shape, is not comparable.</summary>
     public void Describe(string engineId, JObject arm) =>
-        BenchmarkEngines.Describe(arm, engineId, !UniTextBenchmarkEnvironment.Plain, Config.objectCount,
-            engineId != BenchmarkEngines.Tmp || Corpus != TextCorpus.Multilingual);
+        BenchmarkEngines.Describe(arm, engineId, !UniTextBenchmarkEnvironment.Plain, Config.objectCount, MatchesUniTextOutput);
+
+    /// <summary>Whether the engine's texts in the current structure lay the corpus out as UniText does.</summary>
+    protected virtual bool MatchesUniTextOutput => true;
 
     /// <summary>The unique-variant workload BenchLab mirrors: every paragraph of <paramref name="corpus"/> gets a fresh token per variant.</summary>
     internal static string[] GenerateUniqueVariants(string corpus, int count) =>
         TextPhases.TokenVariants(corpus, count, 0, true);
 
-    /// <summary>Reprocessings a phase must see over <paramref name="frames"/> frames: every text every frame, none while idle, -1 where the phase sets no requirement.</summary>
-    public long ExpectedCommits(TextPhase phase, int frames) =>
-        phase == TextPhase.Idle ? 0 : TextPhases.RequiresCommits(phase) ? (long)Config.objectCount * frames : -1;
+    /// <summary>
+    /// Whether a color change makes the engine reprocess its texts in the frame's pipeline; false where the color setter
+    /// applies the change itself, so the color phase then requires that no text is reprocessed.
+    /// </summary>
+    protected virtual bool ReprocessesOnColorChange => true;
 
     /// <summary>
-    /// Throws when the engine reported reprocessing (<paramref name="commits"/> ≥ 0) that contradicts the phase: a changing
-    /// phase in which a text was not reprocessed every frame, or an idle phase in which any text was.
+    /// Reprocessings a phase must see over <paramref name="frames"/> frames: every text every frame, none while idle or
+    /// while colors change on an engine that applies them in the setter, -1 where the phase sets no requirement.
+    /// </summary>
+    public long ExpectedCommits(TextPhase phase, int frames) =>
+        phase == TextPhase.Idle || phase == TextPhase.MeshRebuild && !ReprocessesOnColorChange ? 0
+        : TextPhases.RequiresCommits(phase) ? (long)Config.objectCount * frames : -1;
+
+    /// <summary>
+    /// Throws when the reprocessing the engine reported contradicts the phase: a phase that must reprocess every text
+    /// every frame and did not, or a phase that must reprocess none and did.
     /// </summary>
     public void RequireCommits(string engineId, TextPhase phase, long commits, int frames)
     {
-        if (commits < 0) return;
         var expected = ExpectedCommits(phase, frames);
-        if (phase == TextPhase.Idle && commits != 0)
-            throw new InvalidOperationException($"{engineId} reprocessed {commits} texts while idle.");
+        if (expected == 0 && commits != 0)
+            throw new InvalidOperationException($"{engineId} reprocessed {commits} texts in {TextPhases.Key(phase)}, which must reprocess none.");
         if (expected > 0 && commits < expected)
             throw new InvalidOperationException($"{engineId} reprocessed {commits} of {expected} texts in {TextPhases.Key(phase)}.");
     }
@@ -812,20 +823,16 @@ public abstract class TextBenchmarkBase<TInstance> : TextBenchmarkBase where TIn
     /// <summary>Enables the engine's markup path so the tags in the markup corpus are parsed and styled.</summary>
     protected abstract void SetRichText(TInstance instance, bool enabled);
 
-    /// <summary>Starts counting the reprocessing of <paramref name="instance"/> into <see cref="commitCount"/>; engines without a commit signal leave it uncounted.</summary>
-    protected virtual void WatchCommits(TInstance instance) { }
-    protected virtual void UnwatchCommits(TInstance instance) { }
-    protected virtual bool CountsCommits => false;
-
-    /// <summary>Whether <paramref name="instance"/> has been laid out, for engines without a commit signal.</summary>
-    protected virtual bool LaidOut(TInstance instance) => true;
+    /// <summary>Starts counting into <see cref="commitCount"/> each frame in which the engine reprocessed <paramref name="instance"/>, from the engine's own signal that it did.</summary>
+    protected abstract void WatchCommits(TInstance instance);
+    protected abstract void UnwatchCommits(TInstance instance);
 
     protected virtual void SetInspectionName(TInstance instance, int index) { }
     protected virtual string DescribeInspectionInstance(TInstance instance, int index) => instance != null ? instance.ToString() : "null";
 
     protected long commitCount;
 
-    public override long Commits => CountsCommits ? commitCount : -1;
+    public override long Commits => commitCount;
 
     public override bool HasTexts => instances != null;
 
@@ -857,12 +864,7 @@ public abstract class TextBenchmarkBase<TInstance> : TextBenchmarkBase where TIn
 
     public override bool AllProcessed(long commitsBefore)
     {
-        if (instances == null) return true;
-        if (CountsCommits) return commitCount - Math.Max(0, commitsBefore) >= instances.Length;
-        foreach (var instance in instances)
-            if (!LaidOut(instance))
-                return false;
-        return true;
+        return instances == null || commitCount - Math.Max(0, commitsBefore) >= instances.Length;
     }
 
     public override void ApplyPhase(TextPhase phase)

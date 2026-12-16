@@ -16,7 +16,7 @@ namespace LightSide.Promo
             private readonly UniMenuItem export;
             private readonly UniTreeView tree;
             private readonly int scripts;
-            private readonly UniShapeValue divider;
+            private readonly UniRange divider;
             private readonly UniWindow inspector;
             private readonly RectTransform inspectorRect;
             private readonly Vector2 inspectorHome;
@@ -110,7 +110,11 @@ namespace LightSide.Promo
 
                 tree.SetExpanded(scripts, played >= ClickAt("folder"));
                 var picked = played >= ClickAt("folder") ? scripts : -1;
-                if (tree.Selected != picked) tree.Selection.ReplaceAll(picked >= 0 ? new[] { picked } : Array.Empty<int>());
+                if ((tree.Selection.Lead ?? -1) != picked)
+                {
+                    if (picked >= 0) tree.Selection.Select(picked);
+                    else tree.Selection.Clear();
+                }
 
                 divider.TrackTo(Mathf.Lerp(DividerFrom, DividerTo, Dragged("divider", played,
                     At(new Vector2(Left + SplitSize.x * DividerFrom, SplitY)), At(new Vector2(Left + SplitSize.x * DividerTo, SplitY)))));

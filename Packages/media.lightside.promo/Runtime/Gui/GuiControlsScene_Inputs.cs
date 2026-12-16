@@ -16,10 +16,10 @@ namespace LightSide.Promo
             private static readonly string[] Modes = { "Solo", "Duo", "Squad" };
             private static readonly string[] Maps = { "Desert", "Forest", "Snow" };
 
-            private readonly UniShapeValue mode;
-            private readonly UniSelector region;
-            private readonly UniShapeValue players;
-            private readonly UniToggle[] maps;
+            private readonly UniChoice mode;
+            private readonly UniChoice region;
+            private readonly UniRange players;
+            private readonly UniChoice maps;
             private readonly UniText findLabel;
             private readonly GameObject spinner;
             private readonly UniText summary;
@@ -34,21 +34,22 @@ namespace LightSide.Promo
                 Kit.Relabel(segmented, "Option 1", "Solo");
                 Kit.Relabel(segmented, "Option 2", "Duo");
                 Kit.Relabel(segmented, "Option 3", "Squad");
-                mode = segmented.GetComponent<UniShapeValue>();
+                mode = segmented.GetComponent<UniChoice>();
 
                 Row("Region", RightLabel, 0);
-                region = Add("Selector", new Vector2(RightControl, RowY(0)), 0f).GetComponent<UniSelector>();
-                region.Options.ReplaceAll(Regions);
+                region = Add("Selector", new Vector2(RightControl, RowY(0)), 0f).GetComponent<UniChoice>();
+                region.Items.Clear();
+                foreach (var name in Regions) region.Items.Add(name);
 
                 Row("Players", LeftLabel, 1);
-                players = Add("Stepper", new Vector2(LeftControl, RowY(1)), 0f).GetComponent<UniShapeValue>();
+                players = Add("Stepper", new Vector2(LeftControl, RowY(1)), 0f).GetComponent<UniRange>();
 
                 Row("Map", RightLabel, 1);
                 var radio = Add("Radio Group", new Vector2(RightControl, RadioY), 0f);
                 Kit.Relabel(radio, "First", "Desert");
                 Kit.Relabel(radio, "Second", "Forest");
                 Kit.Relabel(radio, "Third", "Snow");
-                maps = radio.GetComponentsInChildren<UniToggle>(true);
+                maps = radio.GetComponent<UniChoice>();
 
                 Divider(new Vector2(0f, Bottom + ButtonHalf * 2f + FooterGap), Board.x / Scale - Pad * 2f);
                 summary = Label(Summary(0, 0, 1, 0), new Vector2(Left, Bottom + ButtonHalf), 15f, "Ink");
@@ -95,9 +96,9 @@ namespace LightSide.Promo
                 var count = 1 + (played >= ClickAt("players") ? 1 : 0) + (played >= ClickAt("players again") ? 1 : 0);
                 var map = played >= ClickAt("map") ? 1 : 0;
                 mode.Value = picked;
-                region.Value = place;
+                region.Value = region.Items.KeyAt(place);
                 players.Value = count;
-                if (!maps[map].On) maps[map].On = true;
+                maps.Value = map;
                 var line = Summary(picked, place, count, map);
                 if (summary.Text != line) summary.Text = line;
 
@@ -151,10 +152,9 @@ namespace LightSide.Promo
         /// </remarks>
         private sealed class OptionsPart : KitPart
         {
-            private readonly UniShapeValue skillThumb;
-            private readonly UniShapeValue skillFill;
-            private readonly UniShapeValue volume;
-            private readonly UniRating difficulty;
+            private readonly UniRange skillHigh;
+            private readonly UniRange volume;
+            private readonly UniRange difficulty;
             private readonly UniToggle voice;
             private readonly UniToggle crossplay;
             private readonly UniToggle ranked;
@@ -166,20 +166,18 @@ namespace LightSide.Promo
 
                 Row("Skill", LeftLabel, 0);
                 var range = Add("Range Slider", new Vector2(LeftControl, RowY(0)), 0f);
-                foreach (var value in range.GetComponentsInChildren<UniShapeValue>(true))
-                {
-                    if (value.name == "Thumb" && Mathf.Approximately(value.Value, SkillFrom)) skillThumb = value;
-                    if (value.name == "Fill" && value.Floor != null) skillFill = value;
-                }
+                foreach (var end in range.GetComponentsInChildren<UniRange>(true))
+                    if (end.Floor != null)
+                        skillHigh = end;
 
-                if (skillThumb == null || skillFill == null)
-                    throw new InvalidOperationException("[Promo] The range slider no longer has an upper thumb and fill.");
+                if (skillHigh == null)
+                    throw new InvalidOperationException("[Promo] The range slider no longer has an upper end.");
 
                 Row("Volume", LeftLabel, 1);
-                volume = FillOf(Add("Slider", new Vector2(LeftControl, RowY(1)), 0f));
+                volume = Add("Slider", new Vector2(LeftControl, RowY(1)), 0f).GetComponent<UniRange>();
 
                 Row("Difficulty", LeftLabel, 2);
-                difficulty = Add("Rating", new Vector2(LeftControl, RowY(2)), 0f).GetComponent<UniRating>();
+                difficulty = Add("Rating", new Vector2(LeftControl, RowY(2)), 0f).GetComponent<UniRange>();
 
                 Row("Voice chat", RightLabel, 0);
                 var toggle = Add("Switch", new Vector2(RightControl + Track, RowY(0)), 1f);
@@ -232,21 +230,12 @@ namespace LightSide.Promo
             /// <summary>How far from the rating's left end the middle of star <paramref name="index"/> stands.</summary>
             private static float Star(int index) => 13f + 31f * index;
 
-            private static UniShapeValue FillOf(GameObject slider)
-            {
-                foreach (var value in slider.GetComponentsInChildren<UniShapeValue>(true))
-                    if (value.name == "Fill")
-                        return value;
-                throw new InvalidOperationException("[Promo] The slider no longer has a fill value.");
-            }
-
             protected override void PoseAction(float played)
             {
                 base.PoseAction(played);
                 var skill = Mathf.Lerp(SkillFrom, SkillTo, Dragged("skill", played,
                     At(new Vector2(LeftControl + Along(SkillFrom), RowY(0))), At(new Vector2(LeftControl + Along(SkillTo), RowY(0)))));
-                skillThumb.TrackTo(skill);
-                skillFill.TrackTo(skill);
+                skillHigh.TrackTo(skill);
                 volume.TrackTo(Mathf.Lerp(VolumeFrom, VolumeTo, Dragged("volume", played,
                     At(new Vector2(LeftControl + Along(VolumeFrom), RowY(1))), At(new Vector2(LeftControl + Along(VolumeTo), RowY(1))))));
 
@@ -258,7 +247,7 @@ namespace LightSide.Promo
 
             private static void Set(UniToggle toggle, bool on)
             {
-                if (toggle.On != on) toggle.On = on;
+                if (toggle.Value != on) toggle.Value = on;
             }
 
             private static readonly Vector2 Board = new(1700f, 500f);

@@ -17,8 +17,8 @@ namespace LightSide.Promo
     {
         [SerializeField] private string wordmark = "UniGUI";
 
-        /// <summary>The kit's palette the scene's own copy starts from.</summary>
-        [SerializeField] private UniShapePaints basePalette;
+        /// <summary>The UniGUI theme the scene's own colors start from.</summary>
+        [SerializeField] private VariableCollection themeColors;
 
         /// <summary>The kit's control prefabs, found by name.</summary>
         [SerializeField] private GameObject[] kit = Array.Empty<GameObject>();
@@ -30,7 +30,7 @@ namespace LightSide.Promo
         private Impacts impacts;
         private RectTransform[] hits;
         private UniToggle toggle;
-        private UniRating rating;
+        private UniRange rating;
         private UniShapeValue ring;
         private UniChart pie;
         private bool pieDrawn;
@@ -39,7 +39,7 @@ namespace LightSide.Promo
 
         protected override void OnBuild(Stage stage)
         {
-            if (!basePalette) throw new InvalidOperationException($"[Promo] '{name}' needs its palette assigned.");
+            if (!themeColors) throw new InvalidOperationException($"[Promo] '{name}' needs its theme colors assigned.");
 
             var theme = stage.Theme;
             frameWidth = stage.Width;
@@ -47,19 +47,17 @@ namespace LightSide.Promo
             var glow = stage.Shape("Glow", stage.Root, ShapeKind.Ellipse);
             stage.Box(glow.Rect, Vector2.zero, new Vector2(stage.Width * 0.9f, stage.Height * 1.1f));
             Stage.Radial(glow.Fill, Theme.Fade(theme.Orange, GlowStrength), Theme.Fade(theme.Orange, 0f));
-            palette?.Dispose();
-            palette = new ScenePalette(basePalette);
+            palette = new ScenePalette(themeColors);
             palette.Warm(theme);
 
             hits = new RectTransform[HitCount];
             var sound = Hit(stage, 0, "Switch", SwitchScale);
             Kit.Relabel(sound, "Switch", "Sound");
             toggle = sound.GetComponent<UniToggle>();
-            rating = Hit(stage, 1, "Rating", RatingScale).GetComponent<UniRating>();
+            rating = Hit(stage, 1, "Rating", RatingScale).GetComponent<UniRange>();
             ring = Hit(stage, 2, "Progress Ring", RingScale).GetComponentInChildren<UniShapeValue>(true);
             pie = Hit(stage, 3, "Pie Chart", PieScale).GetComponentInChildren<UniChart>(true);
             pieDrawn = false;
-            palette.Present();
 
             var mark = stage.Stretch(stage.Node("Wordmark", stage.Root));
             markReveal = Slam.Line(stage, mark, wordmark, MarkSize, Vector2.zero, true, theme.Text);
@@ -108,7 +106,7 @@ namespace LightSide.Promo
             }
 
             var on = local >= Land(0) + StateAfter;
-            if (toggle.On != on) toggle.On = on;
+            if (toggle.Value != on) toggle.Value = on;
             rating.Value = local >= Land(1) + StateAfter ? 5 : 0;
             ring.Value = local >= Land(2) + StateAfter ? 1f : 0f;
             var drawn = local >= Land(3) + StateAfter;
@@ -121,8 +119,6 @@ namespace LightSide.Promo
             markReveal.Fill = GlyphReveal.Frontier.Window(local, MarkAt, MarkSlam);
             Content.anchoredPosition = impacts.Pose(local);
         }
-
-        private void OnDestroy() => palette?.Dispose();
 
         private const float GlowStrength = 0.09f;
         private const int HitCount = 4;

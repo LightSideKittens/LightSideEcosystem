@@ -1,11 +1,15 @@
 """Comparisons of the arms of every case, per phone with an interval, and the absolute cost of every arm.
 
 Inside a launch every arm of a case is measured in the same rounds, so each comparison is a list of round values per
-launch: the log of arm A's slot median over arm B's, or for the positive control what the scheduler's busy loop adds
-to the first arm as a fraction of the loop's cost at the calibrated clock (a difference, so no round is dropped). The main-thread CPU of a per-frame case is taken above the
-in-launch reference arm (the empty or held frame of the same round). Warm-up rounds are left out (a one-shot case whose
-result is the cold operation keeps round 0 alone), and so are rounds whose thermal status changed or ran hot; each
-phone's point counts them."""
+launch: the log of arm A's slot median over arm B's, or for the positive control what the busy loop adds to its base
+arm as a fraction of the loop's own time in that slot (a difference, so no round is dropped). The main-thread, process and
+render-thread CPU of a per-frame case are taken above the in-launch reference arm (the empty frame of the same round). Warm-up rounds are left
+out (a one-shot case whose result is the cold operation keeps round 0 alone), gate arms are read from round 1 on, and
+rounds whose thermal status changed or ran hot are left out; each phone's point counts them. From round 1 on only the
+slots the clock guard counted at their arms' speeds in the launch's one device state enter (`load.counted`), so a
+comparison reads the rounds where both of its slots did; where the guard did not complete, an arm short of its needed
+counted slots gives that launch nothing (`clock_problem` names it), a cold result enters when its first operations ran
+at one speed (round 0's `clock.steady`), and a control without rounds on a phone fails the case's gate there."""
 import math
 import statistics
 import zlib
@@ -13,23 +17,42 @@ import zlib
 import devices
 import stats
 
-PER_FRAME = ('cpu', 'render', 'gpu')
-ONE_SHOT = ('sync', 'committed')
-ABSOLUTE = ('cpu', 'render', 'gpu', 'canvas', 'objects', 'sync', 'committed', 'frames', 'triangles', 'draws')
-NET = {'cpu'}
+PER_FRAME = ('cpu', 'processCpu', 'render', 'gpu', 'gpuCycles')
+ONE_SHOT = ('sync', 'committed', 'processCpu')
+ABSOLUTE = ('cpu', 'processCpu', 'render', 'gpu', 'gpuCycles', 'canvas', 'objects', 'sync', 'committed', 'frames', 'triangles', 'draws')
+NET = {'cpu', 'processCpu', 'render'}
+GPU_METRICS = ('gpu', 'gpuCycles')
+
+
+def clock_problem(launch):
+    """Which of a launch's arms or results do not stand at one main-thread speed, or None."""
+    guard = launch.clock_guard
+    if launch.short:
+        return (f'the main-thread clock kept moving: {", ".join(launch.short)} had fewer than {guard["needed"]} slots '
+                f'at one speed within ±{guard["levelTolerance"] * 100:.0f} % over {guard["judged"]} rounds (launch {launch.repeat})')
+    if launch.cold and not launch.rounds[0].steady:
+        return (f'the first operations did not run at one speed within ±{guard["levelTolerance"] * 100:.0f} % '
+                f'(launch {launch.repeat})')
+    return None
 
 
 def measured(launch, gate=False):
-    """The rounds a comparison reads. A cold-result case's result is round 0; its gate arms skip round 0, so gates read
-    the rounds after it."""
+    """The rounds a comparison reads: a gate's from round 1, where gate arms run; a cold-result case's result in round
+    0 where it ran at one speed; otherwise the rounds after the warm-up."""
+    if gate:
+        return [r for r in launch.rounds if r.index >= 1 and not r.hot]
     if launch.cold:
-        return [r for r in launch.rounds if (r.index >= 1 if gate else r.index == 0) and not r.hot]
+        return [r for r in launch.rounds if r.index == 0 and not r.hot and r.steady]
     return [r for r in launch.rounds if not r.warmup and not r.hot]
 
 
 def arm_name(arm):
-    """An arm's engine with its variant, e.g. `tmpTwoPass`."""
-    return arm.engine + (arm.variant[:1].upper() + arm.variant[1:] if arm.variant else '')
+    """An arm's engine with its variant, e.g. `tmpSwipe`; a variant that already starts with its engine, such as
+    `tmpTwoPass`, is the whole name."""
+    variant = arm.variant
+    if not variant or variant.startswith(arm.engine):
+        return variant or arm.engine
+    return arm.engine + variant[:1].upper() + variant[1:]
 
 
 def ours(arms):
@@ -55,8 +78,8 @@ def slot(rnd, arm, metric, reference):
 
 def round_values(launch, a, b, metric, scale, gate=False):
     """Round values of one launch and the number of rounds whose net value sat at or below the reference. A recovery
-    value is what the positive arm adds over its twin divided by the loop's cost at the calibrated clock: per control
-    slot in a one-shot case, per record in a frame case."""
+    value is what the positive arm adds over its base in raw values, divided by the loop's own time in that control
+    slot (`controlBusyMs`)."""
     reference = reference_of(launch.arms)
     values, below = [], 0
     for rnd in measured(launch, gate):
@@ -64,9 +87,9 @@ def round_values(launch, a, b, metric, scale, gate=False):
             x, y = slot(rnd, a, metric, None), slot(rnd, b, metric, None)
             if x is None or y is None:
                 continue
-            price = (rnd.slots.get(a) or {}).get('controlAt') if launch.kind == 'oneShot' else launch.control_ms
+            price = rnd.slots[a]['controlBusy']
             if not price:
-                raise SystemExit(f'case {launch.case}: the positive control carries no controlMsAtCalibration')
+                raise SystemExit(f'case {launch.case}: control slot {a} of round {rnd.index} carries no controlBusyMs')
             values.append((x - y) / price)
             continue
         else:
@@ -81,7 +104,7 @@ def round_values(launch, a, b, metric, scale, gate=False):
 
 
 def config(arm):
-    return arm.engine, arm.threads, arm.style, arm.load
+    return arm_name(arm), arm.threads, arm.style, arm.load
 
 
 def meets(mine, theirs):
@@ -124,9 +147,9 @@ def pairs(arms):
         if c.control == 'aa':
             out.append(('aa', c.id, twin[0].id, 'ratio', None))
         elif c.control == 'positive':
-            out.append(('positive', c.id, twin[0].id, 'recovery', ('cpu', 'committed')))
+            out.append(('positive', c.id, twin[0].id, 'recovery', ('cpu', 'committed', 'processCpu')))
         elif c.control == 'gpuBaseline':
-            out.append(('gpuBaseline', twin[0].id, c.id, 'ratio', ('gpu',)))
+            out.append(('gpuBaseline', twin[0].id, c.id, 'ratio', GPU_METRICS))
         else:
             raise SystemExit(f'control arm {c.id} has an unknown control {c.control!r}')
     return out
@@ -146,9 +169,9 @@ def hot_rounds(launch):
     return sum(1 for r in launch.rounds if r.hot and not r.warmup)
 
 
-def point(device, launches_rounds, below, seed, aa_sigma, hot=0):
+def point(device, launches_rounds, below, seed, launch_sigma, hot=0):
     entry = devices.phone(device)
-    interval = stats.phone_interval(launches_rounds, seed, aa_sigma)
+    interval = stats.phone_interval(launches_rounds, seed, launch_sigma)
     interval.update({'device': device, 'label': entry['label'], 'tier': entry['tier'], 'group': entry['group'],
                      'belowReference': below, 'hotRounds': hot})
     return interval
@@ -166,9 +189,10 @@ def by_case(timing):
     return cases
 
 
-def comparisons(timing, aa_sigma):
-    """One row per case, comparison and metric with every phone's interval. `aa_sigma(device, metric)` is the A/A launch
-    spread used when a phone has fewer than three launches."""
+def comparisons(timing, spread):
+    """One row per case, comparison and metric with every phone's interval. `spread(device, metric, scale)` is the launch
+    spread of the comparison's scale used when a phone has fewer than three launches: the A/A's for ratios, the busy
+    loop's for recoveries."""
     rows = []
     for case, launches in sorted(by_case(timing).items()):
         arms = launches[0].arms
@@ -183,7 +207,7 @@ def comparisons(timing, aa_sigma):
                     entry[1] += below
                     entry[2] += hot_rounds(launch)
                 points = [point(device, rounds, below, zlib.crc32(f'{case}|{a}|{b}|{metric}|{device}'.encode()),
-                                aa_sigma(device, metric), hot)
+                                spread(device, metric, scale), hot)
                           for device, (rounds, below, hot) in sorted(per_device.items())]
                 rows.append({'case': case, 'comparison': kind, 'a': a, 'b': b, 'aArm': arm_fields(arms[a]),
                              'bArm': arm_fields(arms[b]), 'metric': metric, 'scale': scale, 'points': points,
@@ -199,7 +223,7 @@ def ladder_groups(arms):
     return {k: sorted(v, key=lambda a: a.load) for k, v in groups.items() if len({a.load for a in v}) > 1}
 
 
-def ladders(timing, aa_sigma):
+def ladders(timing, spread):
     """Per arm group of a case with several loads, the growth from the smallest load to the largest, the physical
     gate's input."""
     rows = []
@@ -225,14 +249,15 @@ def ladders(timing, aa_sigma):
                              'aArm': arm_fields(members[-1]), 'bArm': arm_fields(members[0]), 'metric': metric,
                              'scale': 'ratio', 'loads': [m.load for m in members],
                              'points': [point(d, r, 0, zlib.crc32(f'{case}|growth|{key}|{metric}|{d}'.encode()),
-                                              aa_sigma(d, metric)) for d, r in sorted(growth.items())],
+                                              spread(d, metric, 'ratio')) for d, r in sorted(growth.items())],
                              'workload': launches[0].workload})
     return rows
 
 
 def absolute(timing):
-    """What every arm costs per phone: per launch the mean over measured rounds (CPU above the reference where there is
-    one), then the median and range over launches; across phones the median, range and the dearest phone."""
+    """What every arm costs per phone: per launch the median over measured rounds (CPU above the reference where there
+    is one), robust like the comparisons' pooled median to a round a stale GPU counter or a first use inflates, then the
+    median and range over launches; across phones the median, range and the dearest phone."""
     rows = []
     for case, launches in sorted(by_case(timing).items()):
         arms = launches[0].arms
@@ -244,7 +269,7 @@ def absolute(timing):
                     values = [slot(r, arm.id, metric, reference if arm.engine != 'reference' else None) for r in measured(launch)]
                     values = [v for v in values if v is not None]
                     if values:
-                        per_device.setdefault(launch.device, []).append(statistics.fmean(values))
+                        per_device.setdefault(launch.device, []).append(statistics.median(values))
                 if not per_device:
                     continue
                 points = []

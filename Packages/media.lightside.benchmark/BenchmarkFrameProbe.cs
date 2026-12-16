@@ -13,7 +13,10 @@ namespace LightSide.Benchmark
     /// one frame. It covers every participant that ticks in Update or LateUpdate; work scheduled into
     /// <c>PostLateUpdate</c> goes unseen.
     /// The canvas window spans <c>PostLateUpdate.PlayerUpdateCanvases</c>, where <c>Canvas.preWillRenderCanvases</c>
-    /// and <c>Canvas.willRenderCanvases</c> run: uGUI layout and every text engine that rebuilds there.
+    /// and <c>Canvas.willRenderCanvases</c> run (uGUI layout and every text engine that rebuilds there), through
+    /// <c>PostLateUpdate.UIElementsRepaintPanels</c>, where UI Toolkit generates its text, fills its atlas and builds its
+    /// meshes. Unity 2022.3 has no such system and repaints UI Toolkit outside the window, so there the window holds
+    /// none of UI Toolkit's text work.
     /// The frame window runs from the end of <c>Initialization</c> to the start of
     /// <c>PostLateUpdate.PresentAfterDraw</c>: all main-thread work of the frame including render submission.
     /// Desktop players wait for the previous present outside it; Android (Vulkan) players wait inside it, so there it
@@ -25,7 +28,7 @@ namespace LightSide.Benchmark
     /// </remarks>
     public static class BenchmarkFrameProbe
     {
-        private struct StartMarker { }
+        internal struct StartMarker { }
         private struct EndMarker { }
         private struct CanvasStartMarker { }
         private struct CanvasEndMarker { }
@@ -55,16 +58,6 @@ namespace LightSide.Benchmark
         /// </summary>
         public static long LastFrameObjects { get; private set; }
 
-        /// <summary>
-        /// Milliseconds the <see cref="BenchmarkClock"/> hold took inside the update window of the most recently completed
-        /// frame; zero without a hold.
-        /// </summary>
-        public static double LastHoldMilliseconds { get; private set; }
-
-        static double currentHold;
-
-        internal static void AddHold(double milliseconds) => currentHold += milliseconds;
-
         /// <summary>Adds the probe's markers to the current player loop; a second call while installed does nothing.</summary>
         public static void Install()
         {
@@ -77,9 +70,15 @@ namespace LightSide.Benchmark
             Insert(ref loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate),
                 typeof(UnityEngine.PlayerLoop.PostLateUpdate.PlayerUpdateCanvases), false,
                 typeof(CanvasStartMarker), BeginCanvas);
+#if UNITY_6000_0_OR_NEWER
+            Insert(ref loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate),
+                LoopSystem(loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate), "UIElementsRepaintPanels"), true,
+                typeof(CanvasEndMarker), EndCanvas);
+#else
             Insert(ref loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate),
                 typeof(UnityEngine.PlayerLoop.PostLateUpdate.PlayerUpdateCanvases), true,
                 typeof(CanvasEndMarker), EndCanvas);
+#endif
             Insert(ref loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate),
                 typeof(UnityEngine.PlayerLoop.PostLateUpdate.PresentAfterDraw), false,
                 typeof(FrameEndMarker), EndFrame);
@@ -119,12 +118,21 @@ namespace LightSide.Benchmark
             LastFrameMilliseconds = Since(startTimestamp);
             LastFrameCollections = GC.CollectionCount(0) - startCollections;
             LastFrameObjects = BenchmarkObjectAllocation.Count - startObjects;
-            LastHoldMilliseconds = currentHold;
-            currentHold = 0;
         }
 
         private static double Since(long timestamp) =>
             (Stopwatch.GetTimestamp() - timestamp) * 1000.0 / Stopwatch.Frequency;
+
+        /// <summary>The type of a phase's player loop system found by name, for systems whose type Unity keeps internal.</summary>
+        static Type LoopSystem(PlayerLoopSystem root, Type phaseType, string name)
+        {
+            foreach (var phase in root.subSystemList)
+                if (phase.type == phaseType && phase.subSystemList != null)
+                    foreach (var child in phase.subSystemList)
+                        if (child.type != null && child.type.Name == name)
+                            return child.type;
+            throw new InvalidOperationException($"The player loop is missing {phaseType.Name}.{name}.");
+        }
 
         internal static void Insert(ref PlayerLoopSystem root, Type phaseType, Type anchorType, bool afterAnchor,
             Type markerType, PlayerLoopSystem.UpdateFunction callback)

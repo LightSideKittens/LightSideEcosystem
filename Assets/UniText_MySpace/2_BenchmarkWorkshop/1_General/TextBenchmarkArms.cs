@@ -56,8 +56,7 @@ public sealed class TextPhaseArm : IBenchmarkArm
 
     public void SlotEnds(int measuredFrames)
     {
-        var commits = bench.Commits;
-        bench.RequireCommits(engineId, phase, commits >= 0 ? commits - commitsAtSlotStart : -1, measuredFrames);
+        bench.RequireCommits(engineId, phase, bench.Commits - commitsAtSlotStart, measuredFrames);
     }
 
     public void Describe(JObject arm) => bench.Describe(engineId, arm);

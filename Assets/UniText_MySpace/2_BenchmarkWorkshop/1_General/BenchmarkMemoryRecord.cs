@@ -39,6 +39,7 @@ public static class BenchmarkMemoryRecord
                 yield return null;
                 sampler.Sample();
             }
+            yield return sampler.FinishTiming();
             record["metrics"] = sampler.Serialize(false);
         }
         record["status"] = "measured";

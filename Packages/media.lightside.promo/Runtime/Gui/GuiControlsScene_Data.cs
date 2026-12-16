@@ -30,7 +30,7 @@ namespace LightSide.Promo
             private readonly List<TableRow> roster = new();
             private readonly List<TableRow> shown = new();
             private readonly UniTextEditable search;
-            private readonly UniLayoutScroll feed;
+            private readonly UniScrollView feed;
             private string filtered;
 
             public DataPart(GuiControlsScene scene, Stage stage)
@@ -55,8 +55,10 @@ namespace LightSide.Promo
                 var list = Add("List", new Vector2(ListLeft, TableTop), 0f, 1f);
                 var listRect = (RectTransform)list.transform;
                 listRect.sizeDelta = new Vector2(listRect.sizeDelta.x, ViewHeight);
-                list.GetComponentInChildren<UniTextList>(true).Lines.ReplaceAll(Activity);
-                feed = list.GetComponentInChildren<UniLayoutScroll>(true);
+                var activity = list.GetComponentInChildren<UniList>(true).Items;
+                activity.Clear();
+                foreach (var line in Activity) activity.Add(line);
+                feed = list.GetComponentInChildren<UniScrollView>(true);
 
                 Plan(At(new Vector2(Left + ScoreColumn, TableTop - 60f)), new[]
                 {
@@ -104,8 +106,12 @@ namespace LightSide.Promo
                 if (focused) search.MoveCaretTo(typed.Length);
                 Filter(typed);
 
-                var picked = played >= ClickAt("select") && typed.Length == 0 ? table.RowAt(1) : -1;
-                if (table.Selected != picked) table.Selection.ReplaceAll(picked >= 0 ? new[] { picked } : Array.Empty<int>());
+                var picked = played >= ClickAt("select") && typed.Length == 0 ? (int)table.Items.KeyAt(1) : -1;
+                if ((table.Selection.Lead ?? -1) != picked)
+                {
+                    if (picked >= 0) table.Selection.Select(picked);
+                    else table.Selection.Clear();
+                }
 
                 var held = FlingReach * Dragged("fling", played, At(new Vector2(ListLeft + 140f, ListY - FlingReach * 0.5f)),
                     At(new Vector2(ListLeft + 140f, ListY + FlingReach * 0.5f)));

@@ -54,7 +54,7 @@ def per_arm(memory):
     floors = {}
     for l in memory:
         if l.arm == 'reference':
-            floors.setdefault(l.device, []).append(l)
+            floors.setdefault((l.device, l.suite), []).append(l)
     groups = {}
     for l in memory:
         if l.arm != 'reference':
@@ -62,7 +62,7 @@ def per_arm(memory):
     rows = {}
     for (case, arm, device), launches in sorted(groups.items()):
         entry = devices.phone(device)
-        floor = floors.get(device, [])
+        floor = floors.get((device, launches[0].suite), [])
         point = {'device': device, 'label': entry['label'], 'tier': entry['tier'], 'group': entry['group'],
                  'launches': len(launches)}
         if len(launches) < MIN_LAUNCHES:
@@ -127,7 +127,8 @@ def twins(arm_rows, arms_of, park):
                                            'excluded': reason})
                         if points:
                             out.append({'case': case, 'a': u.id, 'b': r.id, 'rival': r.engine,
-                                        'rivalName': compare.arm_name(r), 'rivalThreads': r.threads, 'style': u.style,
+                                        'rivalName': compare.arm_name(r), 'rivalThreads': r.threads,
+                                        'comparable': u.comparable and r.comparable, 'style': u.style, 'variant': u.variant,
                                         'load': u.load, 'threads': u.threads, 'group': group, 'quantity': q,
                                         'points': points, 'summary': summary(points, min(MIN_PHONES, park[group]))})
     return out

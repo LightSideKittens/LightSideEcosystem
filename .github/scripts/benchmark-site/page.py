@@ -12,12 +12,57 @@ import sys
 import compare
 import stats
 
-PAGE_CASES = {}
-METRICS = {'cpu': ('cpuMain', 'ms'), 'committed': ('cpuOp', 'ms'), 'gpu': ('gpu', 'ms'), 'render': ('render', 'ms'),
+TEXT_PHASES = {
+    'creation': 'create',
+    'fullRebuild': 'edit',
+    'fullRebuildUnique': 'replace',
+    'fullRebuildRichText': 'markup',
+    'layoutWrapNoAuto': 'layout',
+    'layoutNoWrapNoAuto': 'layoutNoWrap',
+    'layoutWrapAuto': 'autoSize',
+    'meshRebuild': 'color',
+    'destruction': 'destroy',
+}
+FONT_RUNGS = {
+    'NotoSans-Regular': ('latin', {32: 'realistic', 3049: 'stress'}),
+    'NotoSansArabic-Regular': ('arabic', {128: 'realistic', 787: 'stress'}),
+    'NotoSansDevanagari-Regular': ('devanagari', {128: 'realistic'}),
+    'NotoSerifSC-Regular': ('han', {512: 'realistic', 1500: 'stress'}),
+}
+PAGE_CASES = {
+    'hud.counters': ('hud', 'realistic'),
+    'counters.240': ('hud', 'stress'),
+    'screen': ('staticScreen', 'realistic'),
+    'world.nameplates': ('nameplates', 'realistic'),
+    'world.counters': ('nameplates', 'stress'),
+    'screenOpen.cold': ('screenOpenCold', 'realistic'),
+    'screenOpen': ('screenOpen', 'realistic'),
+    'screenOpen.600': ('screenOpen', 'stress'),
+    'screenOpen.alone': ('screenOpenAlone', 'realistic'),
+    'langSwitch.de': ('langSwitch.de', 'realistic'),
+    'langSwitch.ja': ('langSwitch.ja', 'realistic'),
+    'langSwitch.ar': ('langSwitch.ar', 'realistic'),
+    'langSwitch.ja.600': ('langSwitch.ja', 'stress'),
+    **{f'{corpus}.{phase}': (f'textStress.{page_phase}.{corpus}', 'stress')
+       for corpus in ('latin', 'multilingual') for phase, page_phase in TEXT_PHASES.items()},
+    **{f'GRB_{font}.{style}': (f'fontFirstUse.{script}', rungs)
+       for font, (script, rungs) in FONT_RUNGS.items() for style in ('plain', 'styled')},
+}
+METRICS = {'cpu': ('cpuMain', 'ms'), 'processCpu': ('cpuAll', 'ms'), 'committed': ('cpuOp', 'ms'), 'gpu': ('gpu', 'ms'), 'gpuCycles': ('gpuCycles', 'Mcycles'), 'render': ('render', 'ms'),
            'frames': ('framesToPixels', 'frames'), 'triangles': ('triangles', 'count'), 'draws': ('draws', 'count'),
            'objects': ('objects', 'count')}
 VALUE_ONLY = ('frames', 'triangles', 'draws', 'objects')
 THREAD_WORDS = {'single': 'on one thread', 'parallel': 'in its parallel default mode'}
+PIPELINES = {'UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset': 'URP',
+             'UnityEngine.Rendering.HighDefinition.HDRenderPipelineAsset': 'HDRP', 'BuiltIn': 'the built-in pipeline'}
+
+
+def pipeline_name(asset_type):
+    """The page's name for the render pipeline the player ran, from the harness's `renderPipeline` (the pipeline asset's
+    type, or `BuiltIn`)."""
+    if asset_type not in PIPELINES:
+        raise SystemExit(f'the page has no name for the render pipeline {asset_type!r}')
+    return PIPELINES[asset_type]
 
 
 def mean_cost(values):
@@ -31,6 +76,36 @@ def mean_cost(values):
 def tier_of(case, load):
     tiers = PAGE_CASES[case][1]
     return tiers.get(load) if isinstance(tiers, dict) else tiers
+
+
+def scene(page_case, tier, work):
+    """A row's load from its arm's workload: `n` and `unit` of the main quantity, whether it changes, and `text`, the scene
+    line the page prints as it stands."""
+    family = page_case.split('.')[0]
+    if family == 'fontFirstUse':
+        load = work['load']
+        return {**load, 'text': f'the whole font, {load["n"]:,} glyphs' if tier == 'stress' else f'{load["n"]:,} new glyphs'}
+    if family == 'textStress':
+        load = work['load']
+        return {**load, 'text': f'{load["n"]} pages of text'}
+    if family == 'langSwitch':
+        n = work['labels']
+        return {'n': n, 'unit': 'labels', 'changing': True,
+                'text': f'{work["language"]}: {work["changedLabels"]} of {n} labels change'}
+    if family.startswith('screenOpen'):
+        n = work['labels']
+        pages = f' on {work["pages"]} pages' if work['pages'] > 1 else ''
+        return {'n': n, 'unit': 'labels', 'changing': False, 'text': f'{n} labels and {work["images"]} icons{pages}'}
+    n, changing = work['texts'], work['changingTexts']
+    words = '' if not changing else ', all changing every frame' if changing == n else f', {changing} changing every frame'
+    return {'n': n, 'unit': 'labels', 'changing': bool(changing), 'text': f'{n} labels{words}'}
+
+
+def page_tier(case, load, variant):
+    """The page tier of an arm of ours, or None: a load without a tier stays off the page, and so does an arm with a
+    variant (an alternative configuration such as merged batching, kept in the raw tables), since the page shows the
+    product's default."""
+    return None if variant else tier_of(case, load)
 
 
 def rival_name(arm):
@@ -69,7 +144,7 @@ def unmeasured_rows(comparisons, arms_by_case):
             continue
         measured = [r for r in comparisons if r['case'] == case and r['comparison'] == 'rival' and r['metric'] in METRICS]
         for u, r, name in compare.rival_pairs(arms):
-            tier = tier_of(case, u.load)
+            tier = page_tier(case, u.load, u.variant)
             if r or tier is None:
                 continue
             for m in sorted({row['metric'] for row in measured}):
@@ -77,7 +152,7 @@ def unmeasured_rows(comparisons, arms_by_case):
                 text = f'{name} ran no arm {THREAD_WORDS.get(u.threads, "on matching threads")} in this run'
                 out.append({'id': row_id(PAGE_CASES[case][0], tier, metric, u.threads, u.style, name),
                             'case': PAGE_CASES[case][0], 'tier': tier,
-                            'load': next(((row['workload'].get(u.id) or {}).get('load') for row in measured), None),
+                            'load': next((scene(PAGE_CASES[case][0], tier, row['workload'][u.id]) for row in measured), None),
                             'metric': metric, 'threads': u.threads or None, 'arm': u.style, 'rival': name,
                             'rivalThreads': u.threads or None, 'comparable': None, 'estimate': None, 'range': None,
                             'claim': stats.claim('unmeasured', None, None, text),
@@ -99,7 +174,7 @@ def rows(comparisons, absolute, arms_by_case, unmapped):
         page_case = PAGE_CASES[r['case']][0]
         arms = arms_by_case[r['case']]
         a, b = arms[r['a']], arms[r['b']]
-        tier = tier_of(r['case'], a.load)
+        tier = page_tier(r['case'], a.load, a.variant)
         if tier is None:
             continue
         metric, unit = METRICS[r['metric']]
@@ -112,7 +187,7 @@ def rows(comparisons, absolute, arms_by_case, unmapped):
         vals, mine, theirs = values(index, r['case'], r['a'], r['b'], r['metric'], unit, names)
         out.append({
             'id': row_id(page_case, tier, metric, a.threads, 'effects' if effects else a.style, rival),
-            'case': page_case, 'tier': tier, 'load': (r['workload'].get(r['a']) or {}).get('load'), 'metric': metric,
+            'case': page_case, 'tier': tier, 'load': scene(page_case, tier, r['workload'][r['a']]), 'metric': metric,
             'threads': a.threads or None, 'arm': 'effects' if effects else a.style, 'rival': rival,
             'rivalThreads': None if effects else b.threads or None, 'comparable': a.comparable and b.comparable,
             'estimate': summary.get('geomean'), 'range': [summary['min'], summary['max']] if summary else None,
@@ -130,6 +205,7 @@ def rows(comparisons, absolute, arms_by_case, unmapped):
                         'values': {names[0]: (mine.get(p['device']) or {}).get('value'),
                                    names[1]: (theirs.get(p['device']) or {}).get('value')}} for p in r['points']],
             'blocked': blocked_of(r.get('blocked'))})
+    workloads = {(r['case'], r['a']): r['workload'][r['a']] for r in comparisons if r['comparison'] == 'rival'}
     for case, arms in sorted(arms_by_case.items()):
         if case not in PAGE_CASES:
             continue
@@ -138,7 +214,7 @@ def rows(comparisons, absolute, arms_by_case, unmapped):
             if kind != 'rival':
                 continue
             a, b = arms[a_id], arms[b_id]
-            tier = tier_of(case, a.load)
+            tier = page_tier(case, a.load, a.variant)
             if tier is None:
                 continue
             for m in VALUE_ONLY:
@@ -146,8 +222,10 @@ def rows(comparisons, absolute, arms_by_case, unmapped):
                     continue
                 metric, unit = METRICS[m]
                 vals, mine, theirs = values(index, case, a_id, b_id, m, unit)
+                work = workloads.get((case, a_id))
                 out.append({'id': row_id(page_case, tier, metric, a.threads, a.style, rival_name(b)), 'case': page_case,
-                            'tier': tier, 'metric': metric, 'threads': a.threads or None, 'arm': a.style,
+                            'tier': tier, 'load': scene(page_case, tier, work) if work else None,
+                            'metric': metric, 'threads': a.threads or None, 'arm': a.style,
                             'rival': rival_name(b), 'rivalThreads': b.threads or None,
                             'comparable': a.comparable and b.comparable, 'values': vals,
                             'phones': [{'device': d, 'values': {'unitext': mine[d]['value'],
@@ -162,6 +240,7 @@ def rows(comparisons, absolute, arms_by_case, unmapped):
 
 
 def memory_rows(twins, arms_by_case, unmapped):
+    """Memory rows of our default configuration with outline and shadow on, the memory the page states."""
     parts_of = {'android': (('sum', 'steady'), ('dirty', 'dirty'), ('gpu', 'gpu'), ('peak', 'peak')),
                 'ios': (('steady', 'steady'), ('peak', 'peak'))}
     grouped = {}
@@ -169,13 +248,14 @@ def memory_rows(twins, arms_by_case, unmapped):
         if t['case'] not in PAGE_CASES:
             unmapped.add(t['case'])
             continue
-        grouped.setdefault((t['case'], t['group'], t['a'], t['b']), {})[t['quantity']] = t
-    out = []
-    for (case, group, _, _), quantities in sorted(grouped.items()):
-        any_twin = quantities[next(iter(quantities))]
-        page_case, tier = PAGE_CASES[case][0], tier_of(case, any_twin['load'])
-        if tier is None:
+        tier = page_tier(t['case'], t['load'], t['variant'])
+        if tier is None or t['style'] != 'styled':
             continue
+        grouped.setdefault((t['case'], tier, t['group'], t['a'], t['b']), {})[t['quantity']] = t
+    out = []
+    for (case, tier, group, _, _), quantities in sorted(grouped.items()):
+        any_twin = quantities[next(iter(quantities))]
+        page_case = PAGE_CASES[case][0]
         parts, flags, excluded = {}, [], set()
         for name, q in parts_of[group]:
             t = quantities.get(q)
@@ -195,6 +275,7 @@ def memory_rows(twins, arms_by_case, unmapped):
                            'spread': s['spread'], 'class': s['class']}
         out.append({'id': row_id('mem', page_case, tier, group, any_twin['threads'], any_twin['rivalName']),
                     'case': page_case, 'tier': tier, 'platform': group, 'threads': any_twin['threads'] or None,
+                    'comparable': any_twin['comparable'],
                     'rival': any_twin['rivalName'], 'rivalThreads': any_twin['rivalThreads'] or None, 'parts': parts,
                     'flags': flags, 'excludedDevices': sorted(excluded)})
     ids = [r['id'] for r in out]
@@ -223,14 +304,45 @@ def cycles_row(special):
             'phones': phones}
 
 
+def font_features_row(arm_rows):
+    """What TextMesh Pro's default runtime font features hold (each TMP arm whose variant adds the word `noFontFeatures`,
+    the memory participant without Get Font Features at Runtime, against the TMP arm of the same case, style, load,
+    threads and remaining variant): per phone the median, least and most difference over the cases measuring both, MiB,
+    on the CPU side on Android and the footprint on iPhones."""
+    quantity = {'android': 'dirty', 'ios': 'steady'}
+    key = lambda r, words: (r['case'], r['info'].style, r['info'].load, r['info'].threads, frozenset(words))
+    words_of = lambda r: set(r['info'].variant.split('.')) - {''}
+    tmp = [r for r in arm_rows if r['engine'] == 'tmp']
+    default = {key(r, words_of(r)): r for r in tmp if 'noFontFeatures' not in words_of(r)}
+    per_phone = {}
+    for r in tmp:
+        if 'noFontFeatures' not in words_of(r):
+            continue
+        base = default.get(key(r, words_of(r) - {'noFontFeatures'}))
+        if base is None:
+            raise SystemExit(f"memory arm {r['arm']} has no default TextMesh Pro arm of its case to compare with")
+        on = {p['device']: p for p in base['points']}
+        for p in r['points']:
+            if p['device'] in on:
+                q = quantity[p['group']]
+                per_phone.setdefault((p['device'], p['label'], q), []).append(on[p['device']][q]['mean'] - p[q]['mean'])
+    if not per_phone:
+        return None
+    return {'id': 'mem.tmpFontFeatures',
+            'phones': [{'device': d, 'label': label, 'quantity': q, 'median': statistics.median(v), 'min': min(v),
+                        'max': max(v), 'cases': len(v)} for (d, label, q), v in sorted(per_phone.items())]}
+
+
 def font_file(font):
     """The name of a glyph case's font file before its extension and any `[axes]` part."""
-    return font['file'].rsplit('.', 1)[0].split('[')[0] if font.get('file') else None
+    return font['file'].rsplit('.', 1)[0].split('[')[0]
 
 
 def rasterized(launch):
-    """Every character the arms of a glyph case rasterized."""
-    return {c for w in launch.workload.values() if isinstance(w, dict) for c in (w.get('characters') or '')}
+    """Every character the arms of a glyph case rasterized, where a workload lists them; the glyph suite records the
+    rung's character count instead, and the outline figures then cover the whole font."""
+    return {c for w in launch.workload.values() if isinstance(w, dict) and isinstance(w.get('characters'), str)
+            for c in w['characters']}
 
 
 def glyph_key(arm):
@@ -262,18 +374,19 @@ def glyph(absolute, arms_by_case, timing):
                 point['frames'][key] = mean_cost(p['value'] for p in index.get((case, a.id, 'frames'), {}).values())
             points.append(point)
         tier = next(a.style for a in arms.values() if a.engine != 'reference')
-        ladder.append({'case': case, 'font': font_file(font), 'name': font['name'], 'script': font['script'], 'tier': tier,
+        ladder.append({'case': case, 'font': font_file(font), 'script': font['script'], 'tier': tier,
                        'points': points})
     return {'ladder': ladder, 'bands': list(bands.values())}
 
 
-def rivals(timing):
-    """The rival settings the arms report (`workload[arm].rival`), per rival name, each distinct setting once."""
+def rivals(timing, shown):
+    """The rival settings the arms report (`workload[arm].rival`) for the rival names the page shows, each distinct
+    setting once."""
     out = {}
     for launch in timing:
         for arm_id, arm in launch.arms.items():
             setting = (launch.workload.get(arm_id) or {}).get('rival')
-            if setting and setting not in out.setdefault(rival_name(arm), []):
+            if setting and rival_name(arm) in shown and setting not in out.setdefault(rival_name(arm), []):
                 out[rival_name(arm)].append(setting)
     return out
 
@@ -295,39 +408,52 @@ def run_block(build, check, gate_report, page_rows):
 
     def per_suite(key, what):
         return {s: single((l.settings.get(key) for l in timing if l.suite == s), f'{what} in {s}') for s in suites}
-    clock = single((l.clock.get('mode', 'none') for l in timing), 'the clock mode')
+    mapped = [g for g in gate_report['cases'] if g['case'] in PAGE_CASES]
+    failures = [{'device': g['device'], 'case': PAGE_CASES[g['case']][0], 'metric': kind, 'recovery': g['recovery'],
+                 'clock': g['clock'], 'reason': g[kind]['reason']}
+                for g in mapped for kind in ('cpu', 'process', 'gpu') if g[kind] and not g[kind]['pass']]
+    grouped = {}
+    for f in failures:
+        entry = grouped.setdefault((f['device'], f['reason']), {'device': f['device'], 'reason': f['reason'],
+                                                                'metrics': [], 'cases': []})
+        for key, value in (('metrics', f['metric']), ('cases', f['case'])):
+            if value not in entry[key]:
+                entry[key].append(value)
+    excluded = list(grouped.values())
+
+    def case_gate(kind, text):
+        judged = [g for g in mapped if g[kind]]
+        passed = sum(1 for g in judged if g[kind]['pass'])
+        return {'id': kind, 'status': 'pass' if passed == len(judged) else 'fail',
+                'detail': {'failed': [f for f in failures if f['metric'] == kind]},
+                'text': f'{passed} of {len(judged)} phone and test pairs {text}'}
     gates = [
-        {'id': 'aa', 'status': 'pass' if all(g['pass'] for g in gate_report['aa']) else 'fail',
-         'detail': {'failed': [g for g in gate_report['aa'] if not g['pass']],
-                    'sigma': {f'{g["device"]}|{g["metric"]}': g['sigma'] for g in gate_report['aa']}},
-         'text': f'{sum(g["pass"] for g in gate_report["aa"])} of {len(gate_report["aa"])} phone and metric A/A checks inside the band'},
-        {'id': 'positiveControl', 'status': 'pass' if all(g['pass'] for g in gate_report['positive']) else 'fail',
-         'detail': {'failed': [g for g in gate_report['positive'] if not g['pass']]},
-         'text': f'the busy loop recovered within 10 % on {sum(g["pass"] for g in gate_report["positive"])} of {len(gate_report["positive"])} phones'},
-        {'id': 'counters', 'status': 'pass' if all(g['pass'] for g in gate_report['gpuCounter']) else 'fail',
-         'detail': {'failed': [g for g in gate_report['gpuCounter'] if not g['pass']]},
-         'text': f'the GPU counter saw the effects on {sum(g["pass"] for g in gate_report["gpuCounter"])} of {len(gate_report["gpuCounter"])} phones'},
+        case_gate('cpu', 'count their CPU numbers: no 95 % interval put identical arms more than 3 % apart, and no '
+                         "interval put the busy loop's recovery outside 10 % in frames the clock fill paced on that phone"),
+        case_gate('process', "count their CPU over all threads: the CPU gate passed, no 95 % interval put the busy loop's "
+                             'recovery in the process total outside 10 % in paced frames, and a hint session kept every '
+                             'thread at one clock'),
+        case_gate('gpu', 'count their GPU numbers: no 95 % interval put identical arms more than 3 % apart, and the GPU '
+                         'counter saw the effects'),
         {'id': 'physical', 'status': 'fail' if gate_report['physical'] else 'pass', 'detail': {'violations': gate_report['physical']},
          'text': f'{len(gate_report["physical"])} case and engine pairs measured cheaper with effects or at a larger load'},
         {'id': 'look', 'status': 'pass' if gate_report['look'] and all(g['pass'] for g in gate_report['look']) else 'fail',
          'detail': {'engines': gate_report['look']}, 'text': 'look calibration of every engine within its tolerances'},
     ]
-    excluded = [{'device': g['device'], 'metric': g.get('metric', 'gpu'), 'reason': g['reason']}
-                for key in ('aa', 'positive', 'gpuCounter') for g in gate_report[key] if not g['pass']]
     phones = check.phones.values()
     return {
         'ids': build['runs'], 'date': max(build['measured']) if build['measured'] else None,
         'unitext': build['unitext'], 'core': build['core'], 'host': build['host'],
         'unity': single(build['unity'], 'the Unity version'),
-        'pipeline': single((p['pipeline'] for p in phones), 'the render pipeline'),
+        'pipeline': pipeline_name(single((p['pipeline'] for p in phones), 'the render pipeline')),
         'build': single((f'{p["backend"]} {"development" if p["debug"] else "release"}' for p in phones), 'the player build'),
         'launchesPerPhone': {s: statistics.median(per_phone[s].values()) for s in suites},
         'roundsPerLaunch': per_suite('rounds', 'rounds per launch'),
         'settleFrames': per_suite('settleFrames', 'settle frames'),
         'measuredFrames': per_suite('measuredFrames', 'measured frames'),
-        'clock': {'mode': clock, 'perDevice': {l.device: l.clock for l in timing if l.clock.get('mode', 'none') != 'none'}},
-        'bands': dict(stats.BANDS), 'gates': gates, 'excluded': excluded, 'rivals': rivals(timing),
+        'clock': gate_report['clock'],
+        'bands': dict(stats.BANDS), 'gates': gates, 'excluded': excluded, 'rivals': rivals(timing, {r['rival'] for r in page_rows}),
         'coverage': {'uitkFrames': any(r['rival'].startswith('uitk') and r['metric'] == 'cpuMain' and r.get('estimate')
                                        is not None for r in page_rows)},
-        'rawData': None, 'rawTables': 'raw/',
+        'rawData': None,
         'reducer': {'commit': os.environ.get('GITHUB_SHA'), 'command': ' '.join(sys.argv)}}
