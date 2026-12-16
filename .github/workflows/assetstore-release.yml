@@ -96,8 +96,15 @@ jobs:
             --include Packages/media.lightside.unitext/Plugins/Windows~ \
             --include Packages/media.lightside.unitext/Plugins/macOS~ \
             --include Packages/media.lightside.unitext/Plugins/Android~ \
+            --include Packages/media.lightside.unitext/Documentation~ \
+            --exclude Packages/media.lightside.unitext/Documentation~/QuadGeometry.md \
+            --exclude Packages/media.lightside.unitext/Documentation~/MathSlideBrowserReference.html \
+            --include Packages/media.lightside.unitext/Agents~ \
             --include Packages/media.lightside.core \
             --include Packages/media.lightside.core/Native~ \
+            --include Packages/media.lightside.core/Docs~ \
+            --exclude Packages/media.lightside.core/Docs~/Notes \
+            --include Packages/media.lightside.core/Agents~ \
             --exclude Packages/media.lightside.core/Native~/gpu/docs
 
       - name: Attach the .unitypackage to this run
