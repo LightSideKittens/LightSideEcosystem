@@ -48,7 +48,7 @@ namespace UniGUIDefaults
             ("Ink", Ink),
             ("InkDim", InkDim),
             ("Thumb", Hex("EEF0F4")),
-            ("OnAccent", Color.white),
+            ("OnAccent", Hex("14171D")),
             ("Focus", Hex("8AB4FF")),
             ("Scrim", Color.black.Alpha(0.5f)),
             ("Shadow", Color.black.Alpha(0.45f)),
@@ -521,13 +521,12 @@ namespace UniGUIDefaults
             Rule(shape, new[] { state }, layer.NodeId, PaintTint, full, HoverSeconds);
         }
 
-        /// <summary>The theme's state layer, shown at its press, keyboard focus and hover opacities, and the ring keyboard focus lights.</summary>
-        private static void Respond(UniShape shape, bool ring = true)
+        /// <summary>The theme's state layer, shown at its press, keyboard focus and hover opacities.</summary>
+        private static void Respond(UniShape shape)
         {
             var tokens = UniValuesSettings.Instance;
             StateLayer(shape, (new[] { InteractionStates.Pressed.Name }, tokens.StatePressed),
                 (new[] { InteractionStates.FocusVisible.Name }, tokens.StateFocus), (new[] { InteractionStates.Hovered.Name }, tokens.StateHover));
-            if (ring) Ring(shape);
         }
 
         /// <summary>
@@ -570,12 +569,11 @@ namespace UniGUIDefaults
         private static void Option(UniShape part)
         {
             part.RaycastTarget = true;
-            Respond(part, false);
+            Respond(part);
         }
 
-        /// <summary>The ring around <paramref name="shape"/> that keyboard focus lights.</summary>
-        internal static void Ring(UniShape shape)
-            => Lit(shape, Stroke(shape, "Focus", 2f, 1f, 0f), InteractionStates.FocusVisible.Name, Color.white);
+        /// <summary>Lets the project's focus ring follow <paramref name="outline"/> for <paramref name="control"/> in place of its own shape; none draws no ring.</summary>
+        internal static void Ringed(Component control, UniShapeBase outline) => control.gameObject.AddComponent<UniFocusRing>().Outline = outline;
 
         /// <summary>
         /// Fades the whole of <paramref name="control"/> to the theme's disabled opacity while <paramref name="host"/>, the
@@ -836,6 +834,7 @@ namespace UniGUIDefaults
             Lit(box, coat, InteractionStateNames.Mixed, Color.white);
             Lit(box, coat, InteractionStates.Selected.Name, Color.white);
             Respond(box);
+            Ringed(root, box);
             var check = Check(box.transform, 16f);
             foreach (var part in check.GetComponentsInChildren<UniShape>(true))
             foreach (var fill in part.Layers.OfType<FillLayer>().ToList())
@@ -858,6 +857,7 @@ namespace UniGUIDefaults
             Stroke(track, "Line");
             Lit(track, Coat(track, "Accent", 0f), InteractionStates.Selected.Name, Color.white);
             Respond(track);
+            Ringed(root, track);
             var knob = Box("Knob", track.transform, "Thumb", 46f, 26f, 0f, ShapeKind.Circle);
             knob.Layers.Insert(0, Shadow(1f, 4f));
             Stretch(knob.RectTransform);
@@ -890,6 +890,7 @@ namespace UniGUIDefaults
                     Label(option.transform, caption, width: 140f);
                     return option;
                 });
+                Ringed(root, root.Find("First/Ring").GetComponent<UniShape>());
             }, followsFocus: true);
             return root.gameObject;
         }
@@ -950,7 +951,7 @@ namespace UniGUIDefaults
 
         /// <summary>
         /// Makes <paramref name="thumb"/> the handle <paramref name="range"/> moves from <paramref name="from"/> to
-        /// <paramref name="to"/>, drawn with its outline, the ring keyboard focus lights and the halo.
+        /// <paramref name="to"/>, drawn with its outline and the halo, and ringed for its focus.
         /// </summary>
         private static void Ride(UniRange range, UniShape thumb, RectPlacement from, RectPlacement to)
         {
@@ -958,8 +959,7 @@ namespace UniGUIDefaults
             Show(range, ControlRoles.Handle, default, RectMember, from, to);
             thumb.RaycastTarget = false;
             Stroke(thumb, "Line");
-            var ring = Stroke(thumb, "Focus", 2f, 1f, 0f);
-            Lit(thumb, ring, InteractionStates.FocusVisible.Name, Color.white);
+            if (thumb.gameObject != range.gameObject) Ringed(range, thumb);
             Halo(thumb);
         }
 
@@ -992,7 +992,7 @@ namespace UniGUIDefaults
             value.Track = root;
             value.KeyAxis = ValueKeys.Both;
             Row(root, 0f);
-            Respond(root, true);
+            Respond(root);
             Fades(root);
             value.Decrement = Half(root.transform, "Decrease", false);
             var count = Label(root.transform, "1", 16f, Ink, HorizontalAlignment.Center, 60f, 36f);
@@ -1009,7 +1009,7 @@ namespace UniGUIDefaults
         {
             var half = Box(name, parent, null, 36f, 36f);
             var button = Repeater(half);
-            Respond(half, false);
+            Respond(half);
             Fades(half);
             var sign = Rect("Sign", half.transform, 14f, 14f);
             Line(sign, new Vector2(-0.4f, 0f), new Vector2(0.4f, 0f), 14f);
@@ -1033,13 +1033,14 @@ namespace UniGUIDefaults
             Choices(root, ChoiceReading.Radio, 2, choice =>
             {
                 Respond(root);
+                Ringed(root, root);
                 Fades(root);
                 Grow(root, 0f, Vector4.zero);
                 UniButton Arrow(string name, float degrees)
                 {
                     var arrow = Box(name, root.transform, null, 36f, 36f);
                     var button = Pressable(arrow, FocusMode.None);
-                    Respond(arrow, false);
+                    Respond(arrow);
                     Fades(arrow);
                     Chevron(arrow.transform, 14f, degrees).gameObject.AddComponent<RightToLeftMirror>();
                     return button;
@@ -1067,7 +1068,6 @@ namespace UniGUIDefaults
             rating.Track = root;
             rating.Gesture = new PickValueGesture { MinIsNone = true };
             Row(root, 4f);
-            Ring(root);
             Fades(root);
             for (var i = 0; i < stars; i++)
             {
@@ -1076,7 +1076,7 @@ namespace UniGUIDefaults
                 var mark = Interact(star, FocusMode.None);
                 mark.Sources.Add(new ValueStateSource { Value = rating, Stands = ValueStanding.Above, Number = i, State = InteractionStates.Selected.Name });
                 Lit(star, Coat(star, "Accent", 0f), InteractionStates.Selected.Name, Color.white);
-                Respond(star, false);
+                Respond(star);
             }
             return root.gameObject;
         }
@@ -1278,24 +1278,14 @@ namespace UniGUIDefaults
             var root = Box("Segmented Control", null, "Inset", width, 34f);
             Stroke(root, "Line");
             var segment = (width - 2f * inset) / count;
-            RectPlacement Seat(int index) => new()
-            {
-                anchorMin = new Vector2((float)index / count, 0f),
-                anchorMax = new Vector2((float)(index + 1) / count, 1f),
-                pivot = new Vector2(0.5f, 0.5f),
-                sizeDelta = new Vector2(-2f * inset / count, -2f * inset),
-                anchoredPosition = new Vector2(inset - inset * (2f * index + 1f) / count, 0f),
-            };
             Choices(root, ChoiceReading.Buttons, 0, choice =>
             {
-                Ring(root);
+                Ringed(root, root);
                 Fades(root);
                 Grow(root, 0f, new Vector4(inset, inset, inset, inset));
                 var plate = Box("Selection", root.transform, "Raised", width, 34f, 6f);
                 Stretch(Floats(plate.RectTransform));
-                plate.Rect = Seat(0);
                 choice.Indicator = plate;
-                Show(choice, ControlRoles.Indicator, default, RectMember, Seat(0), Seat(count - 1));
                 var parts = Rect("Parts", root.transform, width - 2f * inset, 26f);
                 EqualColumns(parts, count);
                 Options(choice, parts);
@@ -1365,7 +1355,6 @@ namespace UniGUIDefaults
                 row.gameObject.AddComponent<UniLayout>().Layout.Width = LayoutSize.Fill();
             }
             Interact(view);
-            Ring(view);
             return root.gameObject;
         }
 
@@ -1426,7 +1415,6 @@ namespace UniGUIDefaults
                 FillLabel(page.transform, "Page " + (i + 1), 16f, InkDim);
             }
             var keys = Interact(view, FocusMode.Navigable);
-            Ring(view);
             Fades(root, keys);
             var pager = view.gameObject.AddComponent<UniPager>();
             var dots = Rect("Dots", root, 60f, 8f);
@@ -1551,7 +1539,6 @@ namespace UniGUIDefaults
             }
             InvokerOn(area, surface, InvokerMode.Context);
             Interact(area);
-            Ring(area);
             return area.gameObject;
         }
 
@@ -1784,9 +1771,8 @@ namespace UniGUIDefaults
             var marker = Box("Marker", square, null, 16f, 16f, 0f, ShapeKind.Circle);
             marker.Layers.Insert(0, Shadow(0f, 3f));
             Stroke(marker, "Thumb", 2f, 0f);
-            var markerRing = Stroke(marker, "Focus", 2f, 1f, 0f);
             StyleRouting.Answers(marker, saturation);
-            Lit(marker, markerRing, InteractionStates.FocusVisible.Name, Color.white);
+            Ringed(shade, marker);
             Halo(marker);
 
             var hue = Box("Hue", root.transform, null, 216f, 14f, 7f);
@@ -1836,6 +1822,7 @@ namespace UniGUIDefaults
                 authored.FindProperty("marks").objectReferenceValue = marks;
                 authored.FindProperty("cursor").objectReferenceValue = cursor.RectTransform;
                 authored.ApplyModifiedPropertiesWithoutUndo();
+                Ringed(swatches, null);
                 row.gameObject.SetActive(true);
                 return swatches;
             }

@@ -28,11 +28,6 @@ namespace UniGUIDefaults
 
             dropdown.List.Popup.TakesFocus = false;
             head.transform.Find("List/Content").gameObject.AddComponent<FocusGuard>();
-            var item = head.transform.Find("List/Content/Item").GetComponent<UniShape>();
-            StrokeLayer ring = null;
-            foreach (var layer in item.Layers)
-                if (layer is StrokeLayer stroke) ring = stroke;
-            Lit(item, ring, UniDropdown.ActiveState, Color.white);
             dropdown.Selection.Clear();
             return head;
         }

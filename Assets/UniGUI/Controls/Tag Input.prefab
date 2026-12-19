@@ -560,8 +560,6 @@ MonoBehaviour:
     - rid: 7327825065701908256
     - rid: 7327827264725164678
     - rid: 7327830563260049311
-    - rid: 7327829463748421100
-    - rid: 7327832762283305733
     - rid: 7327831662771677522
   items:
     items:
@@ -688,19 +686,6 @@ MonoBehaviour:
           collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
           id: 74b8438aafd3560b8a7df55e3f43a86d
         opacity: 1
-    - rid: 7327829463748421100
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: ItemTemplate/Remove/Cross
-          node:
-            high: 4463373296874000227
-            low: 727427382025529027
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: fbd266b3b39e5a9caec2b9f847b4c553
-        opacity: 1
     - rid: 7327830563260049311
       type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
@@ -727,19 +712,6 @@ MonoBehaviour:
           collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
           id: fbd266b3b39e5a9caec2b9f847b4c553
         opacity: 1
-    - rid: 7327832762283305733
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: ItemTemplate/Remove/Cross
-          node:
-            high: 9508448150729316473
-            low: 12224950052712634369
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: fbd266b3b39e5a9caec2b9f847b4c553
-        opacity: 1
     - rid: 7988531997624776152
       type: {class: CollectionItem, ns: LightSide, asm: LightSide.UniGUI}
       data:
@@ -748,6 +720,8 @@ MonoBehaviour:
         text: ui
         icon: {fileID: 0}
         disabled: 0
+        sectionHeader: 0
+        fields: []
     - rid: 7988533097136404363
       type: {class: CollectionItem, ns: LightSide, asm: LightSide.UniGUI}
       data:
@@ -756,6 +730,8 @@ MonoBehaviour:
         text: design
         icon: {fileID: 0}
         disabled: 0
+        sectionHeader: 0
+        fields: []
 --- !u!1 &2066695134754554452
 GameObject:
   m_ObjectHideFlags: 0
@@ -1194,10 +1170,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: LightSide.UniValues::LightSide.UniStyles
   roles:
   - rid: 1910222440308552572
+  - rid: 2982593944978195140
   host: {fileID: 0}
   bindings:
     entries:
     - rid: 3016894627570356232
+    - rid: 2982593944978195141
+    - rid: 2982593944978195142
   states:
     rules:
       items:
@@ -1212,6 +1191,37 @@ MonoBehaviour:
       data:
         name: Remove
         component: {fileID: 4683267154006184600}
+    - rid: 2982593944978195140
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Cross
+        component: {fileID: 8338739928405935996}
+    - rid: 2982593944978195141
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Cross
+          node:
+            high: 4463373296874000227
+            low: 727427382025529027
+          member: paint.color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
+        opacity: 1
+    - rid: 2982593944978195142
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Cross
+          node:
+            high: 9508448150729316473
+            low: 12224950052712634369
+          member: paint.color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
+        opacity: 1
     - rid: 3016894627570356232
       type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
       data:

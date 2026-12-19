@@ -311,6 +311,7 @@ MonoBehaviour:
     - rid: 3756086047353093364
     - rid: 3756087146864721575
     - rid: 3756075052236811254
+    - rid: 2982593944978195159
   items:
     items: []
     nextKey: 1
@@ -332,83 +333,116 @@ MonoBehaviour:
     expanded: 1
     icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 0
   - text: Art
     depth: 1
     expanded: 1
     icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 1
   - text: Icons
     depth: 2
     expanded: 0
     icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 2
   - text: Play.svg
     depth: 3
     expanded: 0
     icon: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 3
   - text: Stop.svg
     depth: 3
     expanded: 0
     icon: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 4
   - text: Sprites
     depth: 2
     expanded: 0
     icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 5
   - text: Hero.png
     depth: 3
     expanded: 0
     icon: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 6
   - text: Audio
     depth: 1
     expanded: 0
     icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 7
   - text: Theme.ogg
     depth: 2
     expanded: 0
     icon: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 8
   - text: Scenes
     depth: 1
     expanded: 1
     icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 9
   - text: Menu.unity
     depth: 2
     expanded: 0
     icon: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 10
   - text: Level 1.unity
     depth: 2
     expanded: 0
     icon: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 11
   - text: Scripts
     depth: 1
     expanded: 0
     icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 12
   - text: Player.cs
     depth: 2
     expanded: 0
     icon: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 13
   - text: Packages
     depth: 0
     expanded: 0
     icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 14
   - text: UniGUI
     depth: 1
     expanded: 0
     icon: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
     template: 0
+    keyed: 1
+    key: 15
   indent: 16
   dropMarker: {fileID: 6655366052436895718}
+  hiddenSelectionFormat: '{0} selected inside'
   references:
     version: 2
     RefIds:
@@ -594,6 +628,19 @@ MonoBehaviour:
         value:
           serializedVersion: 2
           rgba: 16777215
+    - rid: 2982593944978195159
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: ItemTemplate/HiddenSelection
+          node:
+            high: 0
+            low: 0
+          member: color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 3e124cc451c5564ebbd5201e737ac3c7
+        opacity: 1
     - rid: 3247256169936248026
       type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
       data:
@@ -2029,6 +2076,7 @@ RectTransform:
   - {fileID: 7601547676056859109}
   - {fileID: 3055568129537752765}
   - {fileID: 4682422765734044444}
+  - {fileID: 1030395509239109784}
   m_Father: {fileID: 6590979863702825884}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -2294,6 +2342,96 @@ MonoBehaviour:
   payloadTag: Tree Node
   ghostPrefab: {fileID: 0}
   dragThreshold: 1
+--- !u!1 &5017225750989853277
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1030395509239109784}
+  - component: {fileID: 7032487141402012703}
+  - component: {fileID: 8464957767484115474}
+  m_Layer: 5
+  m_Name: HiddenSelection
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &1030395509239109784
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5017225750989853277}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3521036620950105842}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 24, y: 22}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &7032487141402012703
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5017225750989853277}
+  m_CullTransparentMesh: 1
+--- !u!114 &8464957767484115474
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5017225750989853277}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: beaa34cb0e58d624bb3a264b28600785, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniText::LightSide.UniText
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.6039216, g: 0.6313726, b: 0.68235296, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  pointerRoutingProfile:
+    id: 
+  text: 0
+  font: {fileID: 0}
+  fontStack: {fileID: 0}
+  fontSize: 12
+  wordWrap: 0
+  padding: {x: 0, y: 0, z: 0, w: 0}
+  horizontalAlignment: 2
+  verticalAlignment: 1
+  autoSize: 0
+  minFontSize: 10
+  maxFontSize: 72
+  followTextScale: 1
+  fitSteps:
+    items: []
+  styles:
+    items: []
+  stylePresets:
+    items: []
+  useGlobalStylePreset: 1
+  renderMode: 0
+  references:
+    version: 2
+    RefIds: []
 --- !u!1 &5390705720313968624
 GameObject:
   m_ObjectHideFlags: 0

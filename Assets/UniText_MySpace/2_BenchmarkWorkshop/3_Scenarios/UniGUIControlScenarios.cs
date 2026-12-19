@@ -71,8 +71,8 @@ static class UniGUIControlScenarios
         var list = families != null ? Array.Find(families, family => family != null && family.name == "List") : null;
         if (list != null)
         {
-            scenarios.Add(new KeyedList("controls.list.keyed.rest", list, false));
-            scenarios.Add(new KeyedList("controls.list.keyed.scroll", list, true));
+            foreach (ListWork work in Enum.GetValues(typeof(ListWork)))
+                scenarios.Add(new KeyedList("controls.list.keyed." + work.ToString().ToLowerInvariant(), list, work));
         }
         if (calendar != null)
             foreach (var bare in new[] { false, true })
@@ -523,31 +523,38 @@ static class UniGUIControlScenarios
         }
     }
 
+    enum ListWork { Rest, Scroll, Insert, Resize }
+
     /// <summary>
     /// One List over 1,000 keyed items supplied from code: the copy made and enabled, its window realized in the first
-    /// frames, then at rest or scrolled 37 units every frame.
+    /// frames, then at rest, scrolled 37 units every frame, resized every frame, or, from its middle, gaining and losing
+    /// an item above the window in turn, which must keep the window on the same items.
     /// </summary>
     sealed class KeyedList : UniTextScenario, ICollectionSource
     {
         const int Items = 1000;
         const float ScrollStep = 37f;
+        const float WidthStep = 4f;
 
         readonly GameObject prefab;
-        readonly bool scrolls;
+        readonly ListWork work;
         readonly string[] texts = new string[Items];
         GameObject copy;
         UniList list;
         UniScrollView scroll;
+        RectTransform frame;
+        float width;
+        bool extra;
         int steps;
         long firstShown;
         double instantiateMs;
         double enableMs;
         JObject anatomy;
 
-        public KeyedList(string id, GameObject prefab, bool scrolls) : base(id, true)
+        public KeyedList(string id, GameObject prefab, ListWork work) : base(id, true)
         {
             this.prefab = prefab;
-            this.scrolls = scrolls;
+            this.work = work;
             for (var i = 0; i < Items; i++) texts[i] = "Item " + (i + 1);
         }
 
@@ -559,16 +566,18 @@ static class UniGUIControlScenarios
 
         public override string[] Markers => CanvasMarkers;
 
-        int ICollectionSource.Count => Items;
+        int ICollectionSource.Count => extra ? Items + 1 : Items;
 
-        long ICollectionSource.KeyAt(int index) => index + 1;
+        long ICollectionSource.KeyAt(int index) => extra ? index : index + 1;
 
-        string ICollectionSource.TextAt(int index) => texts[index];
+        string ICollectionSource.TextAt(int index) => TextAt(index);
 
         void ICollectionSource.Bind(int index, CollectionView view)
         {
-            if (view.Get<UniText>(ControlRoles.Label) is { } label) label.Text = texts[index];
+            if (view.Get<UniText>(ControlRoles.Label) is { } label) label.Text = TextAt(index);
         }
+
+        string TextAt(int index) => !extra ? texts[index] : index == 0 ? "New item" : texts[index - 1];
 
         protected override void Build(ScenarioRig rig)
         {
@@ -580,10 +589,11 @@ static class UniGUIControlScenarios
                    ?? throw new InvalidOperationException($"'{prefab.name}' holds no UniList.");
             list.Items.Source = this;
             instantiateMs = Elapsed(started);
-            var rect = (RectTransform)copy.transform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = new Vector2(rect.sizeDelta.x, ScenarioRig.ReferenceHeight * 0.8f);
+            frame = (RectTransform)copy.transform;
+            frame.anchorMin = frame.anchorMax = new Vector2(0.5f, 0.5f);
+            frame.anchoredPosition = Vector2.zero;
+            frame.sizeDelta = new Vector2(frame.sizeDelta.x, ScenarioRig.ReferenceHeight * 0.8f);
+            width = frame.sizeDelta.x;
             scroll = copy.GetComponentInChildren<UniScrollView>(true)
                      ?? throw new InvalidOperationException($"'{prefab.name}' holds no UniScrollView.");
             started = Stopwatch.GetTimestamp();
@@ -594,7 +604,22 @@ static class UniGUIControlScenarios
         public override void Step(int frame)
         {
             steps++;
-            if (scrolls) scroll.ScrollTo(new Vector2(0f, steps * ScrollStep % Mathf.Max(1f, scroll.MaxOffset.y)), false);
+            switch (work)
+            {
+                case ListWork.Scroll:
+                    scroll.ScrollTo(new Vector2(0f, steps * ScrollStep % Mathf.Max(1f, scroll.MaxOffset.y)), false);
+                    break;
+                case ListWork.Insert or ListWork.Resize when steps == 1:
+                    list.Items.ScrollTo(Items / 2, ScrollAlign.Start, false);
+                    break;
+                case ListWork.Insert when steps > 2:
+                    extra = !extra;
+                    list.Items.Refresh();
+                    break;
+                case ListWork.Resize:
+                    this.frame.sizeDelta = new Vector2(width - Mathf.PingPong(steps * WidthStep, width * 0.3f), this.frame.sizeDelta.y);
+                    break;
+            }
         }
 
         public override void MeasuringStarts()
@@ -606,12 +631,21 @@ static class UniGUIControlScenarios
         public override void Validate()
         {
             if (copy == null || !copy.activeInHierarchy) throw new InvalidOperationException("The list is gone or inactive.");
-            if (list.Items.Count != Items) throw new InvalidOperationException($"The list holds {list.Items.Count} of {Items} items.");
+            if (list.Items.Count != (extra ? Items + 1 : Items)) throw new InvalidOperationException($"The list holds {list.Items.Count} of {Items} items.");
             var shown = list.Items.Views.Count;
             if (shown == 0 || shown >= Items)
                 throw new InvalidOperationException($"The list shows {shown} of {Items} items; a scrolling list shows those in reach of its view.");
-            if (scrolls && steps > 1 && list.Items.Views[0].Key == firstShown)
+            if (work is ListWork.Insert or ListWork.Resize && steps > 2 && !Shows(Items / 2))
+                throw new InvalidOperationException("The list lost its place when an item came in above the window or its width changed.");
+            if (work == ListWork.Scroll && steps > 1 && list.Items.Views[0].Key == firstShown)
                 throw new InvalidOperationException("The list kept its window while it scrolled.");
+        }
+
+        bool Shows(long key)
+        {
+            foreach (var view in list.Items.Views)
+                if (view.Key == key) return true;
+            return false;
         }
 
         public override void Describe(JObject workload)
@@ -619,8 +653,8 @@ static class UniGUIControlScenarios
             workload["prefab"] = prefab.name;
             workload["items"] = Items;
             workload["shown"] = list.Items.Views.Count;
-            workload["work"] = scrolls ? "scroll" : "rest";
-            workload["scrollPerFrame"] = scrolls ? ScrollStep : 0f;
+            workload["work"] = work.ToString().ToLowerInvariant();
+            workload["scrollPerFrame"] = work == ListWork.Scroll ? ScrollStep : 0f;
             workload["instantiateMs"] = Math.Round(instantiateMs, 3);
             workload["enableMs"] = Math.Round(enableMs, 3);
             workload["perCopyShown"] = anatomy;
@@ -632,6 +666,8 @@ static class UniGUIControlScenarios
             copy = null;
             list = null;
             scroll = null;
+            frame = null;
+            extra = false;
             anatomy = null;
             steps = 0;
         }

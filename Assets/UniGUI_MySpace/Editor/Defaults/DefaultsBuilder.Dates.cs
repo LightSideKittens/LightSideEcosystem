@@ -111,6 +111,8 @@ namespace UniGUIDefaults
             authored.ApplyModifiedPropertiesWithoutUndo();
             foreach (var template in new[] { days, month, year }) CalendarLook(template);
             ThemedTextRule(days.GetComponentInChildren<UniText>(true), UniCalendar.OutsideState, 0.15f, Ease.Linear, 0.4f);
+            foreach (var template in new[] { days, month, year })
+                ThemedTextRule(template.GetComponentInChildren<UniText>(true), InteractionStates.Selected.Name, HoverSeconds, Ease.Linear, 1f, "OnAccent");
             root.gameObject.SetActive(true);
             return calendar;
         }
@@ -178,7 +180,7 @@ namespace UniGUIDefaults
                 arrow.RectTransform.anchoredPosition = Vector2.zero;
                 var button = Repeater(arrow);
                 Floats(arrow.RectTransform);
-                Respond(arrow, false);
+                Respond(arrow);
                 button.Icon = Chevron(arrow.transform, 9f, degrees).GetComponent<UniShape>();
                 return button;
             }
@@ -213,7 +215,6 @@ namespace UniGUIDefaults
             var value = Ranged(part, min, max, 1f);
             value.Track = part;
             Names(part, spoken);
-            Ring(part);
             Fades(part);
             value.Min = min;
             value.SnapTo(min);

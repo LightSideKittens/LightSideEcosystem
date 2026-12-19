@@ -109,10 +109,10 @@ namespace LightSide.Promo
                 if (!menus && file.IsOpen) file.Close();
 
                 tree.SetExpanded(scripts, played >= ClickAt("folder"));
-                var picked = played >= ClickAt("folder") ? scripts : -1;
-                if ((tree.Selection.Lead ?? -1) != picked)
+                long? picked = played >= ClickAt("folder") ? tree.KeyOf(scripts) : null;
+                if (tree.Selection.Lead != picked)
                 {
-                    if (picked >= 0) tree.Selection.Select(picked);
+                    if (picked is { } key) tree.Selection.Select(key);
                     else tree.Selection.Clear();
                 }
 

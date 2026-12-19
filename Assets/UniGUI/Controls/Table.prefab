@@ -481,6 +481,7 @@ MonoBehaviour:
   column: -1
   descending: 0
   minimumWidth: 40
+  layoutKey: 
 --- !u!114 &1973293319538930040
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1706,7 +1707,7 @@ GameObject:
   - component: {fileID: 7425066000119351902}
   - component: {fileID: 6669855693143390431}
   m_Layer: 5
-  m_Name: Label
+  m_Name: Score
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3101,9 +3102,9 @@ MonoBehaviour:
     entries:
     - rid: 1220313184271430954
     - rid: 1220314283783059165
-    - rid: 1220312084759802743
-    - rid: 1220309885736546321
-    - rid: 1220306587201661688
+    - rid: 2982593944978195049
+    - rid: 2982593944978195050
+    - rid: 2982593944978195051
   items:
     items: []
     nextKey: 1
@@ -3125,106 +3126,89 @@ MonoBehaviour:
     - 8450
     - Online
     - Invite
+    keyed: 0
+    key: 0
   - cells:
     - Bastion
     - 7
     - 3120
     - Away
     - Invite
+    keyed: 0
+    key: 0
   - cells:
     - Cinder
     - 15
     - 9875
     - Online
     - Invite
+    keyed: 0
+    key: 0
   - cells:
     - Dune
     - 3
     - 640
     - Offline
     - Invite
+    keyed: 0
+    key: 0
   - cells:
     - Ember
     - 9
     - 5210
     - Online
     - Invite
+    keyed: 0
+    key: 0
   - cells:
     - Frost
     - 11
     - 7730
     - Away
     - Invite
+    keyed: 0
+    key: 0
   - cells:
     - Gale
     - 5
     - 1990
     - Offline
     - Invite
+    keyed: 0
+    key: 0
   - cells:
     - Harbor
     - 14
     - 9020
     - Online
     - Invite
+    keyed: 0
+    key: 0
   - cells:
     - Iris
     - 8
     - 4480
     - Away
     - Invite
+    keyed: 0
+    key: 0
   - cells:
     - Juniper
     - 6
     - 2575
     - Online
     - Invite
+    keyed: 0
+    key: 0
   header: {fileID: 7095475600924024804}
   editor: {fileID: 113255251390400001}
+  emptyCellLabel: Empty
+  discardedEditLabel: 'Not saved: the rows changed'
   references:
     version: 2
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 1220306587201661688
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: ItemTemplate/Action/Button/Label
-          node:
-            high: 0
-            low: 0
-          member: color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: fbd266b3b39e5a9caec2b9f847b4c553
-        opacity: 1
-    - rid: 1220309885736546321
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: ItemTemplate/Label
-          node:
-            high: 0
-            low: 0
-          member: color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: fbd266b3b39e5a9caec2b9f847b4c553
-        opacity: 1
-    - rid: 1220312084759802743
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: ItemTemplate/Action/Button
-          node:
-            high: 16691822558792804561
-            low: 4506264386464707193
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 7fe2dc23c82d51c6a7975f8f77922b3e
-        opacity: 1
     - rid: 1220313184271430954
       type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
@@ -3250,6 +3234,45 @@ MonoBehaviour:
         variable:
           collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
           id: ad200ff16824583fada09aadadfab8af
+        opacity: 1
+    - rid: 2982593944978195049
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: ItemTemplate/Name
+          node:
+            high: 0
+            low: 0
+          member: color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
+        opacity: 1
+    - rid: 2982593944978195050
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: ItemTemplate/Level
+          node:
+            high: 0
+            low: 0
+          member: color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
+        opacity: 1
+    - rid: 2982593944978195051
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: ItemTemplate/Score
+          node:
+            high: 0
+            low: 0
+          member: color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
         opacity: 1
     - rid: 4018714669571966302
       type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
@@ -3573,7 +3596,7 @@ GameObject:
   - component: {fileID: 156655540830947010}
   - component: {fileID: 4834019987791241603}
   m_Layer: 5
-  m_Name: Label
+  m_Name: Name
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7087,7 +7110,7 @@ GameObject:
   - component: {fileID: 7567135674442131132}
   - component: {fileID: 8867851460512103618}
   m_Layer: 5
-  m_Name: Label
+  m_Name: Level
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -9918,6 +9941,8 @@ MonoBehaviour:
   bindings:
     entries:
     - rid: 9204650213665196411
+    - rid: 2982593944978195052
+    - rid: 2982593944978195053
   layout:
     mode: 0
     wrap: 0
@@ -10121,6 +10146,32 @@ MonoBehaviour:
         variable:
           collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
           id: 1503e8a9514c4e089938b311339a45f7
+        opacity: 1
+    - rid: 2982593944978195052
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Background
+          node:
+            high: 16691822558792804561
+            low: 4506264386464707193
+          member: paint.color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 7fe2dc23c82d51c6a7975f8f77922b3e
+        opacity: 1
+    - rid: 2982593944978195053
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Label
+          node:
+            high: 0
+            low: 0
+          member: color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
         opacity: 1
     - rid: 2992813403587911966
       type: {class: PointerStateSource, ns: LightSide, asm: LightSide.Core}

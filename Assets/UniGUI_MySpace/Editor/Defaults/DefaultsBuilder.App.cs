@@ -51,12 +51,11 @@ namespace UniGUIDefaults
             return FieldLook(box);
         }
 
-        /// <summary>Gives <paramref name="box"/> a field's line, focus ring, fade and focus-within state; an interactive control on it already is kept.</summary>
+        /// <summary>Gives <paramref name="box"/> a field's line, fade and focus-within state; an interactive control on it already is kept.</summary>
         private static UniShape FieldLook(UniShape box)
         {
             Stroke(box, "Line");
             var interactable = Interact(box, FocusMode.None);
-            Lit(box, Stroke(box, "Focus", 2f, 1f, 0f), InteractionStates.Focused.Name, Color.white);
             Fades(box);
             interactable.Sources.Add(new FocusWithinStateSource());
             return box;
@@ -210,7 +209,7 @@ namespace UniGUIDefaults
 
             var scrub = Box("Label", root.transform, null, 64f, 36f, 4f);
             Interact(scrub, FocusMode.None);
-            Respond(scrub, false);
+            Respond(scrub);
             Grow(scrub, 0f, new Vector4(4f, 0f, 4f, 0f));
             Label(scrub.transform, "Amount", 14f, InkDim, HorizontalAlignment.Start, 64f, 36f);
 
@@ -238,7 +237,7 @@ namespace UniGUIDefaults
                 arrow.RectTransform.sizeDelta = Vector2.zero;
                 arrow.RectTransform.anchoredPosition = Vector2.zero;
                 var button = Repeater(arrow);
-                Respond(arrow, false);
+                Respond(arrow);
                 Fades(arrow);
                 button.Icon = Chevron(arrow.transform, 10f, degrees).GetComponent<UniShape>();
                 return button;
@@ -260,7 +259,7 @@ namespace UniGUIDefaults
             Label(pill.transform, caption, 14f, Ink, HorizontalAlignment.Start, 40f, 20f);
             var remove = Box("Remove", pill.transform, null, 18f, 18f, 0f, ShapeKind.Circle);
             Interact(remove, FocusMode.None);
-            Respond(remove, false);
+            Respond(remove);
             Cross(remove.transform, 10f);
             return (RectTransform)pill.transform;
         }
@@ -744,6 +743,7 @@ namespace UniGUIDefaults
                 chart.Labels.Add(label);
             }
             Follows(chart, surface, false);
+            Ringed(chart, null);
             Axis(plot, chart, ChartAxisKind.Value, true, true).transform.SetAsFirstSibling();
             Axis(plot, chart, ChartAxisKind.Band, false, false);
             return root.gameObject;
@@ -787,6 +787,7 @@ namespace UniGUIDefaults
                 chart.Labels.Add(label);
             }
             Follows(chart, surface, true);
+            Ringed(chart, null);
             Axis(plot, chart, ChartAxisKind.Value, true, true).transform.SetAsFirstSibling();
             Axis(plot, chart, ChartAxisKind.Category, false, false);
             return root.gameObject;

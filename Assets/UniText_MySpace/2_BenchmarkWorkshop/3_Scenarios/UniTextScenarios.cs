@@ -1172,6 +1172,7 @@ static class UniTextScenarios
 #endif
 #if LIGHTSIDE_HAS_UNIGUI
         cases.AddRange(UniShapesScenarios.Cases());
+        cases.AddRange(UniGUIDrawingScenarios.Cases());
 #endif
         return cases;
     }

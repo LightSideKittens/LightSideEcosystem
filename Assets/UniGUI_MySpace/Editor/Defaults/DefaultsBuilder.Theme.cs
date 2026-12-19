@@ -136,9 +136,9 @@ namespace UniGUIDefaults
             return ThemeBinding.Text(text, name);
         }
 
-        /// <summary>Writes the text's theme color at <paramref name="opacity"/> while its control holds <paramref name="state"/>.</summary>
-        private static void ThemedTextRule(UniText text, string state, float seconds, Ease ease, float opacity)
-            => ThemeBinding.TextRule(text, state, seconds, ease, opacity);
+        /// <summary>Writes the theme color <paramref name="color"/>, or the text's own, at <paramref name="opacity"/> while its control holds <paramref name="state"/>.</summary>
+        private static void ThemedTextRule(UniText text, string state, float seconds, Ease ease, float opacity, string color = null)
+            => ThemeBinding.TextRule(text, state, seconds, ease, opacity, color);
 
         /// <summary>Binds every themed paint, text and chart color under <paramref name="root"/> to its theme variable and writes its text rules.</summary>
         private static void BindThemed(GameObject root) => ThemeBinding.Bind(root, ThemeVariable);

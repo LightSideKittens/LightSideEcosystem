@@ -147,6 +147,7 @@ namespace UniGUIDefaults
             row.Layout.Height = LayoutSize.Fixed;
             row.Layout.AlignY = LayoutAlign.Stretch;
             var view = root.gameObject.AddComponent<UniSplitView>();
+            view.enabled = false;
             string[] titles = { "First pane", "Second pane", "Third pane" };
             float[] at = { 0.3f, 0.65f };
             for (var i = 0; i < titles.Length; i++)
@@ -159,6 +160,7 @@ namespace UniGUIDefaults
                 FillLabel(pane.transform, titles[i], 14f, InkDim);
                 view.Panes.Add(layout);
             }
+            view.enabled = true;
             return root.gameObject;
         }
 
@@ -182,6 +184,7 @@ namespace UniGUIDefaults
             split.Layout.Width = LayoutSize.Fixed;
             split.Layout.Height = LayoutSize.Fill();
             Names(divider, "Divider");
+            Ringed(divider, null);
             Fades(divider);
             var line = Box("Line", divider.transform, "Line", 2f, height, 0f);
             line.RectTransform.anchorMin = new Vector2(0.5f, 0f);
@@ -270,13 +273,16 @@ namespace UniGUIDefaults
             icon.gameObject.AddComponent<UniLayout>().Layout.Width = LayoutSize.Fixed;
             var label = Label(row.transform, "Node", 14f, Ink, HorizontalAlignment.Start, 160f, 22f);
             label.gameObject.AddComponent<UniLayout>().Layout.Width = LayoutSize.Fill();
+            var hidden = Label(row.transform, "0", 12f, InkDim, HorizontalAlignment.End, 24f, 22f);
+            hidden.name = ControlRoles.HiddenSelection;
+            hidden.gameObject.SetActive(false);
             var carry = row.gameObject.AddComponent<DragSource>();
             carry.PayloadTag = TreePayload;
             row.gameObject.SetActive(false);
             var tree = ItemsControl<UniTreeView>(view, row.RectTransform);
             RowLook(row);
             StateLayer(row, (new[] { Carried }, UniValuesSettings.Instance.StatePressed));
-            Respond(disclosure, false);
+            Respond(disclosure);
             Conceal(closed, UniTreeView.ExpandedState);
             Conceal(closed, UniTreeView.LeafState);
             Reveal(open, UniTreeView.ExpandedState);
@@ -300,7 +306,7 @@ namespace UniGUIDefaults
                          ("Theme.ogg", 2, false), ("Scenes", 1, true), ("Menu.unity", 2, false), ("Level 1.unity", 2, false),
                          ("Scripts", 1, false), ("Player.cs", 2, false), ("Packages", 0, false), ("UniGUI", 1, false),
                      })
-                tree.Nodes.Add(new TreeNode(text, depth, expanded, text.Contains(".") ? file : folder));
+                tree.Nodes.Add(new TreeNode(tree.Nodes.Count, text, depth, expanded, text.Contains(".") ? file : folder));
             return root.gameObject;
         }
 
@@ -413,6 +419,7 @@ namespace UniGUIDefaults
                 else
                 {
                     var text = Sized(Label(row.transform, title, 14f, Ink, HorizontalAlignment.Start, columnWidth, 30f));
+                    text.name = title;
                     text.Padding = new Vector4(8f, 0f, 4f, 0f);
                 }
             }
