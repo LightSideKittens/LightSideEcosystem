@@ -108,6 +108,7 @@ static class UniGUIDrawingScenarios
         readonly bool chooses;
         readonly Change change;
         readonly List<RectTransform> placed = new();
+        readonly List<float> fits = new();
         readonly List<UniShape> recolored = new();
         string drawn;
         int images;
@@ -139,7 +140,14 @@ static class UniGUIDrawingScenarios
                 if (!chooses)
                     foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>(true))
                         if (behaviour.GetType().Name == "SvgArtwork") behaviour.enabled = false;
-                placed.Add(Place((RectTransform)copy.transform, i, copies, size));
+                var rect = (RectTransform)copy.transform;
+                var own = rect.rect.size;
+                var fit = size / Mathf.Max(own.x, own.y);
+                Place(rect, i, copies, size);
+                rect.sizeDelta = own;
+                rect.localScale = new Vector3(fit, fit, 1f);
+                placed.Add(rect);
+                fits.Add(fit);
                 if (change == Change.Layer) recolored.Add(copy.GetComponentInChildren<UniShape>(true));
             }
             root.gameObject.SetActive(true);
@@ -150,7 +158,7 @@ static class UniGUIDrawingScenarios
             foreach (var shape in recolored) shape.Color = (frame & 1) == 0 ? Color.white : new Color(1f, 0.8f, 0.6f, 1f);
             if (change != Change.Grow) return;
             var scale = 1f + 2f * Mathf.PingPong(frame / 60f, 1f);
-            foreach (var rect in placed) rect.localScale = new Vector3(scale, scale, 1f);
+            for (var i = 0; i < placed.Count; i++) placed[i].localScale = new Vector3(fits[i] * scale, fits[i] * scale, 1f);
         }
 
         public override void MeasuringEnds()
@@ -197,6 +205,7 @@ static class UniGUIDrawingScenarios
         public override void Teardown()
         {
             placed.Clear();
+            fits.Clear();
             recolored.Clear();
         }
     }

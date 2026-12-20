@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const transform = require('./assetstore/transform.js');
+const contents = require('./assetstore/contents.js');
 
 const mode = process.argv[2];
 
@@ -11,12 +12,11 @@ if (mode !== 'prepare' && mode !== 'restore') {
 }
 
 const root = path.join(__dirname, '..');
-const unitext = path.join(root, 'Packages', 'media.lightside.unitext');
-const core = path.join(root, 'Packages', 'media.lightside.core');
+const unitext = contents.dir(root, contents.PRODUCT);
 const myspace = path.join(root, 'Assets', 'UniText_MySpace');
 const stash = path.join(root, 'Library', 'LightSide', 'AssetStoreStash');
 const packed = ['WebGLDemo', 'Slideshow'];
-const coreLicense = path.join(core, transform.CORE_LICENSE_NAME);
+const licensed = contents.ROOTS.filter(r => r.license);
 
 function hasFiles(dir) {
     return fs.readdirSync(dir, { withFileTypes: true })
@@ -50,7 +50,12 @@ if (mode === 'prepare') {
         moveFile(path.join(myspace, name + '.meta'), path.join(stash, name + '.meta'));
     }
 
-    transform.apply(unitext, core);
+    for (const r of licensed) {
+        fs.mkdirSync(path.join(stash, r.package), { recursive: true });
+        fs.copyFileSync(path.join(contents.dir(root, r.package), 'LICENSE.md.meta'), path.join(stash, r.package, 'LICENSE.md.meta'));
+    }
+
+    transform.apply(root);
 
     console.log('Done. Upload to Asset Store, then run: Tools\\assetstore-restore.bat');
 } else {
@@ -61,13 +66,15 @@ if (mode === 'prepare') {
         moveFile(path.join(stash, name + '.meta'), path.join(myspace, name + '.meta'));
     }
 
-    fs.rmSync(coreLicense, { force: true });
-    fs.rmSync(coreLicense + '.meta', { force: true });
+    for (const r of licensed) {
+        const dir = contents.dir(root, r.package);
+        moveFile(path.join(dir, r.license.name), path.join(dir, 'LICENSE.md'));
+        fs.rmSync(path.join(dir, r.license.name + '.meta'), { force: true });
+        moveFile(path.join(stash, r.package, 'LICENSE.md.meta'), path.join(dir, 'LICENSE.md.meta'));
+    }
 
     run('git', ['checkout', '--', 'LICENSE.md', 'LICENSE.md.meta', 'package.json', 'README.md'], unitext);
-    run('git', ['checkout', '--', 'LICENSE.md', 'LICENSE.md.meta'], core);
-    run('git', ['status', '--short'], unitext);
-    run('git', ['status', '--short'], core);
+    for (const r of contents.ROOTS) run('git', ['status', '--short', '--', '.'], contents.dir(root, r.package));
 
-    console.log('Restored. Both submodules must be clean above.');
+    console.log('Restored. Every package must be clean above.');
 }

@@ -18,10 +18,11 @@ namespace LightSide.CI
 {
     internal sealed class ShaderCompileCheck
     {
-        /// <summary>Packages that must ship shaders — Core owns the surface family every other package renders through.</summary>
+        /// <summary>Packages that must ship shaders: Core holds the surface family every other package renders through, Rendering the atlas copy.</summary>
         private static readonly string[] requiredShaderRoots =
         {
-            "Packages/media.lightside.core"
+            "Packages/media.lightside.core",
+            "Packages/media.lightside.rendering"
         };
 
         /// <summary>Packages scanned for shaders of their own; each may legitimately ship none.</summary>

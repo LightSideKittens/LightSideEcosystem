@@ -37,7 +37,8 @@ import load  # noqa: E402
 import memory  # noqa: E402
 import page  # noqa: E402
 
-PACKAGES = {'unitext': 'Packages/media.lightside.unitext', 'core': 'Packages/media.lightside.core'}
+PACKAGES = {'unitext': 'Packages/media.lightside.unitext', 'core': 'Packages/media.lightside.core',
+            'rendering': 'Packages/media.lightside.rendering', 'ui': 'Packages/media.lightside.ui'}
 
 
 def tidy(value):
@@ -243,7 +244,8 @@ def main():
                 archive.write(path, 'reduced/' + os.path.basename(path))
     write(a.out, 'page', document)
     published = sum(1 for r in rows if r.get('summary'))
-    print(f'UniText {build["unitext"]["text"]} / Core {build["core"]["text"]} (host {build["host"]["commit"][:7]}, '
+    print(f'UniText {build["unitext"]["text"]} / Core {build["core"]["text"]} / Rendering {build["rendering"]["text"]} / '
+          f'UI {build["ui"]["text"]} (host {build["host"]["commit"][:7]}, '
           f'{build["host"]["ref"]}), Unity {", ".join(build["unity"])}: {published} of {len(rows)} comparison rows publishable, '
           f'{len(page_rows)} page rows; {len(check.unmeasured)} launches did not measure'
           + (f'; harness cases without a page name: {", ".join(sorted(unmapped))}' if unmapped else ''))

@@ -24,7 +24,7 @@ internal sealed class UniTextOnlyBuildProcessor : BuildPlayerProcessor
         LightSideSettingsProvider.Synchronize();
         const LightSideShaderFeature expected = LightSideShaderFeature.Glyphs |
             LightSideShaderFeature.RoundedRectangles;
-        var actual = LightSideSettings.ShaderFeatures;
+        var actual = LightSideRenderingSettings.ShaderFeatures;
         var settings = LightSideSettings.Instance;
         using var serializedSettings = new SerializedObject(settings);
         var serialized = serializedSettings.FindProperty("shaderFeatures");

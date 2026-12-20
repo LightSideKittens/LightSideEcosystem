@@ -443,7 +443,8 @@ def run_block(build, check, gate_report, page_rows):
     phones = check.phones.values()
     return {
         'ids': build['runs'], 'date': max(build['measured']) if build['measured'] else None,
-        'unitext': build['unitext'], 'core': build['core'], 'host': build['host'],
+        'unitext': build['unitext'], 'core': build['core'], 'rendering': build['rendering'], 'ui': build['ui'],
+        'host': build['host'],
         'unity': single(build['unity'], 'the Unity version'),
         'pipeline': pipeline_name(single((p['pipeline'] for p in phones), 'the render pipeline')),
         'build': single((f'{p["backend"]} {"development" if p["debug"] else "release"}' for p in phones), 'the player build'),

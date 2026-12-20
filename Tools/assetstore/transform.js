@@ -2,16 +2,18 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const CORE_LICENSE_NAME = 'LICENSE-LightSide.Core.md';
-const CORE_LICENSE_GUID = '470400b9844b872479ddbd2295b41add';
-const CORE_LICENSE_META = `fileFormatVersion: 2
-guid: ${CORE_LICENSE_GUID}
+const contents = require('./contents.js');
+
+function licenseMeta(guid) {
+    return `fileFormatVersion: 2
+guid: ${guid}
 TextScriptImporter:
   externalObjects: {}
   userData:
   assetBundleName:
   assetBundleVariant:
 `;
+}
 
 function hideSamples(unitextDir) {
     execFileSync('node', [path.join(unitextDir, 'tools~', 'samples-pack.js'), 'hide', unitextDir], { stdio: 'inherit' });
@@ -31,30 +33,36 @@ function dropUnitextLicense(unitextDir) {
     fs.writeFileSync(readmePath, readme.replace(/## [^\r\n]* License\r?\n[\s\S]*?(?=## [^\r\n]* Third-Party)/, ''));
 }
 
-function renameCoreLicense(coreDir) {
-    const source = path.join(coreDir, 'LICENSE.md');
-    const target = path.join(coreDir, CORE_LICENSE_NAME);
+function renameLicense(packageDir, license) {
+    const source = path.join(packageDir, 'LICENSE.md');
+    const target = path.join(packageDir, license.name);
 
     if (fs.existsSync(source)) fs.renameSync(source, target);
     fs.rmSync(source + '.meta', { force: true });
 
-    if (fs.existsSync(target)) fs.writeFileSync(target + '.meta', CORE_LICENSE_META);
+    if (fs.existsSync(target)) fs.writeFileSync(target + '.meta', licenseMeta(license.guid));
 }
 
-function verify(unitextDir, coreDir) {
+function verify(root) {
     const problems = [];
+    const unitextDir = contents.dir(root, contents.PRODUCT);
 
     if (!fs.existsSync(path.join(unitextDir, 'Samples~'))) problems.push(`${unitextDir}/Samples~ is missing`);
     if (fs.existsSync(path.join(unitextDir, 'Samples'))) problems.push(`${unitextDir}/Samples is still visible`);
     if (fs.existsSync(path.join(unitextDir, 'LICENSE.md'))) problems.push(`${unitextDir}/LICENSE.md was not removed`);
-    if (fs.existsSync(path.join(coreDir, 'LICENSE.md'))) problems.push(`${coreDir}/LICENSE.md was not renamed`);
-
-    const coreLicense = path.join(coreDir, CORE_LICENSE_NAME);
-    if (!fs.existsSync(coreLicense)) problems.push(`${coreLicense} is missing`);
-    else if (!fs.existsSync(coreLicense + '.meta')) problems.push(`${coreLicense}.meta is missing`);
-
     if (JSON.parse(fs.readFileSync(path.join(unitextDir, 'package.json'), 'utf8')).license !== undefined) {
         problems.push(`${unitextDir}/package.json still declares a license`);
+    }
+
+    for (const r of contents.ROOTS) {
+        const packageDir = contents.dir(root, r.package);
+        if (!fs.existsSync(path.join(packageDir, 'package.json'))) { problems.push(`${packageDir} is not a package`); continue; }
+        for (const p of r.include) if (!fs.existsSync(path.join(packageDir, p))) problems.push(`${packageDir}/${p} is missing`);
+        if (!r.license) continue;
+        const license = path.join(packageDir, r.license.name);
+        if (fs.existsSync(path.join(packageDir, 'LICENSE.md'))) problems.push(`${packageDir}/LICENSE.md was not renamed`);
+        if (!fs.existsSync(license)) problems.push(`${license} is missing`);
+        else if (!fs.existsSync(license + '.meta')) problems.push(`${license}.meta is missing`);
     }
 
     if (problems.length > 0) {
@@ -62,28 +70,28 @@ function verify(unitextDir, coreDir) {
     }
 }
 
-function apply(unitextDir, coreDir) {
+function apply(root) {
+    const unitextDir = contents.dir(root, contents.PRODUCT);
     if (!fs.existsSync(path.join(unitextDir, 'package.json'))) throw new Error(`Not a package directory: ${unitextDir}`);
-    if (!fs.existsSync(path.join(coreDir, 'package.json'))) throw new Error(`Not a package directory: ${coreDir}`);
 
     hideSamples(unitextDir);
     dropUnitextLicense(unitextDir);
-    renameCoreLicense(coreDir);
-    verify(unitextDir, coreDir);
+    for (const r of contents.ROOTS) if (r.license) renameLicense(contents.dir(root, r.package), r.license);
+    verify(root);
 }
 
-module.exports = { apply, CORE_LICENSE_NAME, CORE_LICENSE_GUID };
+module.exports = { apply };
 
 if (require.main === module) {
-    const [unitextDir, coreDir] = process.argv.slice(2);
+    const [root] = process.argv.slice(2);
 
-    if (!unitextDir || !coreDir) {
-        console.error('Usage: node transform.js <unitextDir> <coreDir>');
+    if (!root) {
+        console.error('Usage: node transform.js <projectRoot>');
         process.exit(1);
     }
 
     try {
-        apply(path.resolve(unitextDir), path.resolve(coreDir));
+        apply(path.resolve(root));
         console.log('Asset Store transform applied.');
     } catch (e) {
         console.error(e.message);

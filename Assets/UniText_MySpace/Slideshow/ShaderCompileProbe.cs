@@ -46,20 +46,20 @@ public sealed class ShaderCompileProbe
         {
             ("UI/Default (Unity)", new Material(Canvas.GetDefaultCanvasMaterial().shader)),
         };
-        var world = LightSideCore.Shaders.Find(LightSideCore.Shaders.World) != null;
-        var worldLit = world && LightSideCore.Shaders.Find(LightSideCore.Shaders.WorldLit) != null;
+        var world = LightSideRendering.Shaders.Find(LightSideRendering.Shaders.World) != null;
+        var worldLit = world && LightSideRendering.Shaders.Find(LightSideRendering.Shaders.WorldLit) != null;
         foreach (var tier in LightestFirst)
             if (InBuild(tier))
-                materials.Add(($"{LightSideCore.Shaders.Ui} {tier}", new Material(LightSideMaterials.Ui(tier))));
+                materials.Add(($"{LightSideRendering.Shaders.Ui} {tier}", new Material(LightSideMaterials.Ui(tier))));
         foreach (var tier in LightestFirst)
         {
             if (!InBuild(tier)) continue;
-            if (world) materials.Add(($"{LightSideCore.Shaders.World} {tier}", new Material(LightSideMaterials.World(false, tier))));
-            if (worldLit) materials.Add(($"{LightSideCore.Shaders.WorldLit} {tier}", new Material(LightSideMaterials.World(true, tier))));
+            if (world) materials.Add(($"{LightSideRendering.Shaders.World} {tier}", new Material(LightSideMaterials.World(false, tier))));
+            if (worldLit) materials.Add(($"{LightSideRendering.Shaders.WorldLit} {tier}", new Material(LightSideMaterials.World(true, tier))));
         }
-        materials.Add(($"{LightSideCore.Shaders.Ui} {LightSideSurfaceTier.Full}", new Material(LightSideMaterials.Ui(LightSideSurfaceTier.Full))));
-        if (world) materials.Add(($"{LightSideCore.Shaders.World} {LightSideSurfaceTier.Full}", new Material(LightSideMaterials.World(false, LightSideSurfaceTier.Full))));
-        if (worldLit) materials.Add(($"{LightSideCore.Shaders.WorldLit} {LightSideSurfaceTier.Full}", new Material(LightSideMaterials.World(true, LightSideSurfaceTier.Full))));
+        materials.Add(($"{LightSideRendering.Shaders.Ui} {LightSideSurfaceTier.Full}", new Material(LightSideMaterials.Ui(LightSideSurfaceTier.Full))));
+        if (world) materials.Add(($"{LightSideRendering.Shaders.World} {LightSideSurfaceTier.Full}", new Material(LightSideMaterials.World(false, LightSideSurfaceTier.Full))));
+        if (worldLit) materials.Add(($"{LightSideRendering.Shaders.WorldLit} {LightSideSurfaceTier.Full}", new Material(LightSideMaterials.World(true, LightSideSurfaceTier.Full))));
 
         var probe = new ShaderCompileProbe();
         try
@@ -88,7 +88,7 @@ public sealed class ShaderCompileProbe
     /// <summary>Whether the build keeps <paramref name="tier"/>: the capability profile includes the surfaces it draws.</summary>
     private static bool InBuild(LightSideSurfaceTier tier)
     {
-        var features = LightSideSettings.ShaderFeatures;
+        var features = LightSideRenderingSettings.ShaderFeatures;
         return tier switch
         {
             LightSideSurfaceTier.Full => true,
@@ -117,7 +117,7 @@ public sealed class ShaderCompileProbe
             gpu = SystemInfo.graphicsDeviceName,
             driver = SystemInfo.graphicsDeviceVersion,
             api = SystemInfo.graphicsDeviceType.ToString(),
-            features = LightSideSettings.ShaderFeatures.ToString()
+            features = LightSideRenderingSettings.ShaderFeatures.ToString()
         };
         var result = new TestResult { ClassName = className, MethodName = name, StartTime = DateTime.UtcNow };
         try

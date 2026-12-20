@@ -59,53 +59,36 @@ jobs:
 
           echo "UniText pinned to v$VERSION ($(git rev-parse --short HEAD))"
 
-      - name: Pin LightSide.Core to the version UniText declares
-        shell: bash
-        run: |
-          CORE_VERSION=$(node -p "require('./Packages/media.lightside.unitext/package.json').dependencies['media.lightside.core']")
-          if [ -z "$CORE_VERSION" ] || [ "$CORE_VERSION" = "undefined" ]; then
-            echo "UniText does not declare a media.lightside.core dependency."
-            exit 1
-          fi
-
-          cd Packages/media.lightside.core
-          git fetch --depth 1 origin "refs/tags/v$CORE_VERSION:refs/tags/v$CORE_VERSION"
-          git checkout --force "v$CORE_VERSION"
-
-          BUNDLED=$(node -p "require('./package.json').version")
-          if [ "$BUNDLED" != "$CORE_VERSION" ]; then
-            echo "Tag v$CORE_VERSION of LightSide.Core carries package.json version $BUNDLED."
-            exit 1
-          fi
-
-          echo "LightSide.Core pinned to v$CORE_VERSION ($(git rev-parse --short HEAD))"
-
       - uses: actions/setup-node@v5
         with:
           node-version: 22
 
+      - name: Pin the LightSide packages to the versions the product declares
+        shell: bash
+        run: |
+          node Tools/assetstore/contents.js pins | while read -r NAME VERSION; do
+            cd "Packages/$NAME"
+            git fetch --depth 1 origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
+            git checkout --force "v$VERSION"
+
+            BUNDLED=$(node -p "require('./package.json').version")
+            if [ "$BUNDLED" != "$VERSION" ]; then
+              echo "Tag v$VERSION of $NAME carries package.json version $BUNDLED."
+              exit 1
+            fi
+
+            echo "$NAME pinned to v$VERSION ($(git rev-parse --short HEAD))"
+            cd "$GITHUB_WORKSPACE"
+          done
+
       - name: Apply the Asset Store transform
-        run: node Tools/assetstore/transform.js Packages/media.lightside.unitext Packages/media.lightside.core
+        run: node Tools/assetstore/transform.js .
 
       - name: Build the .unitypackage
         run: |
           node Tools/assetstore/pack.js build \
             --out "Builds/AssetStore/${{ steps.meta.outputs.file }}" \
-            --include Packages/media.lightside.unitext \
-            --include Packages/media.lightside.unitext/native~ \
-            --include Packages/media.lightside.unitext/Plugins/Windows~ \
-            --include Packages/media.lightside.unitext/Plugins/macOS~ \
-            --include Packages/media.lightside.unitext/Plugins/Android~ \
-            --include Packages/media.lightside.unitext/Documentation~ \
-            --exclude Packages/media.lightside.unitext/Documentation~/QuadGeometry.md \
-            --exclude Packages/media.lightside.unitext/Documentation~/MathSlideBrowserReference.html \
-            --include Packages/media.lightside.unitext/Agents~ \
-            --include Packages/media.lightside.core \
-            --include Packages/media.lightside.core/Native~ \
-            --include Packages/media.lightside.core/Docs~ \
-            --exclude Packages/media.lightside.core/Docs~/Notes \
-            --include Packages/media.lightside.core/Agents~ \
-            --exclude Packages/media.lightside.core/Native~/gpu/docs
+            $(node Tools/assetstore/contents.js args)
 
       - name: Attach the .unitypackage to this run
         uses: actions/upload-artifact@v4

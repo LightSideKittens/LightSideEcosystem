@@ -61,7 +61,7 @@ namespace LightSide.Showcase
         {
             opened = Mathf.Min(1f, opened + Time.unscaledDeltaTime / OpenSeconds);
             Present();
-            if (Time.frameCount > openedFrame && InputUtils.GetPointerDown() && !Covers(InputUtils.MousePosition))
+            if (Time.frameCount > openedFrame && InputUtils.TryGetPointerDown(out var press) && !Covers(press))
                 gameObject.SetActive(false);
         }
 

@@ -6,7 +6,6 @@ using Newtonsoft.Json.Linq;
 using Unity.Burst;
 using Unity.Jobs.LowLevel.Unsafe;
 using UnityEngine;
-using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 
 namespace LightSide.Benchmark
@@ -34,7 +33,7 @@ namespace LightSide.Benchmark
         public static string Serialize(BenchmarkRunData data, IReadOnlyList<IBenchmarkSuite> suites,
             out string postRunSummary)
         {
-            var gpuUpload = SerializeGpuUpload();
+            var gpuUpload = GpuUploadSection();
             var power = SerializePowerState("postRun");
             postRunSummary = "[Benchmark GpuUpload Post-Run] " + gpuUpload.ToString(Formatting.None)
                              + "\n[Benchmark Power Post-Run] " + power.ToString(Formatting.None);
@@ -202,53 +201,11 @@ namespace LightSide.Benchmark
             ? GraphicsSettings.currentRenderPipeline.GetType().FullName
             : "BuiltIn";
 
-        static JObject SerializeGpuUpload()
-        {
-            bool rHalfTexture2DArray = GpuUpload.Supports(GraphicsFormat.R16_SFloat,
-                TextureDimension.Tex2DArray);
-            bool rgbaHalfTexture2DArray = GpuUpload.Supports(GraphicsFormat.R16G16B16A16_SFloat,
-                TextureDimension.Tex2DArray);
-            bool supported = GpuUpload.IsSupported;
-            var obj = new JObject
-            {
-                ["observation"] = "postRunProbe",
-                ["probeMayInitializeBackend"] = true,
-                ["supported"] = supported
-            };
-            if (!supported) return obj;
-
-            var info = GpuUpload.Info;
-            obj["physicalPoolInstalled"] = info.MaxConcurrentSubmissions > 0;
-            obj["renderer"] = info.Renderer.ToString();
-            obj["abi"] = $"{info.AbiMajor}.{info.AbiMinor}";
-            obj["capabilities"] = info.Capabilities.ToString();
-            obj["graphicsDeviceEpoch"] = info.GraphicsDeviceEpoch.ToString();
-            obj["maxStagingBytes"] = info.MaxStagingBytes.ToString();
-            obj["maxConcurrentSubmissions"] = info.MaxConcurrentSubmissions;
-            obj["rHalfTexture2DArray"] = rHalfTexture2DArray;
-            obj["rgbaHalfTexture2DArray"] = rgbaHalfTexture2DArray;
-
-            if (GpuUpload.TryGetStats(out var stats, out var error))
-                obj["stats"] = new JObject
-                {
-                    ["submissionsAccepted"] = stats.SubmissionsAccepted.ToString(),
-                    ["submissionsRejected"] = stats.SubmissionsRejected.ToString(),
-                    ["submissionsEncoded"] = stats.SubmissionsEncoded.ToString(),
-                    ["duplicateCallbacks"] = stats.DuplicateCallbacks.ToString(),
-                    ["staleCallbacks"] = stats.StaleCallbacks.ToString(),
-                    ["backpressureCount"] = stats.BackpressureCount.ToString(),
-                    ["encodedPayloadBytes"] = stats.EncodedPayloadBytes.ToString(),
-                    ["poolNodes"] = stats.PoolNodes.ToString(),
-                    ["poolNodesFree"] = stats.PoolNodesFree.ToString(),
-                    ["poolNodesInFlight"] = stats.PoolNodesInFlight.ToString(),
-                    ["poolStagingCapacityBytes"] = stats.PoolStagingCapacityBytes.ToString(),
-                    ["poolStagingFreeBytes"] = stats.PoolStagingFreeBytes.ToString(),
-                    ["poolStagingInFlightBytes"] = stats.PoolStagingInFlightBytes.ToString()
-                };
-            else
-                obj["statsError"] = error.ToString();
-            return obj;
-        }
+        /// <summary>
+        /// Reads the GPU upload transport section of the report; <c>notInstalled</c> unless the LightSide Rendering
+        /// integration replaces it at load.
+        /// </summary>
+        internal static Func<JObject> GpuUploadSection = static () => new JObject { ["observation"] = "notInstalled" };
 
         static JObject SerializePowerState(string observation)
         {
