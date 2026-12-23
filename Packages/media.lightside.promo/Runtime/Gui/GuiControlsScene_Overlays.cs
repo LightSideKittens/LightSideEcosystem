@@ -55,10 +55,8 @@ namespace LightSide.Promo
                 Kit.Relabel(share, "Button", "Share");
 
                 var column = stage.Node("Inbox", Holder);
-                column.anchorMin = column.anchorMax = new Vector2(0.5f, 0.5f);
-                column.pivot = new Vector2(0f, 1f);
-                column.anchoredPosition = new Vector2(Left, InboxTop);
-                column.sizeDelta = new Vector2(InboxWidth, RowHeight * 3f + RowSpacing * 2f);
+                stage.Box(column, new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(Left, InboxTop),
+                    new Vector2(InboxWidth, RowHeight * 3f + RowSpacing * 2f));
                 inbox = column.gameObject.AddComponent<UniLayout>();
                 inbox.Layout.Mode = LayoutMode.Column;
                 inbox.Layout.Gap = new Vector2(0f, RowSpacing);
@@ -99,6 +97,7 @@ namespace LightSide.Promo
 
                 toasts = Add("Toasts", new Vector2(0f, -Top + ToastLift)).GetComponentInChildren<UniMessages>(true);
 
+                var grip = At(new Vector2(HandleX, Native(new Vector2(0f, stage.Height * -0.5f)).y + HandleRise));
                 Plan(At(new Vector2(ToolX(0) + ButtonWidth * 0.5f, ToolbarY - 70f)), new[]
                 {
                     Beat.To(At(TipRest), "hover", Wide(ButtonWidth)),
@@ -109,13 +108,13 @@ namespace LightSide.Promo
                     Beat.Click("menu"),
                     Beat.To(At(new Vector2(MenuAimX + DeleteDx, ThreadY + DeleteDy)), null, Wide(120f)),
                     Beat.Click("delete", true),
-                    Beat.To(At(new Vector2(ConfirmX, ConfirmY)), null, Wide(90f)),
+                    Beat.To(At(FrameMiddle + Confirm), null, Wide(90f)),
                     Beat.Click("confirm", true, true),
                     Beat.Wait(RemoveRead),
                     Beat.To(At(new Vector2(ToolX(2) + ButtonWidth * 0.5f, ToolbarY)), null, Wide(ButtonWidth)),
                     Beat.Click("share", true),
-                    Beat.To(At(new Vector2(HandleX, HandleY)), null, Wide(60f)),
-                    Beat.Drag(At(new Vector2(HandleX, HandleY - SwipeReach)), "swipe", Wide(60f))
+                    Beat.To(grip, null, Wide(60f)),
+                    Beat.Drag(grip + Vector2.down * Wide(SwipeReach), "swipe", Wide(60f))
                 }, Pace);
                 Aim("sort", Captioned(order, "Sort"));
                 Aim("menu", control);
@@ -152,17 +151,10 @@ namespace LightSide.Promo
                 face.anchoredPosition = new Vector2(RowLeft + AvatarSize * 0.5f, 0f);
                 var name = stage.Label(row, sender, 16f, scene.palette["Ink"], HorizontalAlignment.Left, stretch: false,
                     face: scene.theme.DisplayFace);
-                Pin(name.rectTransform, new Vector2(TextLeft, NameRise));
+                var box = new Vector2(InboxWidth - AvatarSize - RowInset * 3f, 24f);
+                stage.Box(name.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(TextLeft, NameRise), box);
                 var line = stage.Label(row, text, 14f, scene.palette["InkDim"], HorizontalAlignment.Left, stretch: false);
-                Pin(line.rectTransform, new Vector2(TextLeft, -LineDrop));
-            }
-
-            private static void Pin(RectTransform rect, Vector2 at)
-            {
-                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.pivot = new Vector2(0f, 0.5f);
-                rect.sizeDelta = new Vector2(InboxWidth - AvatarSize - RowInset * 3f, 24f);
-                rect.anchoredPosition = at;
+                stage.Box(line.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(TextLeft, -LineDrop), box);
             }
 
             /// <summary>Where toolbar button <paramref name="index"/>'s left end stands, the three right-aligned with gaps.</summary>
@@ -199,13 +191,13 @@ namespace LightSide.Promo
                 Show(sort, played >= ClickAt("sort") && played < ClickAt("menu"));
                 if (menu.Anchor != pressPoint) menu.Anchor = pressPoint;
                 Show(menu, played >= ClickAt("menu") && played < ClickAt("delete"));
-                if (played >= ClickAt("delete") && !asked)
+                if (played >= ClickAt("delete") && played < ClickAt("confirm") && !asked)
                 {
                     asked = true;
                     _ = dialogs.Confirm(Question, Warning, ConfirmCaption, destructive: true);
                 }
 
-                if (played >= ClickAt("confirm") && !answered)
+                if (played >= ClickAt("confirm") && asked && !answered)
                 {
                     answered = true;
                     Click(Action(dialogs, ConfirmCaption).gameObject);
@@ -276,18 +268,20 @@ namespace LightSide.Promo
 
             private const float MenuAimX = TextLeft + 160f;
 
-            /// <summary>Where the context menu's Delete row sits from the press it opened at, and the dialog's confirm button.</summary>
+            /// <summary>Where the context menu's Delete row sits from the press it opened at.</summary>
             private const float DeleteDx = 80f;
 
             private const float DeleteDy = -88f;
-            private const float ConfirmX = 105f;
-            private const float ConfirmY = -33f;
+
+            /// <summary>The dialog's confirm button, from the middle of the frame.</summary>
+            private static readonly Vector2 Confirm = new(105f, -33f);
+
             private const float HandleX = 6f;
 
-            /// <summary>The sheet's handle, a fixed height above the card's bottom edge.</summary>
-            private const float HandleY = -Top + 92.7f;
+            /// <summary>How high the sheet's handle stands over the frame's bottom edge, and how far down it is swiped.</summary>
+            private const float HandleRise = 92.7f;
 
-            private const float SwipeReach = 160f;
+            private const float SwipeReach = 84f;
             private const float ToastLift = 40f;
 
             /// <summary>Where the pointer rests on the filter button, the point its tooltip opens beside.</summary>

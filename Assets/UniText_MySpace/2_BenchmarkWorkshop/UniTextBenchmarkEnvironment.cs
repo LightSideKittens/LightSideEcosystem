@@ -25,12 +25,6 @@ public static class UniTextBenchmarkEnvironment
     {
         BenchmarkScreenshot.Capturer = TestScreenshot.CaptureScreen;
 
-        BenchmarkEnvironment.ExtraSystemInfo["unitextDebugDefine"] =
-#if UNITEXT_DEBUG
-            true;
-#else
-            false;
-#endif
         BenchmarkEnvironment.ExtraSystemInfo["unitextProfileDefine"] =
 #if UNITEXT_PROFILE
             true;

@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
-using UnityEngine.LowLevel;
 
 namespace LightSide.Benchmark
 {
@@ -137,10 +136,8 @@ namespace LightSide.Benchmark
             freeReason = hintRequested ? OpenHintSession() : "-benchmarkClock none";
             mode = freeReason == null ? "hint" : "none";
             if (freeReason != null) return;
-            var loop = PlayerLoop.GetCurrentPlayerLoop();
-            BenchmarkFrameProbe.Insert(ref loop, typeof(UnityEngine.PlayerLoop.Update),
+            CoreLoop.AddLoopSystem(typeof(UnityEngine.PlayerLoop.Update),
                 typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate), false, typeof(ClockMarker), ReportFrame);
-            PlayerLoop.SetPlayerLoop(loop);
             installed = true;
         }
 
@@ -159,9 +156,7 @@ namespace LightSide.Benchmark
             mode = null;
             if (fillInstalled)
             {
-                var loop = PlayerLoop.GetCurrentPlayerLoop();
-                BenchmarkFrameProbe.Remove(ref loop, typeof(UnityEngine.PlayerLoop.Initialization), typeof(FillMarker));
-                PlayerLoop.SetPlayerLoop(loop);
+                CoreLoop.RemoveLoopSystem(typeof(FillMarker));
                 fillInstalled = false;
             }
             StopFilling();
@@ -170,9 +165,7 @@ namespace LightSide.Benchmark
             LastFillSpeed = 0;
             if (installed)
             {
-                var loop = PlayerLoop.GetCurrentPlayerLoop();
-                BenchmarkFrameProbe.Remove(ref loop, typeof(UnityEngine.PlayerLoop.Update), typeof(ClockMarker));
-                PlayerLoop.SetPlayerLoop(loop);
+                CoreLoop.RemoveLoopSystem(typeof(ClockMarker));
                 installed = false;
             }
             CloseHintSession();
@@ -289,10 +282,8 @@ namespace LightSide.Benchmark
             StopFilling();
             FillTicks = 0;
             BenchmarkFrameProbe.Install();
-            var loop = PlayerLoop.GetCurrentPlayerLoop();
-            BenchmarkFrameProbe.Insert(ref loop, typeof(UnityEngine.PlayerLoop.Initialization),
+            CoreLoop.AddLoopSystem(typeof(UnityEngine.PlayerLoop.Initialization),
                 typeof(BenchmarkFrameProbe.StartMarker), false, typeof(FillMarker), Fill);
-            PlayerLoop.SetPlayerLoop(loop);
             fillInstalled = true;
         }
 

@@ -730,7 +730,7 @@ namespace LightSide.Benchmark
             File.WriteAllText(jsonPath, json);
             Debug.Log($"[BenchmarkRunner] Results saved to: {jsonPath}");
 
-            var streams = WriteSiteStreams(json);
+            var files = WriteSiteStreams(json);
 
 #if UNITY_EDITOR
             // Every run is kept, including an interactive editor one whose frames carry overhead the
@@ -747,73 +747,14 @@ namespace LightSide.Benchmark
 
 #if UNITY_WEBGL && !UNITY_EDITOR
             ReportBenchmarkResults(json);
-#elif UNITY_IOS && !UNITY_EDITOR
-            FirebaseTestLabiOS.WriteResults(ResultsFileName, json);
-            FirebaseTestLabiOS.NotifyTestComplete();
-            System.Threading.Thread.Sleep(500);
-#elif UNITY_ANDROID && !UNITY_EDITOR
-            FirebaseTestLabAndroid.WriteResultsArchive(BuildBenchmarkArchive(json, streams), "benchmarkResults.zip");
-            FirebaseTestLabAndroid.NotifyTestComplete();
-#endif
-
-#if !UNITY_EDITOR && !UNITY_WEBGL
+#elif !UNITY_EDITOR
+            files.Add((ResultsFileName, json));
+            RunResults.Deliver("benchmarkResults.zip", files);
             Application.Quit(exitCode);
 #endif
         }
 
-        /// <summary>
-        /// Android game-loop collects exactly ONE output file (the intent fd), so the run's whole artifact
-        /// set — combined JSON, per-suite viewer streams, benchmark screenshots — ships as one zip that CI
-        /// unpacks (the same channel golden tests use for their screenshots).
-        /// </summary>
-        static byte[] BuildBenchmarkArchive(string json, List<(string fileName, string contents)> streams)
-        {
-            using var ms = new MemoryStream();
-            using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, true))
-            {
-                using (var w = new StreamWriter(zip.CreateEntry("benchmarkResults.json").Open()))
-                    w.Write(json);
-
-                foreach (var s in streams)
-                    using (var w = new StreamWriter(zip.CreateEntry("benchmark-streams/" + s.fileName).Open()))
-                        w.Write(s.contents);
-
-                var screenshotsDir = Path.Combine(Application.persistentDataPath, "Screenshots");
-                if (Directory.Exists(screenshotsDir))
-                {
-                    foreach (var png in Directory.GetFiles(screenshotsDir, "*.png"))
-                    {
-                        using var entry = zip.CreateEntry("screenshots/" + Path.GetFileName(png)).Open();
-                        var bytes = File.ReadAllBytes(png);
-                        entry.Write(bytes, 0, bytes.Length);
-                    }
-                }
-
-                var logsDir = Path.Combine(Application.persistentDataPath, "Logs");
-                if (Directory.Exists(logsDir))
-                {
-                    foreach (var logFile in Directory.GetFiles(logsDir, "*.log"))
-                    {
-                        try
-                        {
-                            byte[] bytes;
-                            using (var stream = new FileStream(logFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                            {
-                                bytes = new byte[stream.Length];
-                                int read = stream.Read(bytes, 0, bytes.Length);
-                                if (read != bytes.Length) System.Array.Resize(ref bytes, read);
-                            }
-                            using var entry = zip.CreateEntry("logs/" + Path.GetFileName(logFile)).Open();
-                            entry.Write(bytes, 0, bytes.Length);
-                        }
-                        catch (IOException) { }
-                    }
-                }
-            }
-            return ms.ToArray();
-        }
-
-        /// <summary>Device parity for the viewer files: the editor persists split streams to Benchmarks/runs via <see cref="BenchmarkHistory"/>, so player builds emit them next to benchmarkResults.json in persistentDataPath — ready to drop into Benchmarks/runs. iOS additionally copies them into the game-loop results dir; Android bundles them into the game-loop archive.</summary>
+        /// <summary>Device parity for the viewer files: the editor persists split streams to Benchmarks/runs via <see cref="BenchmarkHistory"/>, so player builds emit them next to benchmarkResults.json in persistentDataPath — ready to drop into Benchmarks/runs. They leave a device with the results.</summary>
         List<(string fileName, string contents)> WriteSiteStreams(string json)
         {
             var written = new List<(string fileName, string contents)>();
@@ -826,9 +767,6 @@ namespace LightSide.Benchmark
                     var path = Path.Combine(Application.persistentDataPath, f.fileName);
                     File.WriteAllText(path, f.contents);
                     written.Add((f.fileName, f.contents));
-#if UNITY_IOS && !UNITY_EDITOR
-                    FirebaseTestLabiOS.WriteResults(f.fileName, f.contents);
-#endif
                     Debug.Log($"[BenchmarkRunner] Site stream saved: {path}");
                 }
             }

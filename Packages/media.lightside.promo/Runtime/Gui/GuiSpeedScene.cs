@@ -66,17 +66,20 @@ namespace LightSide.Promo
                 var y = RowTop - i * RowStep;
                 names[i] = stage.Label(stage.Root, looks[i], NameSize, theme.Text, HorizontalAlignment.Right, stretch: false,
                     face: theme.DisplayFace);
-                Hang(names[i].rectTransform, new Vector2(barLeft - NameGap, y), 1f, new Vector2(stage.Width * 0.3f, NameSize * 1.5f));
+                stage.Box(names[i].rectTransform, new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(barLeft - NameGap, y),
+                    new Vector2(stage.Width * 0.3f, NameSize * 1.5f));
 
                 var other = stage.Shape("Theirs", stage.Root, ShapeKind.Capsule);
                 Stage.Solid(other.Fill, them);
                 theirs[i] = other.Rect;
-                Hang(theirs[i], new Vector2(barLeft, y + BarGap * 0.5f + BarHeight * 0.5f), 0f, new Vector2(0f, BarHeight));
+                stage.Box(theirs[i], new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(barLeft, y + BarGap * 0.5f + BarHeight * 0.5f),
+                    new Vector2(0f, BarHeight));
 
                 var mine = stage.Shape("Ours", stage.Root, ShapeKind.Capsule);
                 Stage.Ramped(mine.Fill, theme.Brand, PaintProjectionKind.Linear, 0f);
                 ours[i] = mine.Rect;
-                Hang(ours[i], new Vector2(barLeft, y - BarGap * 0.5f - BarHeight * 0.5f), 0f, new Vector2(0f, BarHeight));
+                stage.Box(ours[i], new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(barLeft, y - BarGap * 0.5f - BarHeight * 0.5f),
+                    new Vector2(0f, BarHeight));
 
                 var verdict = Ratio(ratios[i]);
                 verdicts[i] = Slam.Line(stage, stage.Root, verdict, VerdictSize,
@@ -100,20 +103,13 @@ namespace LightSide.Promo
         {
             var swatch = stage.Shape("Swatch", stage.Root, ShapeKind.Capsule);
             swatches[key] = swatch.Shape;
-            Hang(swatch.Rect, at, 0f, new Vector2(SwatchWidth, BarHeight * 0.6f));
+            stage.Box(swatch.Rect, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), at, new Vector2(SwatchWidth, BarHeight * 0.6f));
             if (solid.HasValue) Stage.Solid(swatch.Fill, solid.Value);
             else Stage.Ramped(swatch.Fill, theme.Brand, PaintProjectionKind.Linear, 0f);
             var label = stage.Label(stage.Root, text, LegendSize, theme.TextSoft, HorizontalAlignment.Left, stretch: false);
-            Hang(label.rectTransform, at + new Vector2(SwatchWidth + 12f, 0f), 0f, new Vector2(400f, LegendSize * 1.6f));
+            stage.Box(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), at + new Vector2(SwatchWidth + 12f, 0f),
+                new Vector2(400f, LegendSize * 1.6f));
             keys[key] = label;
-        }
-
-        private static void Hang(RectTransform rect, Vector2 at, float edge, Vector2 size)
-        {
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(edge, 0.5f);
-            rect.anchoredPosition = at;
-            rect.sizeDelta = size;
         }
 
         protected override void OnRender(float local)

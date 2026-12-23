@@ -3,7 +3,7 @@
     "packages": [
         {
             "name": "media.lightside.unitext",
-            "version": "3.51.0"
+            "version": "3.52.0"
         },
         {
             "name": "media.lightside.core",
@@ -12,6 +12,14 @@
         {
             "name": "media.lightside.unishapes",
             "version": "1.0.0"
+        },
+        {
+            "name": "media.lightside.rendering",
+            "version": "8.1.0"
+        },
+        {
+            "name": "media.lightside.ui",
+            "version": "8.1.0"
         }
     ],
     "completedMigrations": [
@@ -79,7 +87,23 @@
         "removed/LightSide.Core/SelectableStateSource",
         "component/LightSide.Core/LightSideRaycaster->removed",
         "component/LightSide.Core/LightSideRaycaster->GraphicRaycaster",
-        "field/LightSide.Core/LightSideSettings.useLightSideInputModule removed"
+        "field/LightSide.Core/LightSideSettings.useLightSideInputModule removed",
+        "move/LightSide.Core/LightSideSettings->LightSideRenderingSettings",
+        "move/LightSide.Core/LightSideSettings->LightSideInputSettings",
+        "rename/LightSide.Core/BrightnessFilter->LightSide.Rendering/BrightnessFilter",
+        "rename/LightSide.Core/ColorMatrixFilter->LightSide.Rendering/ColorMatrixFilter",
+        "rename/LightSide.Core/ContrastFilter->LightSide.Rendering/ContrastFilter",
+        "rename/LightSide.Core/ExposureFilter->LightSide.Rendering/ExposureFilter",
+        "rename/LightSide.Core/FocusWithinStateSource->LightSide.UI/FocusWithinStateSource",
+        "rename/LightSide.Core/GrayscaleFilter->LightSide.Rendering/GrayscaleFilter",
+        "rename/LightSide.Core/HostStateSource->LightSide.UI/HostStateSource",
+        "rename/LightSide.Core/HueRotateFilter->LightSide.Rendering/HueRotateFilter",
+        "rename/LightSide.Core/InvertFilter->LightSide.Rendering/InvertFilter",
+        "rename/LightSide.Core/ManualStateSource->LightSide.UI/ManualStateSource",
+        "rename/LightSide.Core/PointerStateSource->LightSide.UI/PointerStateSource",
+        "rename/LightSide.Core/SaturationFilter->LightSide.Rendering/SaturationFilter",
+        "rename/LightSide.Core/SepiaFilter->LightSide.Rendering/SepiaFilter",
+        "rename/LightSide.Core/TintFilter->LightSide.Rendering/TintFilter"
     ],
     "assetCompletions": []
 }

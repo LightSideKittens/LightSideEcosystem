@@ -137,22 +137,12 @@ runs:
         APP_SUITE: ${{ inputs.suite }}
       run: |
         set -uo pipefail
-        MODE="$APP_MODE"
-
         BUILD_DIR="${{ inputs.build_path }}/StandaloneLinux64"
         [ ! -d "$BUILD_DIR" ] && { echo "ERROR: $BUILD_DIR not found"; exit 1; }
 
         chmod +x "$BUILD_DIR"/* 2>/dev/null || true
         EXE=$(find "$BUILD_DIR" -maxdepth 1 -type f -executable ! -name "*.so*" | head -1)
         [ -z "$EXE" ] && { echo "ERROR: No executable found"; ls -la "$BUILD_DIR"; exit 1; }
-
-        if [ "$MODE" = "benchmark" ]; then
-          LOG_FILE="$PWD/benchmark.log"; RESULT_FILE="benchmarkResults.json"; EXTRA_ARGS="-benchmarkSuite $APP_SUITE"
-        else
-          LOG_FILE="$PWD/test.log"; RESULT_FILE="testResults.xml"; EXTRA_ARGS="-batchmode"
-        fi
-
-        echo "Running ($MODE): $EXE"
 
         # Beyond Noto: Liberation (Times/Arial/Courier metrics), Hanazono (CJK Ext B outlines), Unifont (SMP catch-all: Ext C/D/E + rare symbols), DejaVu (system baseline)
         sudo apt-get update -qq && sudo apt-get install -y -qq xserver-xorg-video-dummy x11-xserver-utils \
@@ -184,44 +174,11 @@ runs:
         XORGEOF
 
         sudo Xorg :99 -config /tmp/xorg-dummy.conf -noreset +extension GLX +extension RANDR &
-        XORG_PID=$!
+        trap 'sudo kill '$!' 2>/dev/null || true' EXIT
         sleep 3
         export DISPLAY=:99
 
-        vblank_mode=0 timeout "$APP_TIMEOUT" "$EXE" $EXTRA_ARGS -force-glcore -logFile "$LOG_FILE" || EXIT_CODE=$?
-
-        sudo kill $XORG_PID 2>/dev/null || true
-
-        echo "=== $LOG_FILE ==="
-        cat "$LOG_FILE" 2>/dev/null || echo "$LOG_FILE not found"
-
-        FOUND=$(find ~/.config/unity3d -name "$RESULT_FILE" 2>/dev/null | head -1)
-        [ -n "$FOUND" ] && cp "$FOUND" "./$RESULT_FILE" && echo "Copied: $FOUND" || echo "WARNING: $RESULT_FILE not found"
-
-        if [ "$MODE" = "benchmark" ] && [ -n "$FOUND" ]; then
-          PERSIST=$(dirname "$FOUND")
-          mkdir -p ./benchmark-streams
-          cp "$PERSIST"/run-*.js ./benchmark-streams/ 2>/dev/null || true
-          if [ -d "$PERSIST/Screenshots" ]; then
-            mkdir -p ./screenshots
-            cp "$PERSIST"/Screenshots/*.png ./screenshots/ 2>/dev/null || true
-          fi
-        fi
-
-        if [ "$MODE" = "test" ]; then
-          SCREENSHOTS_DIR=$(find ~/.config/unity3d -name "Screenshots" -type d 2>/dev/null | head -1)
-          if [ -n "$SCREENSHOTS_DIR" ]; then
-            mkdir -p ./screenshots
-            cp "$SCREENSHOTS_DIR"/*.png ./screenshots/ 2>/dev/null || true
-          fi
-
-          if [ -f "./$RESULT_FILE" ]; then
-            FAILURE_COUNT=$(grep -c '<failure' "./$RESULT_FILE" 2>/dev/null || echo "0")
-            [ "$FAILURE_COUNT" -gt 0 ] && { echo "ERROR: $FAILURE_COUNT test failure(s)"; exit 1; }
-          fi
-        fi
-
-        exit ${EXIT_CODE:-0}
+        vblank_mode=0 bash .github/scripts/run-desktop.sh ~/.config/unity3d timeout "$APP_TIMEOUT" "$EXE" -force-glcore
 
     # ----------------------------------------
     # macOS
@@ -235,8 +192,6 @@ runs:
         APP_SUITE: ${{ inputs.suite }}
       run: |
         set -uo pipefail
-        MODE="$APP_MODE"
-
         brew install coreutils 2>/dev/null || true
 
         APP=$(find ${{ inputs.build_path }} -name "*.app" -type d | head -1)
@@ -245,46 +200,8 @@ runs:
         EXE=$(find "$APP/Contents/MacOS" -type f ! -name "*.dylib" | head -1)
         [ -z "$EXE" ] && { echo "ERROR: No executable found"; exit 1; }
 
-        if [ "$MODE" = "benchmark" ]; then
-          LOG_FILE="$PWD/benchmark.log"; RESULT_FILE="benchmarkResults.json"; EXTRA_ARGS="-benchmarkSuite $APP_SUITE"
-        else
-          LOG_FILE="$PWD/test.log"; RESULT_FILE="testResults.xml"; EXTRA_ARGS="-batchmode"
-        fi
-
-        echo "Running ($MODE): $EXE"
         chmod +x "$EXE"
-        gtimeout "$APP_TIMEOUT" "$EXE" $EXTRA_ARGS -logFile "$LOG_FILE" || EXIT_CODE=$?
-
-        echo "=== $LOG_FILE (full) ==="
-        cat "$LOG_FILE" 2>/dev/null || echo "$LOG_FILE not found"
-
-        FOUND=$(find ~/Library -name "$RESULT_FILE" 2>/dev/null | head -1)
-        [ -n "$FOUND" ] && cp "$FOUND" "./$RESULT_FILE" && echo "Copied: $FOUND" || echo "WARNING: $RESULT_FILE not found"
-
-        if [ "$MODE" = "benchmark" ] && [ -n "$FOUND" ]; then
-          PERSIST=$(dirname "$FOUND")
-          mkdir -p ./benchmark-streams
-          cp "$PERSIST"/run-*.js ./benchmark-streams/ 2>/dev/null || true
-          if [ -d "$PERSIST/Screenshots" ]; then
-            mkdir -p ./screenshots
-            cp "$PERSIST"/Screenshots/*.png ./screenshots/ 2>/dev/null || true
-          fi
-        fi
-
-        if [ "$MODE" = "test" ]; then
-          SCREENSHOTS_DIR=$(find ~/Library -name "Screenshots" -type d 2>/dev/null | head -1)
-          if [ -n "$SCREENSHOTS_DIR" ]; then
-            mkdir -p ./screenshots
-            cp "$SCREENSHOTS_DIR"/*.png ./screenshots/ 2>/dev/null || true
-          fi
-
-          if [ -f "./$RESULT_FILE" ]; then
-            FAILURE_COUNT=$(grep -c '<failure' "./$RESULT_FILE" 2>/dev/null || echo "0")
-            [ "$FAILURE_COUNT" -gt 0 ] && { echo "ERROR: $FAILURE_COUNT test failure(s)"; exit 1; }
-          fi
-        fi
-
-        exit ${EXIT_CODE:-0}
+        bash .github/scripts/run-desktop.sh ~/Library gtimeout "$APP_TIMEOUT" "$EXE"
 
     # ----------------------------------------
     # WebGL / WebGPU
@@ -408,69 +325,10 @@ runs:
         }
         ls -lh "$GITHUB_WORKSPACE/UniText.ipa" "$GITHUB_WORKSPACE/UniText.app.dSYM.zip"
 
-    - name: Launch on Firebase (iOS)
-      if: inputs.platform == 'iOS'
-      shell: bash
-      env:
-        APP_TIMEOUT: ${{ inputs.timeout }}
-        APP_MODE: ${{ inputs.mode }}
-        APP_SUITE: ${{ inputs.suite }}
-        APP_ISOLATED: ${{ inputs.isolated }}
-        SELECTED_DEVICES: ${{ inputs.devices }}
-      run: |
-        set -uo pipefail
-        IPA="$GITHUB_WORKSPACE/UniText.ipa"
-        [ ! -f "$IPA" ] && { echo "ERROR: IPA not found"; exit 1; }
-
-        TIMEOUT_MINUTES=$((APP_TIMEOUT / 60))
-        [ $TIMEOUT_MINUTES -lt 5 ] && TIMEOUT_MINUTES=10
-        FIREBASE_WAIT_SECONDS=$((APP_TIMEOUT + 600))
-
-        # Game-loop scenario = benchmark suite: 1 = all, 2 = text pipeline, 3 = glyph rasterization, 4 = motion, 5 = scenarios, 6 = animation, 7 = look calibration.
-        # Isolated: the launches the build lists (isolated-scenarios.py), 5 timing launches of every case and 3 memory launches of
-        # every arm, whole cases per part so one phone per model runs every launch of a case, each part finishing well inside the
-        # test timeout (Test Lab cancels a test's remaining launches at the timeout and still reports it passed); the parts run in
-        # parallel.
-        SCENARIO=1
-        if [ "$APP_MODE" = "benchmark" ]; then
-          case "$APP_SUITE" in
-            text) SCENARIO=2 ;;
-            glyph) SCENARIO=3 ;;
-            motion) SCENARIO=4 ;;
-            scenarios) SCENARIO=5 ;;
-            animation) SCENARIO=6 ;;
-            look) SCENARIO=7 ;;
-          esac
-        fi
-        if [ "$APP_MODE" = "benchmark" ] && [ "$APP_ISOLATED" = "true" ]; then
-          case "$APP_SUITE" in
-            text) PART_LAUNCHES=3 ;;
-            glyph) PART_LAUNCHES=12 ;;
-            scenarios) PART_LAUNCHES=18 ;;
-            *) echo "ERROR: suite $APP_SUITE has no isolated launches"; exit 1 ;;
-          esac
-          LAUNCHES=$(find ${{ inputs.build_path }} -name isolated-launches.json | head -1)
-          [ -z "$LAUNCHES" ] && { echo "ERROR: the build carries no isolated-launches.json"; exit 1; }
-          python3 .github/scripts/isolated-scenarios.py "$LAUNCHES" "$APP_SUITE" "$PART_LAUNCHES" 5 3 > firebase_parts.txt || exit 1
-        else
-          echo "$SCENARIO" > firebase_parts.txt
-        fi
-        echo "Scenarios (mode=$APP_MODE suite=$APP_SUITE isolated=$APP_ISOLATED):"
-        cat firebase_parts.txt
-
-        RESULTS_DIR="${{ inputs.platform }}-${{ inputs.mode }}-${{ inputs.unity_version }}-${{ github.run_id }}"
-        echo "FIREBASE_RESULTS_DIR=$RESULTS_DIR" >> $GITHUB_ENV
-
-        # The iOS 16 device is the standard park's only source of a screen recording, and therefore of the
-        # soft-keyboard frames: Test Lab returns no video for iOS 18+.
-        python3 .github/scripts/firebase-devices.py args iOS --devices "$SELECTED_DEVICES" > firebase_devices.txt || exit 1
-        echo "Devices: $(tr '\n' ' ' < firebase_devices.txt)"
-
-        command -v gtimeout >/dev/null 2>&1 || brew install coreutils
-        bash .github/scripts/firebase-loops.sh ios "$IPA" "$RESULTS_DIR" "$TIMEOUT_MINUTES" "$FIREBASE_WAIT_SECONDS" firebase_parts.txt firebase_devices.txt
-
-    - name: Launch on Firebase (Android)
-      if: inputs.platform == 'Android'
+    # The iOS 16 device is the standard park's only source of a screen recording, and therefore of the
+    # soft-keyboard frames: Test Lab returns no video for iOS 18+.
+    - name: Launch on Firebase
+      if: inputs.platform == 'Android' || inputs.platform == 'iOS'
       shell: bash
       env:
         APP_TIMEOUT: ${{ inputs.timeout }}
@@ -479,55 +337,8 @@ runs:
         APP_ISOLATED: ${{ inputs.isolated }}
         LEGACY_ANDROID_DEVICES: ${{ inputs.legacy_android_devices }}
         SELECTED_DEVICES: ${{ inputs.devices }}
-      run: |
-        set -uo pipefail
-        APK=$(find ${{ inputs.build_path }} -name "*.apk" | head -1)
-        [ -z "$APK" ] && { echo "ERROR: No .apk found"; exit 1; }
-        echo "APK: $APK"
-
-        TIMEOUT_MINUTES=$((APP_TIMEOUT / 60))
-        [ $TIMEOUT_MINUTES -lt 5 ] && TIMEOUT_MINUTES=10
-        FIREBASE_WAIT_SECONDS=$((APP_TIMEOUT + 600))
-
-        # Game-loop scenario = benchmark suite: 1 = all, 2 = text pipeline, 3 = glyph rasterization, 4 = motion, 5 = scenarios, 6 = animation, 7 = look calibration.
-        # Isolated: the launches the build lists (isolated-scenarios.py), 5 timing launches of every case and 3 memory launches of
-        # every arm, whole cases per part so one phone per model runs every launch of a case, each part finishing well inside the
-        # test timeout (Test Lab cancels a test's remaining launches at the timeout and still reports it passed); the parts run in
-        # parallel.
-        SCENARIO=1
-        if [ "$APP_MODE" = "benchmark" ]; then
-          case "$APP_SUITE" in
-            text) SCENARIO=2 ;;
-            glyph) SCENARIO=3 ;;
-            motion) SCENARIO=4 ;;
-            scenarios) SCENARIO=5 ;;
-            animation) SCENARIO=6 ;;
-            look) SCENARIO=7 ;;
-          esac
-        fi
-        if [ "$APP_MODE" = "benchmark" ] && [ "$APP_ISOLATED" = "true" ]; then
-          case "$APP_SUITE" in
-            text) PART_LAUNCHES=3 ;;
-            glyph) PART_LAUNCHES=12 ;;
-            scenarios) PART_LAUNCHES=18 ;;
-            *) echo "ERROR: suite $APP_SUITE has no isolated launches"; exit 1 ;;
-          esac
-          LAUNCHES=$(find ${{ inputs.build_path }} -name isolated-launches.json | head -1)
-          [ -z "$LAUNCHES" ] && { echo "ERROR: the build carries no isolated-launches.json"; exit 1; }
-          python3 .github/scripts/isolated-scenarios.py "$LAUNCHES" "$APP_SUITE" "$PART_LAUNCHES" 5 3 > firebase_parts.txt || exit 1
-        else
-          echo "$SCENARIO" > firebase_parts.txt
-        fi
-        echo "Scenarios (mode=$APP_MODE suite=$APP_SUITE isolated=$APP_ISOLATED):"
-        cat firebase_parts.txt
-
-        RESULTS_DIR="${{ inputs.platform }}-${{ inputs.mode }}-${{ inputs.unity_version }}-${{ github.run_id }}"
-        echo "FIREBASE_RESULTS_DIR=$RESULTS_DIR" >> $GITHUB_ENV
-
-        python3 .github/scripts/firebase-devices.py args Android --devices "$SELECTED_DEVICES" --legacy "$LEGACY_ANDROID_DEVICES" > firebase_devices.txt || exit 1
-        echo "Devices: $(tr '\n' ' ' < firebase_devices.txt)"
-
-        bash .github/scripts/firebase-loops.sh android "$APK" "$RESULTS_DIR" "$TIMEOUT_MINUTES" "$FIREBASE_WAIT_SECONDS" firebase_parts.txt firebase_devices.txt
+        RESULTS_DIR: ${{ inputs.platform }}-${{ inputs.mode }}-${{ inputs.unity_version }}-${{ github.run_id }}
+      run: bash .github/scripts/firebase-loops.sh "${{ inputs.platform }}" "${{ inputs.build_path }}"
 
     - name: Collect Firebase Results
       if: always() && (inputs.platform == 'Android' || inputs.platform == 'iOS')

@@ -40,6 +40,6 @@ and choose **UniGUI → Shape** or **UniText → UniText**.
 
 ## Reference
 
-`Documentation~/PromoReference.md` carries the verified API map, the traps that
+`Documentation~/PromoReference.md` carries the shape of a shot, the traps that
 cost a session each, and the motion values. Read it before editing anything
 here.

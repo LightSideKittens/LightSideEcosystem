@@ -1,4 +1,3 @@
-#if UNITY_EDITOR
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -16,7 +15,7 @@ namespace LightSideDiagnostics
     /// loaded .data file — and covers every thread of that frame.
     /// </summary>
     /// <remarks>
-    /// Put this file under an <c>Editor</c> folder. The header lists the main-thread time of every
+    /// The header lists the main-thread time of every
     /// captured frame and marks the dumped one, so a mis-selected frame is visible in the output.
     /// Rows below <see cref="MinMs"/> are omitted and counted; thread enumeration stops at the first
     /// index the capture has no data for.
@@ -142,4 +141,3 @@ namespace LightSideDiagnostics
         }
     }
 }
-#endif

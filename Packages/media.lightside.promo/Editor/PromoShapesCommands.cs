@@ -7,11 +7,6 @@ namespace LightSide.Promo
     /// <remarks>
     /// Its own rig and its own livery. The film sells a different product on a different ramp, and a reel that had
     /// to share a slide list or a palette with the text films would serve neither.
-    /// <para>
-    /// The slide runs with push-in off. uGUI transforms the tangent stream by the element's local-to-canvas matrix
-    /// when it batches, and a shape's parameters ride that stream: a scaled ancestor turns a star's point count
-    /// into a fraction and a polygon's atlas row into a neighbor's.
-    /// </para>
     /// </remarks>
     internal static class PromoShapesCommands
     {

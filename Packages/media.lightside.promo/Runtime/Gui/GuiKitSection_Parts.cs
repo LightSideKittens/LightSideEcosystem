@@ -87,6 +87,9 @@ namespace LightSide.Promo
             /// <summary>Where the stage point <paramref name="point"/> stands in the holder.</summary>
             protected Vector2 Native(Vector2 point) => (point - center) / scale;
 
+            /// <summary>The frame's middle in the holder, which the kit centers a dialog or a wheel on wherever the board stands.</summary>
+            protected Vector2 FrameMiddle => Native(Vector2.zero);
+
             /// <summary>Where a pointer starts: under the board's right half, inside the frame.</summary>
             protected Vector2 Start => center + new Vector2(board.x * 0.3f, -board.y * 0.5f - PointerDrop);
 
@@ -105,9 +108,9 @@ namespace LightSide.Promo
             /// <summary>Gives <paramref name="control"/> <paramref name="size"/>, held by its own layout rather than the size it hugs.</summary>
             protected static void Size(GameObject control, Vector2 size)
             {
-                var layout = control.GetComponent<UniLayout>();
-                layout.Layout.Width = LayoutSize.Fixed;
-                layout.Layout.Height = LayoutSize.Fixed;
+                var box = LayoutBox.Of(control);
+                box.Width = LayoutSize.Fixed;
+                box.Height = LayoutSize.Fixed;
                 ((RectTransform)control.transform).sizeDelta = size;
             }
 
@@ -145,11 +148,8 @@ namespace LightSide.Promo
                     edge <= 0f ? HorizontalAlignment.Left : edge >= 1f ? HorizontalAlignment.Right : HorizontalAlignment.Center,
                     stretch: false, face: display ? scene.theme.DisplayFace : null);
                 label.WordWrap = false;
-                var rect = label.rectTransform;
-                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.pivot = new Vector2(edge, 0.5f);
-                rect.sizeDelta = new Vector2(LabelWidth, size * 1.6f);
-                rect.anchoredPosition = native;
+                stage.Box(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(edge, 0.5f), native,
+                    new Vector2(LabelWidth, size * 1.6f));
                 return label;
             }
 
@@ -315,18 +315,13 @@ namespace LightSide.Promo
                 var system = LightSideEventSystem.Of(control) ??
                              throw new InvalidOperationException($"[Promo] No LightSideEventSystem takes input for '{control.name}'.");
                 var rect = (RectTransform)control.transform;
-                var at = RectTransformUtility.WorldToScreenPoint(EyeOf(rect), rect.TransformPoint(rect.rect.center));
+                var at = RectTransformUtility.WorldToScreenPoint(CanvasUtil.GetCanvasCamera(control.GetComponentInParent<Canvas>()),
+                    rect.TransformPoint(rect.rect.center));
                 system.DriveScriptedPointer(ScriptedFinger, at, true, PointerKind.Touch);
                 system.DriveScriptedPointer(ScriptedFinger, at, false, PointerKind.Touch);
             }
 
             private const int ScriptedFinger = 7;
-
-            private static Camera EyeOf(Transform target)
-            {
-                var canvas = target.GetComponentInParent<Canvas>().rootCanvas;
-                return canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            }
 
             /// <summary>Requires the press named <paramref name="id"/> to land inside what <paramref name="target"/> answers as it presses.</summary>
             protected void Aim(string id, Func<RectTransform> target)
@@ -406,9 +401,9 @@ namespace LightSide.Promo
             /// </remarks>
             protected sealed class Flick
             {
-                public Flick(UniShapeValue wheel, string id, int cells)
+                public Flick(UniWheelPicker wheel, string id, int cells)
                 {
-                    Scroll = wheel.GetComponentInChildren<UniScrollView>(true);
+                    Scroll = wheel.GetComponent<UniScrollView>();
                     Id = id;
                     Cells = cells;
                 }
@@ -471,12 +466,8 @@ namespace LightSide.Promo
             }
 
             /// <summary>Where the stage point <paramref name="point"/> stands on the screen the canvas draws to.</summary>
-            private Vector2 Screen(Vector2 point)
-            {
-                var canvas = Holder.GetComponentInParent<Canvas>().rootCanvas;
-                var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-                return RectTransformUtility.WorldToScreenPoint(camera, Holder.TransformPoint(Native(point)));
-            }
+            private Vector2 Screen(Vector2 point) => RectTransformUtility.WorldToScreenPoint(
+                CanvasUtil.GetCanvasCamera(Holder.GetComponentInParent<Canvas>()), Holder.TransformPoint(Native(point)));
 
             /// <summary>
             /// How far the pointer pressing <paramref name="id"/> has dragged at <paramref name="played"/>, as a share of

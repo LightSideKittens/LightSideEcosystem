@@ -1269,7 +1269,7 @@ MonoBehaviour:
       data:
         value: {x: 0.96, y: 0.96, z: 1}
     - rid: 8874439596119334797
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
 --- !u!114 &3900080195841124909
@@ -1428,6 +1428,7 @@ GameObject:
   - component: {fileID: 4508922255373362551}
   - component: {fileID: 5583664228079242240}
   - component: {fileID: 7396504059850944706}
+  - component: {fileID: 8271038288449148441}
   m_Layer: 5
   m_Name: Scrim
   m_TagString: Untagged
@@ -1517,10 +1518,10 @@ MonoBehaviour:
         paint:
           tint:
             serializedVersion: 2
-            rgba: 2147483648
+            rgba: 4294967295
           color:
             serializedVersion: 2
-            rgba: 4294967295
+            rgba: 2147483648
           blend: 0
           source:
             rid: -2
@@ -1549,6 +1550,48 @@ MonoBehaviour:
         chord: 0.5
         skew: 20
         taper: 20
+--- !u!114 &8271038288449148441
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7030282850985529843}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000dd1ddeaf85594783e77941cbd9216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniValues::LightSide.UniStyles
+  roles:
+  - rid: 1935608598098023228
+  host: {fileID: 0}
+  bindings:
+    entries:
+    - rid: 2542584934187439217
+  states:
+    rules:
+      items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 1935608598098023228
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Scrim
+        component: {fileID: 7396504059850944706}
+    - rid: 2542584934187439217
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Scrim
+          node:
+            high: 14246088613817255326
+            low: 4433977471209823272
+          member: paint.color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 37ff88d6c15a5f2c96e3ddcfc8aeedd1
+        opacity: 1
 --- !u!1 &7926825745615834956
 GameObject:
   m_ObjectHideFlags: 0
@@ -1762,16 +1805,16 @@ MonoBehaviour:
     - rid: -2
       type: {class: , ns: , asm: }
     - rid: 2646964560607420296
-      type: {class: FocusWithinStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: FocusWithinStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
     - rid: 2646966759630676718
-      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
         hoverOnTouch: 0
     - rid: 2646967859142304929
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
 --- !u!114 &8574818499150845418

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using LightSide;
 using TMPro;
 using UnityEngine;
+using Tooltip = UnityEngine.TooltipAttribute;
 
 /// <summary>The fonts of the glyph suite, in the order of its cases: one font file per pair, each with the corpus it is asked for.</summary>
 public class GlyphBenchmarkFonts : MonoBehaviour

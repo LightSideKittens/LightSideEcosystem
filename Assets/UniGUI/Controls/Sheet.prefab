@@ -188,6 +188,7 @@ GameObject:
   - component: {fileID: 1566231239828508243}
   - component: {fileID: 7107644183647399048}
   - component: {fileID: 2676023765715649195}
+  - component: {fileID: 6100636352400189801}
   m_Layer: 5
   m_Name: Scrim
   m_TagString: Untagged
@@ -296,10 +297,10 @@ MonoBehaviour:
         paint:
           tint:
             serializedVersion: 2
-            rgba: 2147483648
+            rgba: 4294967295
           color:
             serializedVersion: 2
-            rgba: 4294967295
+            rgba: 2147483648
           blend: 0
           source:
             rid: -2
@@ -309,6 +310,48 @@ MonoBehaviour:
           sliceScale: 1
           outlineImage: 0
         feather: 0
+--- !u!114 &6100636352400189801
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3690477209157164804}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000dd1ddeaf85594783e77941cbd9216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniValues::LightSide.UniStyles
+  roles:
+  - rid: 3526326480998642043
+  host: {fileID: 0}
+  bindings:
+    entries:
+    - rid: 1254121702301220363
+  states:
+    rules:
+      items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 3526326480998642043
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Scrim
+        component: {fileID: 2676023765715649195}
+    - rid: 1254121702301220363
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Scrim
+          node:
+            high: 3889014778401729101
+            low: 9251822144936952122
+          member: paint.color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 37ff88d6c15a5f2c96e3ddcfc8aeedd1
+        opacity: 1
 --- !u!1 &4189795922101691878
 GameObject:
   m_ObjectHideFlags: 0
@@ -1100,7 +1143,7 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 1566698735230148702
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
     - rid: 5529142994415992520
@@ -1474,12 +1517,12 @@ MonoBehaviour:
           id: 3806fbc5f5634a5a93643be0e28e0949
         opacity: 1
     - rid: 5848574362544052334
-      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
         hoverOnTouch: 0
     - rid: 5848575462055680545
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
     - rid: 9051386382611808664

@@ -125,7 +125,10 @@ namespace LightSide.Promo
             foreach (var cue in source) cues.Add(cue.Offset(offset));
         }
 
-        /// <summary>Creates the slide's content. Called once per build, on an empty hierarchy.</summary>
+        /// <summary>
+        /// Creates the slide's content. Called once per build, on an empty hierarchy; no scene or build saves what it
+        /// creates.
+        /// </summary>
         protected abstract void OnBuild(Stage stage);
 
         /// <summary>
@@ -142,6 +145,7 @@ namespace LightSide.Promo
             script = null;
 
             var node = stage.Node("Content", Rect);
+            node.gameObject.hideFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
             stage.Fit(node);
             try
             {

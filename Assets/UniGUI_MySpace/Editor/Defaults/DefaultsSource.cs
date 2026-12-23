@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using LightSide;
 using UnityEditor;
 
 namespace UniGUIDefaults
@@ -20,12 +23,9 @@ namespace UniGUIDefaults
         {
             "Shape" or "World Shape" => Shapes + file + ".prefab",
             _ when IsCollection(file) => Values + file + ".asset",
-            GlyphsFile => Controls + file + ".asset",
+            "UniGUI Glyphs" => Controls + file + ".asset",
             _ => Controls + file + ".prefab",
         };
-
-        /// <summary>The default glyph set, kept beside the control prefabs that reference it.</summary>
-        public const string GlyphsFile = "UniGUI Glyphs";
 
         private static bool IsCollection(string file) => file is "UniGUI Theme" or "UniGUI Motion";
 
@@ -47,14 +47,52 @@ namespace UniGUIDefaults
             return Path.GetDirectoryName(sibling)?.Replace('\\', '/') + "/" + file + Path.GetExtension(Hidden(file));
         }
 
+        /// <summary>
+        /// Publishes every default the package holds. Answers how many were published, then one line with the reason for
+        /// each that was refused.
+        /// </summary>
+        public static string[] PublishAll()
+        {
+            var lines = new List<string>();
+            var published = 0;
+            foreach (var folder in new[] { Controls, Shapes, Values })
+            foreach (var path in Directory.GetFiles(FileUtil.GetPhysicalPath(folder)))
+            {
+                if (Path.GetExtension(path) is not (".prefab" or ".asset")) continue;
+                try
+                {
+                    Publish(Path.GetFileNameWithoutExtension(path));
+                    published++;
+                }
+                catch (InvalidOperationException refusal)
+                {
+                    lines.Add(refusal.Message);
+                }
+            }
+            lines.Insert(0, $"published {published}, refused {lines.Count}");
+            return lines.ToArray();
+        }
+
         /// <summary>Copies the project copy of <paramref name="file"/> over its hidden file, and its .meta when the package had none.</summary>
+        /// <exception cref="InvalidOperationException">The default has no project copy, or the copy names a managed type that no longer exists.</exception>
         public static void Publish(string file)
         {
             var source = Author(file);
+            var missing = MissingTypes(source);
+            if (missing.Length > 0)
+                throw new InvalidOperationException(
+                    $"[Lab] {file} is not published: its project copy names missing types, which the next migration pass has to convert: {string.Join(", ", missing)}.");
             var target = FileUtil.GetPhysicalPath(Hidden(file));
             File.Copy(source, target, true);
             if (!File.Exists(target + ".meta")) File.Copy(source + ".meta", target + ".meta");
         }
+
+        private static string[] MissingTypes(string path) => UnityYaml.ParseDocuments(File.ReadAllText(path))
+            .SelectMany(document => ManagedReferenceReader.Read(document).Values.Select(reference => reference.Type)
+                .Concat(document.ManagedReferenceOverrides().Select(reference => reference.Type)))
+            .Where(type => type.Class.Length > 0 && Type.GetType(
+                (type.Namespace.Length > 0 ? type.Namespace + "." : "") + type.Class.Replace('/', '+') + ", " + type.Assembly) == null)
+            .Select(type => type.Identity).Distinct().ToArray();
 
         private static string Guid(string file)
         {

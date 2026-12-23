@@ -2,6 +2,7 @@ using System.Text;
 using LightSide;
 using LightSide.Benchmark;
 using UnityEngine;
+using Tooltip = UnityEngine.TooltipAttribute;
 
 /// <summary>The text the glyph-rasterization benchmarks draw for one font pair.</summary>
 public enum GlyphCorpus

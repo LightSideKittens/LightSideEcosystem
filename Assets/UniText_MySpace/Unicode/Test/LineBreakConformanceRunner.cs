@@ -5,18 +5,13 @@ using System.Text;
 using LightSide;
 
 
-internal sealed class LineBreakConformanceRunner
+internal sealed unsafe class LineBreakConformanceRunner
 {
-    private readonly LineBreakAlgorithm algorithm;
+    private readonly UnicodeDataProvider provider;
 
-    public LineBreakConformanceRunner()
+    public LineBreakConformanceRunner(UnicodeDataProvider provider)
     {
-        algorithm = new LineBreakAlgorithm();
-    }
-
-    public LineBreakConformanceRunner(LineBreakAlgorithm algorithm)
-    {
-        this.algorithm = algorithm ?? throw new ArgumentNullException(nameof(algorithm));
+        this.provider = provider ?? throw new ArgumentNullException(nameof(provider));
     }
 
 
@@ -58,10 +53,12 @@ internal sealed class LineBreakConformanceRunner
 
             summary.totalEvaluatedTests++;
 
-            LineBreakType[] actualBreakTypes;
+            var actualBreakTypes = new LineBreakType[codePoints.Length + 1];
             try
             {
-                actualBreakTypes = algorithm.GetBreakOpportunities(codePoints);
+                fixed (int* cp = codePoints)
+                fixed (LineBreakType* bp = actualBreakTypes)
+                    UniTextLineBreakBurst.Resolve(cp, codePoints.Length, provider.Tables, (byte*)bp);
             }
             catch (Exception ex)
             {

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace LightSide.Promo
@@ -15,28 +14,17 @@ namespace LightSide.Promo
     [AddComponentMenu(PromoMenu.AddComponent.Scenes + nameof(GuiMotionScene))]
     public sealed partial class GuiMotionScene : GuiKitSection
     {
-        [SerializeField] private string lead = "Animated";
-
-        /// <summary>The headline's last word for each beat in order: the chat's reactions, the season's reward and the controls' icons.</summary>
-        [SerializeField] private string[] words = { "reactions.", "rewards.", "icons." };
-
-        [SerializeField] private string promise = "Lottie, right inside the UI.";
-
         /// <summary>The reactions the chat offers, in the order they stand; the third is the one picked.</summary>
         [SerializeField] private LottieAsset[] reactions = Array.Empty<LottieAsset>();
 
         /// <summary>The reward's animations: the party popper, then the star each earned star bursts with.</summary>
         [SerializeField] private LottieAsset[] rewards = Array.Empty<LottieAsset>();
 
-        private static readonly Link[] links = { Link.Rise, Link.Whip, Link.Drop, Link.Whip };
-
-        protected override string Lead => lead;
-
-        protected override IReadOnlyList<string> Words => words;
-
-        protected override string Promise => promise;
-
-        protected override IReadOnlyList<Link> Links => links;
+        /// <summary>Sets the section's default headline, with the last word for each beat in order: the chat's reactions, the season's reward and the controls' icons.</summary>
+        public GuiMotionScene() : base("Animated", new[] { "reactions.", "rewards.", "icons." }, "Lottie, right inside the UI.",
+            Link.Rise, Link.Whip, Link.Drop, Link.Whip)
+        {
+        }
 
         protected override Part[] BuildBoards(Stage stage)
         {

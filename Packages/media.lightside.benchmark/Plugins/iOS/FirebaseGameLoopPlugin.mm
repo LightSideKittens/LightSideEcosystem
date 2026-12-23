@@ -68,9 +68,4 @@ extern "C"
     {
         return _isGameLoopLaunch;
     }
-
-    void FirebaseGameLoop_ClearLaunchURL()
-    {
-        _launchURL = nil;
-    }
 }

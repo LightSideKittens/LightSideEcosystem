@@ -302,18 +302,18 @@ public sealed class ClockAndPhaseScenario : MoveItPlaygroundScenario
     public override void Exit() => Time.timeScale = restoreTimeScale;
 }
 
-/// <summary>Group time scales and bulk control through labels, which is how a whole layer is governed at once.</summary>
+/// <summary>A scaled time source and bulk control through labels, which is how a whole layer is governed at once.</summary>
 [Serializable]
 public sealed class GroupAndLabelScenario : MoveItPlaygroundScenario
 {
-    private const string slowGroup = "Playground.Slow";
+    private static readonly PlaybackTimeSource slow = PlaybackTime.Define("Playground.Slow", PlaybackClock.Scaled);
     private const string cullLabel = "playground.cull";
     private float nextCull;
 
-    public override string Title => "Groups and labels";
+    public override string Title => "Time sources and labels";
 
     public override string Watch =>
-        "The lower row sits in a group whose scale oscillates; the labeled row is culled and rebuilt in bulk.";
+        "The upper row runs on a time source whose scale oscillates; the labeled row is culled and rebuilt in bulk.";
 
     public override void Enter(MoveItStage stage)
     {
@@ -323,17 +323,17 @@ public sealed class GroupAndLabelScenario : MoveItPlaygroundScenario
             var cube = stage.Spawn(PrimitiveType.Cube, origin, new Color(0.6f, 0.8f, 1f), $"Grouped{i}");
             cube.localScale = Vector3.one * 0.5f;
             cube.MoveYTo(origin.y + 1.2f, SineInOut.Over(1f))
-                .InGroup(slowGroup).Loop();
+                .On(slow).Loop();
         }
 
         Rebuild(stage);
         nextCull = 2f;
-        stage.Say("group scale drives one row; the other answers to a label");
+        stage.Say("time source scale drives one row; the other answers to a label");
     }
 
     public override void Tick(MoveItStage stage)
     {
-        MoveItGroups.SetScale(slowGroup, Mathf.Abs(Mathf.Sin(stage.Elapsed * 0.5f)) * 1.8f + 0.05f);
+        PlaybackTime.SetScale(slow, Mathf.Abs(Mathf.Sin(stage.Elapsed * 0.5f)) * 1.8f + 0.05f);
 
         if (stage.Elapsed < nextCull) return;
         nextCull = stage.Elapsed + 2f;
@@ -355,7 +355,7 @@ public sealed class GroupAndLabelScenario : MoveItPlaygroundScenario
         }
     }
 
-    public override void Exit() => MoveItGroups.SetScale(slowGroup, 1f);
+    public override void Exit() => PlaybackTime.SetScale(slow, 1f);
 }
 
 /// <summary>Two motions claiming one channel of one transform, so priority has to pick a winner every frame.</summary>

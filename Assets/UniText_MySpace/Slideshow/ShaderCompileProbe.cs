@@ -47,7 +47,7 @@ public sealed class ShaderCompileProbe
             ("UI/Default (Unity)", new Material(Canvas.GetDefaultCanvasMaterial().shader)),
         };
         var world = LightSideRendering.Shaders.Find(LightSideRendering.Shaders.World) != null;
-        var worldLit = world && LightSideRendering.Shaders.Find(LightSideRendering.Shaders.WorldLit) != null;
+        var worldLit = world && LightSideRenderingSettings.IncludeLitShaders;
         foreach (var tier in LightestFirst)
             if (InBuild(tier))
                 materials.Add(($"{LightSideRendering.Shaders.Ui} {tier}", new Material(LightSideMaterials.Ui(tier))));

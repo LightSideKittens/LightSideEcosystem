@@ -5,7 +5,7 @@ using System.Text;
 using LightSide;
 
 
-internal sealed class ScriptConformanceRunner
+internal sealed unsafe class ScriptConformanceRunner
 {
     private readonly UnicodeDataProvider dataProvider;
 
@@ -82,12 +82,8 @@ internal sealed class ScriptConformanceRunner
 
     #region Analyzer Tests - ScriptAnalyzerTest.txt validation
 
-    public ScriptAnalyzerTestSummary RunAnalyzerTests(ScriptAnalyzer analyzer, string testFileContent,
-        int maxFailuresToLog = 20)
+    public ScriptAnalyzerTestSummary RunAnalyzerTests(string testFileContent, int maxFailuresToLog = 20)
     {
-        if (analyzer == null)
-            throw new ArgumentNullException(nameof(analyzer));
-
         var summary = new ScriptAnalyzerTestSummary();
 
         if (string.IsNullOrEmpty(testFileContent))
@@ -135,7 +131,9 @@ internal sealed class ScriptConformanceRunner
 
             try
             {
-                analyzer.Analyze(codepoints, scriptsBuffer);
+                fixed (int* cp = codepoints)
+                fixed (UnicodeScript* sp = scriptsBuffer)
+                    UniTextScriptBurst.Resolve(cp, codepoints.Length, dataProvider.Tables, (byte*)sp);
                 var actualScripts = scriptsBuffer.AsSpan(0, codepoints.Length);
 
                 if (actualScripts.Length != expectedScripts.Length)

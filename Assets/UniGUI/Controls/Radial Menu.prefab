@@ -518,12 +518,12 @@ MonoBehaviour:
           id: fbd266b3b39e5a9caec2b9f847b4c553
         opacity: 1
     - rid: 2231771964501828288
-      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
         hoverOnTouch: 0
     - rid: 2231773064013456499
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
     - rid: 2663072062668182904
@@ -1130,12 +1130,12 @@ MonoBehaviour:
           id: 3806fbc5f5634a5a93643be0e28e0949
         opacity: 1
     - rid: 4263307666616103388
-      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
         hoverOnTouch: 0
     - rid: 4263308766127731599
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
     - rid: 4491103513437355782
@@ -1896,12 +1896,12 @@ MonoBehaviour:
           id: 3806fbc5f5634a5a93643be0e28e0949
         opacity: 1
     - rid: 9190653814254471396
-      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
         hoverOnTouch: 0
     - rid: 9190654913766099607
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
 --- !u!114 &2704654943416327993
@@ -3010,12 +3010,12 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 708449208552310644
-      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
         hoverOnTouch: 0
     - rid: 708450308063938855
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
     - rid: 2279046206839998126
@@ -3665,6 +3665,7 @@ GameObject:
   - component: {fileID: 4453754825441536678}
   - component: {fileID: 8659650869518402486}
   - component: {fileID: 5137809263423809517}
+  - component: {fileID: 1419474648216673624}
   m_Layer: 5
   m_Name: Scrim
   m_TagString: Untagged
@@ -3773,10 +3774,10 @@ MonoBehaviour:
         paint:
           tint:
             serializedVersion: 2
-            rgba: 2147483648
+            rgba: 4294967295
           color:
             serializedVersion: 2
-            rgba: 4294967295
+            rgba: 2147483648
           blend: 0
           source:
             rid: -2
@@ -3786,6 +3787,48 @@ MonoBehaviour:
           sliceScale: 1
           outlineImage: 0
         feather: 0
+--- !u!114 &1419474648216673624
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6407588363770510371}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000dd1ddeaf85594783e77941cbd9216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniValues::LightSide.UniStyles
+  roles:
+  - rid: 3764965257765546489
+  host: {fileID: 0}
+  bindings:
+    entries:
+    - rid: 1363060189077022009
+  states:
+    rules:
+      items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 3764965257765546489
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Scrim
+        component: {fileID: 5137809263423809517}
+    - rid: 1363060189077022009
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Scrim
+          node:
+            high: 8596926208160715005
+            low: 2927432329704755539
+          member: paint.color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 37ff88d6c15a5f2c96e3ddcfc8aeedd1
+        opacity: 1
 --- !u!1 &7011513713855160907
 GameObject:
   m_ObjectHideFlags: 0
@@ -4368,12 +4411,12 @@ MonoBehaviour:
           id: fbd266b3b39e5a9caec2b9f847b4c553
         opacity: 1
     - rid: 5080248435677505936
-      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
         hoverOnTouch: 0
     - rid: 5080249535189134147
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
 --- !u!114 &1584538549879278306
@@ -4980,12 +5023,12 @@ MonoBehaviour:
           id: fbd266b3b39e5a9caec2b9f847b4c553
         opacity: 1
     - rid: 7637940591019904160
-      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
         hoverOnTouch: 0
     - rid: 7637941690531532371
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
 --- !u!114 &359172968741604952
@@ -5592,12 +5635,12 @@ MonoBehaviour:
           id: 1503e8a9514c4e089938b311339a45f7
         opacity: 1
     - rid: 7428863370493006272
-      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
         hoverOnTouch: 0
     - rid: 7428864470004634483
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
 --- !u!114 &3901116146937184540
@@ -5704,7 +5747,7 @@ MonoBehaviour:
     - rid: -2
       type: {class: , ns: , asm: }
     - rid: 5166184983477322920
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
     - rid: 5682195833600718083
@@ -6383,12 +6426,12 @@ MonoBehaviour:
           id: 3806fbc5f5634a5a93643be0e28e0949
         opacity: 1
     - rid: 7921548399818430988
-      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: PointerStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
         hoverOnTouch: 0
     - rid: 7921549499330059199
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
 --- !u!114 &9019736388669792018

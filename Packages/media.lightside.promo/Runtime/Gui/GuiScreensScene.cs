@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace LightSide.Promo
@@ -14,22 +13,11 @@ namespace LightSide.Promo
     [AddComponentMenu(PromoMenu.AddComponent.Scenes + nameof(GuiScreensScene))]
     public sealed partial class GuiScreensScene : GuiKitSection
     {
-        [SerializeField] private string lead = "Whole";
-
-        /// <summary>The headline's last word for each screen in order: the menu, the settings, the inventory and the shop.</summary>
-        [SerializeField] private string[] words = { "menus.", "settings.", "inventories.", "shops." };
-
-        [SerializeField] private string promise = "Built from the same kit.";
-
-        private static readonly Link[] links = { Link.Rise, Link.Push, Link.Whip, Link.Push, Link.Dive };
-
-        protected override string Lead => lead;
-
-        protected override IReadOnlyList<string> Words => words;
-
-        protected override string Promise => promise;
-
-        protected override IReadOnlyList<Link> Links => links;
+        /// <summary>Sets the section's default headline, with the last word for each screen in order: the menu, the settings, the inventory and the shop.</summary>
+        public GuiScreensScene() : base("Whole", new[] { "menus.", "settings.", "inventories.", "shops." }, "Built from the same kit.",
+            Link.Rise, Link.Push, Link.Whip, Link.Push, Link.Dive)
+        {
+        }
 
         protected override Part[] BuildBoards(Stage stage) => new Part[]
         {

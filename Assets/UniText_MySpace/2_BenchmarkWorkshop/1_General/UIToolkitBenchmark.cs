@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using Debug = UnityEngine.Debug;
 using FontAsset = UnityEngine.TextCore.Text.FontAsset;
+using Tooltip = UnityEngine.TooltipAttribute;
 
 /// <summary>
 /// UI Toolkit half of the text benchmark. A text is one <see cref="Label"/>, or, where the corpus mixes base directions,

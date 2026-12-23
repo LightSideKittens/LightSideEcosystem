@@ -1,6 +1,6 @@
-#if UNITY_EDITOR
 using System;
 using System.IO;
+using LightSide;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -98,7 +98,7 @@ public static class CIBuildSettings
             if (debugArg == "true")
             {
                 EnableDebug();
-                Debug.Log("[CIBuildSettings] Benchmark build with UNITEXT_DEBUG — diagnostic run, timings are polluted by logging");
+                Debug.Log("[CIBuildSettings] Benchmark build with LIGHTSIDE_DEBUG — diagnostic run, timings are polluted by logging");
             }
             else
             {
@@ -193,90 +193,28 @@ public static class CIBuildSettings
     public static void SetHighStripping()
     {
         foreach (var target in AllTargets)
-            SetStrippingLevel(target, ManagedStrippingLevel.High);
+            PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.FromBuildTargetGroup(target), ManagedStrippingLevel.High);
 
         Debug.Log("[CIBuildSettings] Managed Stripping Level set to High for all platforms");
     }
 
-    [MenuItem(MenuRoot + "Enable UNITEXT_DEBUG")]
-    public static void EnableDebug()
-    {
-        SetDefineSymbol("UNITEXT_DEBUG", true);
-        SetDefineSymbol("LIGHTSIDE_DEBUG", true);
-    }
+    [MenuItem(MenuRoot + "Enable LIGHTSIDE_DEBUG")]
+    public static void EnableDebug() => ScriptingDefines.SetDefined("LIGHTSIDE_DEBUG", true);
 
-    [MenuItem(MenuRoot + "Disable UNITEXT_DEBUG")]
-    public static void DisableDebug()
-    {
-        SetDefineSymbol("UNITEXT_DEBUG", false);
-        SetDefineSymbol("LIGHTSIDE_DEBUG", false);
-    }
+    [MenuItem(MenuRoot + "Disable LIGHTSIDE_DEBUG")]
+    public static void DisableDebug() => ScriptingDefines.SetDefined("LIGHTSIDE_DEBUG", false);
 
     [MenuItem(MenuRoot + "Enable LIGHTSIDE_BENCHMARK")]
-    public static void EnableBenchmark() => SetDefineSymbol("LIGHTSIDE_BENCHMARK", true);
+    public static void EnableBenchmark() => ScriptingDefines.SetDefined("LIGHTSIDE_BENCHMARK", true);
 
     [MenuItem(MenuRoot + "Disable LIGHTSIDE_BENCHMARK")]
-    public static void DisableBenchmark() => SetDefineSymbol("LIGHTSIDE_BENCHMARK", false);
+    public static void DisableBenchmark() => ScriptingDefines.SetDefined("LIGHTSIDE_BENCHMARK", false);
 
     [MenuItem(MenuRoot + "Enable UNITEXT_SLIDESHOW")]
-    public static void EnableSlideshow() => SetDefineSymbol("UNITEXT_SLIDESHOW", true);
+    public static void EnableSlideshow() => ScriptingDefines.SetDefined("UNITEXT_SLIDESHOW", true);
 
     [MenuItem(MenuRoot + "Disable UNITEXT_SLIDESHOW")]
-    public static void DisableSlideshow() => SetDefineSymbol("UNITEXT_SLIDESHOW", false);
-
-    private static void SetDefineSymbol(string symbol, bool enabled)
-    {
-        foreach (var target in AllTargets)
-        {
-            var defines = GetDefines(target);
-
-            if (enabled)
-            {
-                if (!defines.Contains(symbol))
-                {
-                    defines = string.IsNullOrEmpty(defines) ? symbol : defines + ";" + symbol;
-                    SetDefines(target, defines);
-                }
-            }
-            else
-            {
-                if (defines.Contains(symbol))
-                {
-                    defines = defines.Replace(";" + symbol, "").Replace(symbol + ";", "").Replace(symbol, "");
-                    SetDefines(target, defines);
-                }
-            }
-        }
-
-        Debug.Log($"[CIBuildSettings] {symbol} {(enabled ? "added to" : "removed from")} all platforms");
-    }
-
-    private static void SetStrippingLevel(BuildTargetGroup target, ManagedStrippingLevel level)
-    {
-#if UNITY_2021_2_OR_NEWER
-        PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.FromBuildTargetGroup(target), level);
-#else
-        PlayerSettings.SetManagedStrippingLevel(target, level);
-#endif
-    }
-
-    private static string GetDefines(BuildTargetGroup target)
-    {
-#if UNITY_2021_2_OR_NEWER
-        return PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(target));
-#else
-        return PlayerSettings.GetScriptingDefineSymbolsForGroup(target);
-#endif
-    }
-
-    private static void SetDefines(BuildTargetGroup target, string defines)
-    {
-#if UNITY_2021_2_OR_NEWER
-        PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(target), defines);
-#else
-        PlayerSettings.SetScriptingDefineSymbolsForGroup(target, defines);
-#endif
-    }
+    public static void DisableSlideshow() => ScriptingDefines.SetDefined("UNITEXT_SLIDESHOW", false);
 
     /// <summary>CI WebGPU builds list WebGPU as the only Web graphics API, so a browser without WebGPU fails the run instead of falling back to WebGL2.</summary>
     private static void SetWebGpuOnly()
@@ -356,4 +294,3 @@ sealed class CIUrpGlobalSettingsVersion : IPreprocessBuildWithReport
         }
     }
 }
-#endif

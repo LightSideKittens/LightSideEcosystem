@@ -19,7 +19,6 @@ namespace LightSide.Promo
         private void BuildCard(Stage stage)
         {
             labels.Clear();
-            settled.Clear();
             var at = new Vector2(0f, contentCenter + contentHeight * CardRise);
             card = stage.Shape("Settings Card", stage.Root, ShapeKind.RoundedRect, CardRadius);
             stage.Box(card.Rect, at, CardSize);
@@ -36,35 +35,35 @@ namespace LightSide.Promo
             Label(stage, holder, "Audio & display", 13f, "InkDim", new Vector2(left, half.y - 54f), 0f);
 
             var row = half.y - 100f;
-            var music = Kit.Spawn(switchPrefab, holder, palette);
+            var music = Kit.Spawn(Kit.Find(kit, "Switch"), holder, palette);
             Kit.Relabel(music, "Switch", "Music");
             Kit.Place(music, new Vector2(left, row), 0f);
-            var subtitles = Kit.Spawn(checkboxPrefab, holder, palette);
+            var subtitles = Kit.Spawn(Kit.Find(kit, "Checkbox"), holder, palette);
             Kit.Relabel(subtitles, "Checkbox", "Subtitles");
             Kit.Place(subtitles, new Vector2(right, row), 1f);
 
             row -= RowStep;
             Label(stage, holder, "Volume", 15f, "Ink", new Vector2(left, row), 0f);
-            var slider = Kit.Spawn(sliderPrefab, holder, palette);
+            var slider = Kit.Spawn(Kit.Find(kit, "Slider"), holder, palette);
             Kit.Place(slider, new Vector2(right, row), 1f);
-            settled.Add((slider.GetComponentInChildren<UniRange>(true), 0.72f));
+            volume = slider.GetComponent<UniRange>();
 
             row -= RowStep;
             Label(stage, holder, "Difficulty", 15f, "Ink", new Vector2(left, row), 0f);
-            var segmented = Kit.Spawn(segmentedPrefab, holder, palette);
+            var segmented = Kit.Spawn(Kit.Find(kit, "Segmented Control"), holder, palette);
             Kit.Relabel(segmented, "Option 1", "Easy");
             Kit.Relabel(segmented, "Option 2", "Normal");
             Kit.Relabel(segmented, "Option 3", "Hard");
             Kit.Place(segmented, new Vector2(right, row), 1f);
-            settled.Add((segmented.GetComponentInChildren<UniRange>(true), 1f));
+            difficulty = segmented.GetComponent<UniChoice>();
 
             row -= RowStep;
             Label(stage, holder, "Update", 15f, "Ink", new Vector2(left, row), 0f);
-            var bar = Kit.Spawn(progressPrefab, holder, palette);
+            var bar = Kit.Spawn(Kit.Find(kit, "Progress Bar"), holder, palette);
             Kit.Place(bar, new Vector2(right, row), 1f);
             progress = bar.GetComponentInChildren<UniShapeValue>(true);
 
-            var save = Kit.Spawn(buttonPrefab, holder, palette);
+            var save = Kit.Spawn(Kit.Find(kit, "Button"), holder, palette);
             Kit.Relabel(save, "Button", "Save");
             Kit.Place(save, new Vector2(right, half.y - 42f), 1f);
 
@@ -79,11 +78,7 @@ namespace LightSide.Promo
             var label = stage.Label(parent, text, size, Color.white, edge == 0f ? HAlign.Left : HAlign.Right, stretch: false,
                 face: face);
             label.WordWrap = false;
-            var rect = label.rectTransform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(edge, 0.5f);
-            rect.sizeDelta = new Vector2(320f, size * 1.6f);
-            rect.anchoredPosition = at;
+            stage.Box(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(edge, 0.5f), at, new Vector2(320f, size * 1.6f));
             labels.Add((label, swatch));
             return label;
         }
@@ -106,8 +101,8 @@ namespace LightSide.Promo
 
             foreach (var toggle in toggles)
                 if (!toggle.Value) toggle.Value = true;
-            foreach (var (value, at) in settled)
-                if (value.Value != at) value.SnapTo(at);
+            if (volume.Value != VolumeAt) volume.SnapTo(VolumeAt);
+            if (difficulty.Value != DifficultyAt) difficulty.Value = DifficultyAt;
 
             Stage.Solid(card.Fill, palette["Surface"]);
             foreach (var (text, swatch) in labels) text.color = palette[swatch];
@@ -285,6 +280,11 @@ namespace LightSide.Promo
         private const float ControlScale = 2.1f;
 
         private const float Inset = 26f;
+
+        /// <summary>The slider's value and the segment picked on the card, "Normal".</summary>
+        private const float VolumeAt = 0.72f;
+
+        private const int DifficultyAt = 1;
         private const float RowStep = 52f;
 
         private const float DotSize = 56f;

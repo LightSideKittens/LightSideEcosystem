@@ -62,27 +62,22 @@ namespace LightSide.Benchmark
         public static void Install()
         {
             if (installed) return;
-            var loop = PlayerLoop.GetCurrentPlayerLoop();
-            Insert(ref loop, typeof(UnityEngine.PlayerLoop.Initialization), null, false,
-                typeof(StartMarker), BeginFrame);
-            Insert(ref loop, typeof(UnityEngine.PlayerLoop.PreLateUpdate), null, false,
-                typeof(EndMarker), EndUpdate);
-            Insert(ref loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate),
+#if UNITY_6000_0_OR_NEWER
+            var canvasEnd = LoopSystem(PlayerLoop.GetCurrentPlayerLoop(), typeof(UnityEngine.PlayerLoop.PostLateUpdate),
+                "UIElementsRepaintPanels");
+#else
+            var canvasEnd = typeof(UnityEngine.PlayerLoop.PostLateUpdate.PlayerUpdateCanvases);
+#endif
+            CoreLoop.AddLoopSystem(typeof(UnityEngine.PlayerLoop.Initialization), null, true, typeof(StartMarker), BeginFrame);
+            CoreLoop.AddLoopSystem(typeof(UnityEngine.PlayerLoop.PreLateUpdate), null, true, typeof(EndMarker), EndUpdate);
+            CoreLoop.AddLoopSystem(typeof(UnityEngine.PlayerLoop.PostLateUpdate),
                 typeof(UnityEngine.PlayerLoop.PostLateUpdate.PlayerUpdateCanvases), false,
                 typeof(CanvasStartMarker), BeginCanvas);
-#if UNITY_6000_0_OR_NEWER
-            Insert(ref loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate),
-                LoopSystem(loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate), "UIElementsRepaintPanels"), true,
+            CoreLoop.AddLoopSystem(typeof(UnityEngine.PlayerLoop.PostLateUpdate), canvasEnd, true,
                 typeof(CanvasEndMarker), EndCanvas);
-#else
-            Insert(ref loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate),
-                typeof(UnityEngine.PlayerLoop.PostLateUpdate.PlayerUpdateCanvases), true,
-                typeof(CanvasEndMarker), EndCanvas);
-#endif
-            Insert(ref loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate),
+            CoreLoop.AddLoopSystem(typeof(UnityEngine.PlayerLoop.PostLateUpdate),
                 typeof(UnityEngine.PlayerLoop.PostLateUpdate.PresentAfterDraw), false,
                 typeof(FrameEndMarker), EndFrame);
-            PlayerLoop.SetPlayerLoop(loop);
             installed = true;
         }
 
@@ -90,13 +85,11 @@ namespace LightSide.Benchmark
         public static void Uninstall()
         {
             if (!installed) return;
-            var loop = PlayerLoop.GetCurrentPlayerLoop();
-            Remove(ref loop, typeof(UnityEngine.PlayerLoop.Initialization), typeof(StartMarker));
-            Remove(ref loop, typeof(UnityEngine.PlayerLoop.PreLateUpdate), typeof(EndMarker));
-            Remove(ref loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate), typeof(CanvasStartMarker));
-            Remove(ref loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate), typeof(CanvasEndMarker));
-            Remove(ref loop, typeof(UnityEngine.PlayerLoop.PostLateUpdate), typeof(FrameEndMarker));
-            PlayerLoop.SetPlayerLoop(loop);
+            CoreLoop.RemoveLoopSystem(typeof(StartMarker));
+            CoreLoop.RemoveLoopSystem(typeof(EndMarker));
+            CoreLoop.RemoveLoopSystem(typeof(CanvasStartMarker));
+            CoreLoop.RemoveLoopSystem(typeof(CanvasEndMarker));
+            CoreLoop.RemoveLoopSystem(typeof(FrameEndMarker));
             installed = false;
         }
 
@@ -132,57 +125,6 @@ namespace LightSide.Benchmark
                         if (child.type != null && child.type.Name == name)
                             return child.type;
             throw new InvalidOperationException($"The player loop is missing {phaseType.Name}.{name}.");
-        }
-
-        internal static void Insert(ref PlayerLoopSystem root, Type phaseType, Type anchorType, bool afterAnchor,
-            Type markerType, PlayerLoopSystem.UpdateFunction callback)
-        {
-            var phases = root.subSystemList;
-            for (var i = 0; i < phases.Length; i++)
-            {
-                if (phases[i].type != phaseType) continue;
-                var children = phases[i].subSystemList ?? Array.Empty<PlayerLoopSystem>();
-                var at = children.Length;
-                if (anchorType != null)
-                {
-                    at = -1;
-                    for (var j = 0; j < children.Length; j++)
-                        if (children[j].type == anchorType)
-                        {
-                            at = afterAnchor ? j + 1 : j;
-                            break;
-                        }
-                    if (at < 0)
-                        throw new InvalidOperationException(
-                            $"The player loop is missing {phaseType.Name}.{anchorType.Name}.");
-                }
-                var grown = new PlayerLoopSystem[children.Length + 1];
-                Array.Copy(children, grown, at);
-                grown[at] = new PlayerLoopSystem { type = markerType, updateDelegate = callback };
-                Array.Copy(children, at, grown, at + 1, children.Length - at);
-                phases[i].subSystemList = grown;
-                return;
-            }
-            throw new InvalidOperationException($"The player loop is missing its {phaseType.Name} phase.");
-        }
-
-        internal static void Remove(ref PlayerLoopSystem root, Type phaseType, Type markerType)
-        {
-            var phases = root.subSystemList;
-            for (var i = 0; i < phases.Length; i++)
-            {
-                if (phases[i].type != phaseType || phases[i].subSystemList == null) continue;
-                var children = phases[i].subSystemList;
-                for (var j = 0; j < children.Length; j++)
-                {
-                    if (children[j].type != markerType) continue;
-                    var shrunk = new PlayerLoopSystem[children.Length - 1];
-                    Array.Copy(children, shrunk, j);
-                    Array.Copy(children, j + 1, shrunk, j, children.Length - j - 1);
-                    phases[i].subSystemList = shrunk;
-                    break;
-                }
-            }
         }
     }
 }

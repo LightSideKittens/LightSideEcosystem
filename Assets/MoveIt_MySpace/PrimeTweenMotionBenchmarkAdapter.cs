@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using LightSide.Benchmark;
 using PrimeTween;
 using UnityEngine;
@@ -25,7 +24,7 @@ public sealed class PrimeTweenMotionBenchmarkAdapter : MotionBenchmarkAdapter
         "preallocatedTweenAndSequenceHandleArrays");
 
     /// <inheritdoc/>
-    public override IReadOnlyList<string> ProfilerMarkers => markers;
+    public override string[] ProfilerMarkers => markers;
 
     static bool engineConfigured;
 
@@ -334,8 +333,6 @@ public sealed class PrimeTweenMotionBenchmarkAdapter : MotionBenchmarkAdapter
 
     sealed class PrimeTweenCreationContext : MotionBenchmarkCreationContext
     {
-        public override int LiveCount => count;
-
         readonly Transform target;
         readonly Tween[] motions;
         readonly TweenSettings<Vector3> settings;

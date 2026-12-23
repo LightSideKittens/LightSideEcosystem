@@ -21,16 +21,27 @@ internal sealed class UniTextOnlyBuildProcessor : BuildPlayerProcessor
 
     private static void ValidateUniTextOnly()
     {
-        LightSideSettingsProvider.Synchronize();
+        var settings = LightSideSettingsProvider.Synchronize();
         const LightSideShaderFeature expected = LightSideShaderFeature.Glyphs |
             LightSideShaderFeature.RoundedRectangles;
         var actual = LightSideRenderingSettings.ShaderFeatures;
-        var settings = LightSideSettings.Instance;
         using var serializedSettings = new SerializedObject(settings);
-        var serialized = serializedSettings.FindProperty("shaderFeatures");
-        if (actual != expected || serialized.intValue != (int)expected)
-            throw new BuildFailedException($"UniText Only requires {expected}; discovered {actual}, saved {serialized.intValue}.");
+        var saved = SavedShaderFeatures(serializedSettings);
+        if (actual != expected || saved != expected)
+            throw new BuildFailedException($"UniText Only requires {expected}; discovered {actual}, saved {saved}.");
 
-        Debug.Log($"[CI] UniText Only shader profile verified: {actual} ({serialized.intValue}).");
+        Debug.Log($"[CI] UniText Only shader profile verified: {actual} ({(int)saved}).");
+    }
+
+    private static LightSideShaderFeature SavedShaderFeatures(SerializedObject settings)
+    {
+        var sections = settings.FindProperty("sections");
+        for (var i = 0; i < sections.arraySize; i++)
+        {
+            var section = sections.GetArrayElementAtIndex(i);
+            if (section.managedReferenceValue is LightSideRenderingSettings)
+                return (LightSideShaderFeature)section.FindPropertyRelative("shaderFeatures").intValue;
+        }
+        throw new BuildFailedException("UniText Only requires the rendering section of LightSideSettings.");
     }
 }

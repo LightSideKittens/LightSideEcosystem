@@ -19,7 +19,9 @@ namespace LightSide.Promo
     [AddComponentMenu(PromoMenu.AddComponent.Scenes + nameof(GuiFinaleScene))]
     public sealed class GuiFinaleScene : Slide
     {
-        [SerializeField] private string count = "63 controls.";
+        /// <summary>The line slammed over the wall; <c>{0}</c> stands for the number of the kit's prefabs.</summary>
+        [SerializeField] private string count = "{0} controls.";
+
         [SerializeField] private string kitLine = "One kit.";
         [SerializeField] private string proof = "Every pixel in this film is UniGUI.";
         [SerializeField] private string wordmark = "UniGUI";
@@ -84,7 +86,7 @@ namespace LightSide.Promo
             scrim = shade.Shape;
 
             lines = stage.Stretch(stage.Node("Lines", stage.Root));
-            countReveal = Slam.Line(stage, lines, count, CountSize, new Vector2(0f, CountSize * 0.62f), false, theme.Text);
+            countReveal = Slam.Line(stage, lines, string.Format(count, kit.Length), CountSize, new Vector2(0f, CountSize * 0.62f), false, theme.Text);
             kitReveal = Slam.Line(stage, lines, kitLine, CountSize, new Vector2(0f, -CountSize * 0.62f), true, theme.Text);
             var note = stage.Label(lines, proof, ProofSize, theme.TextSoft, stretch: false);
             note.WordWrap = false;

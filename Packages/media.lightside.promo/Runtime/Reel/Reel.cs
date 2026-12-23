@@ -27,6 +27,7 @@ namespace LightSide.Promo
         [SerializeReference, TypeSelector] private Theme theme = new Theme();
         [SerializeField] private int fps = 60;
         [SerializeField, Min(1)] private int captureScale = 1;
+        [SerializeField, Range(0f, 1f)] private float shutter;
         [SerializeField] private bool playing = true;
         [SerializeField] private bool loop = true;
         [SerializeField] private float time;
@@ -71,6 +72,12 @@ namespace LightSide.Promo
         /// larger size rather than upscaled.
         /// </remarks>
         public int CaptureScale => Mathf.Max(1, captureScale);
+
+        /// <summary>
+        /// How long the shutter stays open in a captured frame, as a fraction of the frame's duration: 0.5 is a 180-degree
+        /// shutter, 0 captures without motion blur.
+        /// </summary>
+        public float Shutter => Mathf.Clamp01(shutter);
 
         /// <summary>Total length in seconds: the sum of every slide's duration.</summary>
         public float Duration

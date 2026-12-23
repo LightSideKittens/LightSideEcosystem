@@ -25,9 +25,8 @@ namespace LightSide.Promo
         /// grows.
         /// </summary>
         /// <remarks>
-        /// A zoom by transform would scale the tangent stream with the shape; the shape is rebuilt larger instead —
-        /// the path, the markers on it and every layer's magnitude multiplied by the same factor — which is a
-        /// genuine re-evaluation at the new size, and the crisp edge is the field itself at five times the pixels.
+        /// The shape is rebuilt larger, not scaled: the path, the markers on it and every layer's magnitude are
+        /// multiplied by the same factor.
         /// </remarks>
         private void PoseZoom(float local)
         {

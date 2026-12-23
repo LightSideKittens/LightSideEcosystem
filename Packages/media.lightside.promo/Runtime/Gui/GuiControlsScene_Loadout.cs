@@ -62,7 +62,7 @@ namespace LightSide.Promo
                     Beat.To(At(WeaponAt), null, Wide(WeaponSize)),
                     Beat.Click("slot", true)
                 };
-                foreach (var index in Sweep) beats.Add(Beat.To(At(WeaponAt + Slice(index) * SweepReach), null, Wide(WheelIcon)));
+                foreach (var index in Sweep) beats.Add(Beat.To(At(FrameMiddle + Slice(index) * SweepReach), null, Wide(WheelIcon)));
                 beats.Add(Beat.Click("pick", true, true));
                 beats.Add(Beat.Wait(MorphFor + GainRead));
                 beats.Add(Beat.To(At(SaveAt), null, Wide(SaveSize.x)));
@@ -161,7 +161,7 @@ namespace LightSide.Promo
 
                 if (open)
                 {
-                    var tip = Native(Pointer.Timeline.Sample(played).Position) - WeaponAt;
+                    var tip = Native(Pointer.Timeline.Sample(played).Position) - FrameMiddle;
                     if (tip.magnitude > ring.DeadZone) ring.Aim(tip);
                 }
 

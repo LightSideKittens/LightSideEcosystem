@@ -9,6 +9,7 @@ using TMPro;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UI;
+using Tooltip = UnityEngine.TooltipAttribute;
 
 /// <summary>A workload measured in one timing launch: its arms are built together and run one at a time in randomized rounds.</summary>
 sealed class ScenarioCase

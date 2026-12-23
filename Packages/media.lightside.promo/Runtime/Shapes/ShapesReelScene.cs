@@ -253,12 +253,6 @@ namespace LightSide.Promo
         /// Adding a layer mid-film would be a structural change per beat and a scene that cannot be scrubbed
         /// backwards; growing a width is a pure function of time. A morph composite hands over to the plain
         /// provider at exactly the outline it ends on, so the swap draws the same pixels on both sides of it.
-        /// <para>
-        /// The hero is never scaled through its transform — it is resized. uGUI transforms the tangent stream by
-        /// the element's local-to-canvas matrix when it batches, and that stream carries the shape's parameters:
-        /// under any scale a star's point count stops being an integer and a polygon's atlas row lands on a
-        /// neighbor's.
-        /// </para>
         /// </remarks>
         private void BuildHero(Stage stage)
         {

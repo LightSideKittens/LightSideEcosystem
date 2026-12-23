@@ -34,8 +34,8 @@ def main():
     removed = sorted(manifests.keys() - retained)
     targets = [manifests[name][0] for name in removed]
     targets.extend(root / "Assets" / folder for folder in (
-        "MoveIt_MySpace", "MoveIt_Playground", "UniShapes", "UniShapes_MySpace",
-        "UniLottie", "UniLottie_MySpace", "UniText_Promo",
+        "MoveIt_MySpace", "MoveIt_Playground", "UniGUI", "UniGUI Prototypes", "UniGUI_MySpace",
+        "UniParticles", "UniParticlesShowcase", "UniShapes_MySpace", "UniText_Promo",
     ))
     targets.extend(path.with_name(path.name + ".meta") for path in list(targets))
     targets = [path for path in targets if path.exists() or path.is_symlink()]

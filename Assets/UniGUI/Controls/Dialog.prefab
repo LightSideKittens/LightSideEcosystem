@@ -344,7 +344,7 @@ MonoBehaviour:
         cycle: 3
         value: 0
     - rid: 5948928996090446258
-      type: {class: HostStateSource, ns: LightSide, asm: LightSide.Core}
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
     - rid: 6607667724661157310
@@ -727,6 +727,7 @@ GameObject:
   - component: {fileID: 2810321439478122895}
   - component: {fileID: 3933172323105341332}
   - component: {fileID: 4499538862419233133}
+  - component: {fileID: 6066566394161461141}
   m_Layer: 5
   m_Name: Scrim
   m_TagString: Untagged
@@ -835,10 +836,10 @@ MonoBehaviour:
         paint:
           tint:
             serializedVersion: 2
-            rgba: 2147483648
+            rgba: 4294967295
           color:
             serializedVersion: 2
-            rgba: 4294967295
+            rgba: 2147483648
           blend: 0
           source:
             rid: -2
@@ -848,6 +849,48 @@ MonoBehaviour:
           sliceScale: 1
           outlineImage: 0
         feather: 0
+--- !u!114 &6066566394161461141
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4240879505096377768}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000dd1ddeaf85594783e77941cbd9216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniValues::LightSide.UniStyles
+  roles:
+  - rid: 7128264562240763669
+  host: {fileID: 0}
+  bindings:
+    entries:
+    - rid: 6131210232122491519
+  states:
+    rules:
+      items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 7128264562240763669
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Scrim
+        component: {fileID: 4499538862419233133}
+    - rid: 6131210232122491519
+      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Scrim
+          node:
+            high: 13493938039382388309
+            low: 8873721270424805052
+          member: paint.color
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 37ff88d6c15a5f2c96e3ddcfc8aeedd1
+        opacity: 1
 --- !u!1 &6708262237819899174
 GameObject:
   m_ObjectHideFlags: 0

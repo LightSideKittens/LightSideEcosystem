@@ -20,24 +20,11 @@ namespace LightSide.Promo
     [AddComponentMenu(PromoMenu.AddComponent.Scenes + nameof(GuiThemeScene))]
     public sealed partial class GuiThemeScene : GuiSection
     {
-        [SerializeField] private string lead = "New";
-
-        /// <summary>The headline's last word for each beat in order: accent, theme.</summary>
-        [SerializeField] private string[] words = { "accent.", "theme." };
-
-        [SerializeField] private string promise = "One palette. Every control follows.";
-
         /// <summary>The UniGUI theme whose Dark and Light modes the scene mixes between.</summary>
         [SerializeField] private VariableCollection themeColors;
 
-        [SerializeField] private GameObject switchPrefab;
-        [SerializeField] private GameObject checkboxPrefab;
-        [SerializeField] private GameObject sliderPrefab;
-        [SerializeField] private GameObject segmentedPrefab;
-        [SerializeField] private GameObject progressPrefab;
-        [SerializeField] private GameObject buttonPrefab;
-
-        private static readonly Link[] links = { Link.Rise, Link.Match, Link.Whip };
+        /// <summary>The kit's control prefabs, found by name.</summary>
+        [SerializeField] private GameObject[] kit = Array.Empty<GameObject>();
 
         /// <summary>The swatches that carry the accent; every other swatch follows the dark and light palettes alone.</summary>
         private static readonly string[] AccentSwatches = { "Accent", "AccentSoft", "Focus" };
@@ -52,22 +39,18 @@ namespace LightSide.Promo
         private UniShapeValue progress;
         private readonly List<UniToggle> toggles = new();
 
-        /// <summary>The value controls and the value each one holds.</summary>
-        private readonly List<(UniRange value, float at)> settled = new();
+        private UniRange volume;
+        private UniChoice difficulty;
 
-        protected override string Lead => lead;
-
-        protected override IReadOnlyList<string> Words => words;
-
-        protected override string Promise => promise;
-
-        protected override IReadOnlyList<Link> Links => links;
+        /// <summary>Sets the section's default headline, with the last word for each beat in order: accent, theme.</summary>
+        public GuiThemeScene() : base("New", new[] { "accent.", "theme." }, "One palette. Every control follows.",
+            Link.Rise, Link.Match, Link.Whip)
+        {
+        }
 
         protected override Part[] BuildParts(Stage stage)
         {
             if (!themeColors) throw new InvalidOperationException($"[Promo] '{name}' needs its theme colors assigned.");
-            if (!switchPrefab || !checkboxPrefab || !sliderPrefab || !segmentedPrefab || !progressPrefab || !buttonPrefab)
-                throw new InvalidOperationException($"[Promo] '{name}' needs every control prefab assigned.");
 
             BuildPalette();
             BuildCard(stage);

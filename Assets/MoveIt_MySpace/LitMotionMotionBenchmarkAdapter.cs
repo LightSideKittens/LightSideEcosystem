@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using LightSide.Benchmark;
 using LitMotion;
 using LitMotion.Adapters;
@@ -26,9 +25,6 @@ public sealed class LitMotionMotionBenchmarkAdapter : MotionBenchmarkAdapter
         "directPublicApi",
         "EnsureStorageCapacityPerValueAdapterAcrossSchedulers",
         "preallocatedMotionHandleAndSequenceRootArrays");
-
-    /// <inheritdoc/>
-    public override IReadOnlyList<string> ProfilerMarkers => Array.Empty<string>();
 
     /// <inheritdoc/>
     public override string UnsupportedReason(in MotionBenchmarkSpec spec) => spec.UnsupportedBaselineTimingReason();
@@ -340,8 +336,6 @@ public sealed class LitMotionMotionBenchmarkAdapter : MotionBenchmarkAdapter
 
     sealed class LitMotionCreationContext : MotionBenchmarkCreationContext
     {
-        public override int LiveCount => count;
-
         readonly Transform target;
         readonly MotionHandle[] motions;
         readonly MotionBenchmarkSpec spec;

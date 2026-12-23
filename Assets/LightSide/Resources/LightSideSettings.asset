@@ -12,94 +12,80 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56afb031aa9a03b46a27c0ff82add1fb, type: 3}
   m_Name: LightSideSettings
   m_EditorClassIdentifier: LightSide.Core::LightSide.LightSideSettings
-  shaders:
-  - name: Hidden/LightSide/Canvas Capture
-    shader: {fileID: 4800000, guid: b2a55794e5d743e7befc8992dc869d9c, type: 3}
-  - name: Hidden/LightSide/Canvas Suppressed
-    shader: {fileID: 4800000, guid: 2f8916ecf3b84b7caffd29f129072d2c, type: 3}
-  - name: Hidden/LightSide/Effects
-    shader: {fileID: 4800000, guid: cc1cb2e094964d8b9ba777ab07600d5c, type: 3}
-  - name: LightSide/Canvas Image
-    shader: {fileID: 4800000, guid: 6de316a8b8c14b528aa18dac57a67dce, type: 3}
-  - name: LightSide/Text 3D
-    shader: {fileID: 4800000, guid: e118913f87621d5438f48e3c89fc2e3c, type: 3}
-  - name: LightSide/Text 3D HDRP
-    shader: {fileID: 0}
-  - name: LightSide/UI
-    shader: {fileID: 4800000, guid: 6044c3b7aa79a5e4590cbcb1988d823b, type: 3}
-  - name: LightSide/UI Edge
-    shader: {fileID: 4800000, guid: 53d637e34c080f043bfdedffd091ba65, type: 3}
-  - name: LightSide/UI Paint
-    shader: {fileID: 4800000, guid: 6c2c524978e54234ab3f6b060b25a8d9, type: 3}
-  - name: LightSide/UI Particles
-    shader: {fileID: 4800000, guid: 0f80180cd17b35a4cbbd88d90c5b1308, type: 3}
-  - name: LightSide/UniShape Mask
-    shader: {fileID: 4800000, guid: ca1711f333704d13821e3a3f4567c581, type: 3}
-  - name: LightSide/UniShape Soft Mask
-    shader: {fileID: 4800000, guid: 2b2f15e6cf362ee4b85239de8732d4f6, type: 3}
-  - name: LightSide/World
-    shader: {fileID: 4800000, guid: f1ffd3e2294cb3e43854f991a6f2da0a, type: 3}
-  - name: LightSide/World Lit
-    shader: {fileID: 4800000, guid: 563f6ba96e1e04d4d9fbe2b61913aceb, type: 3}
-  - name: LightSide/World Lit HDRP
-    shader: {fileID: 0}
-  - name: LightSide/World Particles
-    shader: {fileID: 4800000, guid: bca5ebad232dd3145b6197546bbef79f, type: 3}
-  shaderFeatures: 13
-  includeWorldShaders: 1
-  includeLitShaders: 1
-  includeWorldClipShaders: 0
-  useLightSideInputModule: 0
-  pointerRoutingProfiles:
-  - id: default
-    name: Standard
-    hover: 3
-    primary: 3
-    secondary: 3
-    middle: 3
-    scroll: 3
-  - id: transparent
-    name: Transparent
-    hover: 0
-    primary: 0
-    secondary: 0
-    middle: 0
-    scroll: 0
-  - id: hover
-    name: Hover Through
-    hover: 1
-    primary: 0
-    secondary: 0
-    middle: 0
-    scroll: 0
-  - id: observe
-    name: Observe Through
-    hover: 1
-    primary: 1
-    secondary: 1
-    middle: 1
-    scroll: 1
-  - id: interactive
-    name: Interactive
-    hover: 3
-    primary: 3
-    secondary: 3
-    middle: 3
-    scroll: 1
-  - id: blocker
-    name: Block Input
-    hover: 2
-    primary: 2
-    secondary: 2
-    middle: 2
-    scroll: 2
-  - id: context
-    name: Context Only
-    hover: 1
-    primary: 0
-    secondary: 3
-    middle: 0
-    scroll: 0
-  defaultInputActions: {fileID: -944628639613478452, guid: 49c122cea5454f149447b562721a28c1, type: 3}
+  sections:
+  - rid: 9223372036854775807
+  - rid: 9223372036854775806
   arrayPoolIdleRetentionSeconds: 10
   followSystemAccessibility: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: 9223372036854775806
+      type: {class: LightSideInputSettings, ns: LightSide, asm: LightSide.UI}
+      data:
+        pointerRoutingProfiles:
+        - id: default
+          name: Standard
+          hover: 3
+          primary: 3
+          secondary: 3
+          middle: 3
+          scroll: 3
+        - id: transparent
+          name: Transparent
+          hover: 0
+          primary: 0
+          secondary: 0
+          middle: 0
+          scroll: 0
+        - id: hover
+          name: Hover Through
+          hover: 1
+          primary: 0
+          secondary: 0
+          middle: 0
+          scroll: 0
+        - id: observe
+          name: Observe Through
+          hover: 1
+          primary: 1
+          secondary: 1
+          middle: 1
+          scroll: 1
+        - id: interactive
+          name: Interactive
+          hover: 3
+          primary: 3
+          secondary: 3
+          middle: 3
+          scroll: 1
+        - id: blocker
+          name: Block Input
+          hover: 2
+          primary: 2
+          secondary: 2
+          middle: 2
+          scroll: 2
+        - id: context
+          name: Context Only
+          hover: 1
+          primary: 0
+          secondary: 3
+          middle: 0
+          scroll: 0
+        defaultInputActions: {fileID: -944628639613478452, guid: 49c122cea5454f149447b562721a28c1, type: 3}
+    - rid: 9223372036854775807
+      type: {class: LightSideRenderingSettings, ns: LightSide, asm: LightSide.Rendering}
+      data:
+        shaders:
+        - name: LightSide/Text 3D
+          shader: {fileID: 4800000, guid: e118913f87621d5438f48e3c89fc2e3c, type: 3}
+        - name: LightSide/Text 3D HDRP
+          shader: {fileID: 0}
+        - name: LightSide/World Lit HDRP
+          shader: {fileID: 0}
+        shaderFeatures: 13
+        includeWorldShaders: 1
+        includeLitShaders: 1
+        includeWorldClipShaders: 0
+        worldBatchRenderingLayers: 1

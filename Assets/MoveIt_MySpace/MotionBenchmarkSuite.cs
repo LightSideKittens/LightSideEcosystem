@@ -3,10 +3,14 @@ using System.Collections;
 using System.Collections.Generic;
 using LightSide.Benchmark;
 using Newtonsoft.Json.Linq;
+using UnityEngine;
 
 /// <summary>Publishes the motion-engine comparison to the shared benchmark runner.</summary>
 public sealed partial class MotionBenchmark : IBenchmarkSuite
 {
+    readonly Dictionary<string, JObject> cells = new();
+    JObject results;
+
     public string SuiteId => "motion";
 
     public string Section => "motionBenchmarks";
@@ -18,107 +22,120 @@ public sealed partial class MotionBenchmark : IBenchmarkSuite
     public IEnumerable<KeyValuePair<string, string>> PhaseNotes => new[]
     {
         new KeyValuePair<string, string>("motion",
-            "Headline frame samples are the complete Internal/Main Thread marker over long finite, non-looping workloads after warmup, post-warmup GC normalization, and fixed sacrificial settling frames. The sequence topology is proven in a separate short context that crosses at least two ordered child boundaries before the measured context is created. Optional exact engine markers run in a separate detail pass on the same warmed measured context, so their recorders cannot affect headline samples; unavailable markers remain explicitly unavailable. A non-empty workload must produce an observable output change before either recorder pass; semantic validation runs between and after passes outside recorder windows. Workloads run adapter-alternating in workload-major order. Creation separates the first adapter-session batch, which is not process-cold, from warm recycled batches; preparation, validation, and cleanup are outside direct create-call time and current-thread allocation measurements."),
+            "The headline of a workload is metrics.updateMs, the main thread's work from the end of Initialization to the end of PreLateUpdate, over long finite, non-looping motions; subtract the same engine's emptyFrame. Each cell: thermal settle, setup, adaptive warmup until the mean updateMs of consecutive 12-frame windows agrees within 5% (or 0.05 ms), settle frames, then the measured frames without marker recorders. An engine that publishes markers then has them recorded over a second window of the same motions (markers), so the recorders cannot affect the headline."),
+        new KeyValuePair<string, string>("motion.order",
+            "Workloads run in workload-major order and the engines' order reverses on every other workload. BENCHMARK_PARTICIPANT selects one engine: heap, compiled code and warmed allocators outlive a suite but not a process, so an equal comparison gives every engine a process of its own."),
+        new KeyValuePair<string, string>("motion.validation",
+            "A short separate context proves the sequence topology by crossing two ordered child boundaries before the measured one is created. Every non-empty workload must change its outputs during warmup, and live counts, topology and outputs are validated after warmup and after each measured window, outside the windows."),
+        new KeyValuePair<string, string>("motion.creation",
+            "Creation separates the first batch of an adapter session, which is not process-cold, from warm recycled batches of the same prepared context. timePerCreation is microseconds per motion of the create calls alone, with no marker recorded; gcBytesPerCreation is the creating frame's managed bytes per motion. stopCalls is microseconds per motion of the calls ending a warm batch; deferredTeardown is the next frame's update beyond an idle frame, per motion."),
         new KeyValuePair<string, string>("motion.peak",
-            "Each workload carries setupPeak over its motions' creation and processPeak over its headline measured frames, and creation carries processPeak over all its batches, each {start, peak, growth} with memory held only inside a frame included (systemInfo.processPeak names the counter).")
+            "Each workload carries setupPeak over its motions' creation and metrics.processPeak over its headline measured frames, and creation carries processPeak over all its batches, each {start, peak, growth} with memory held only inside a frame included (systemInfo.processPeak names the counter).")
     };
-
-    /// <summary>The run this suite belongs to; carries which participant this process owns.</summary>
-    BenchmarkContext session;
 
     public IEnumerator Run(BenchmarkContext context)
     {
-        session = context;
-        var previous = Results;
-        yield return context.Run(SuiteId, RunBenchmarkCoroutine, null,
-            () =>
+        results = null;
+        cells.Clear();
+        ValidateConfiguration();
+        var selected = SelectWorkloads();
+        var measured = new List<MotionBenchmarkAdapter>(adapters.Length);
+        var engines = new JObject();
+        foreach (var adapter in adapters)
+        {
+            if (!context.Measures(adapter.Name)) continue;
+            measured.Add(adapter);
+            engines.Add(adapter.Name, new JObject
             {
-                BenchmarkFrameProbe.Uninstall();
-                if (ReferenceEquals(Results, previous)) Results = null;
+                ["adapterType"] = adapter.GetType().FullName,
+                ["metadata"] = SerializeMetadata(adapter.Metadata),
+                ["workloads"] = new JObject()
             });
+        }
+        if (measured.Count == 0)
+            throw new InvalidOperationException($"No motion adapter answers to participant '{context.Participant}'.");
+
+        results = new JObject { ["config"] = SerializeConfig(measured, selected), ["engines"] = engines };
+        BenchmarkFrameProbe.Install();
+        try
+        {
+            for (int w = 0; w < selected.Count; w++)
+                for (int position = 0; position < measured.Count; position++)
+                {
+                    var adapter = measured[(w & 1) == 0 ? position : measured.Count - 1 - position];
+                    var key = WorkloadKey(selected[w]);
+                    var spec = CreateSpec(selected[w]);
+                    var record = new JObject { ["status"] = "measuring", ["spec"] = SerializeSpec(spec) };
+                    cells.Add($"{key}.{adapter.Name}", record);
+                    if (selected[w] == MotionBenchmarkWorkload.Creation) engines[adapter.Name]["creation"] = record;
+                    else engines[adapter.Name]["workloads"][key] = record;
+
+                    var unsupported = adapter.UnsupportedReason(spec);
+                    if (unsupported != null)
+                    {
+                        record["status"] = "unsupported";
+                        record["reason"] = unsupported;
+                        continue;
+                    }
+                    yield return context.Run($"motion {key}.{adapter.Name}",
+                        () => BenchmarkRecord.Guard(Measure(context, adapter, spec, record), record), null);
+                    if (!context.Alive) yield break;
+                }
+        }
+        finally
+        {
+            DestroyTargets();
+        }
     }
 
-    public JObject Serialize() => Results == null ? null : SerializeMotionBenchmarks(Results);
+    public JObject Serialize() => results;
 
     public bool Measured(out string reason)
     {
         reason = null;
-        if (Results == null) return false;
-
-        var any = false;
-        foreach (var engine in Results.engines.Values)
+        var measured = false;
+        foreach (var cell in cells)
         {
-            any |= engine.status == "measured";
-            if (engine.status is "failed" or "partial" or "measuring")
+            var status = (string)cell.Value["status"];
+            if (status == "measured") measured = true;
+            else if (status != "unsupported")
             {
-                reason = $"Requested motion suite ended with engine status '{engine.status}'.";
+                reason = $"Motion cell '{cell.Key}' ended with status '{status}'.";
                 return false;
             }
         }
-        return any;
+        return measured;
     }
 
-    static JObject SerializeMotionBenchmarks(MotionBenchmarkData data)
+    JObject SerializeConfig(List<MotionBenchmarkAdapter> measured, List<MotionBenchmarkWorkload> selected)
     {
-        if (data == null) return new JObject();
-
-        var config = data.config;
-        var engines = new JObject();
-        foreach (var pair in data.engines)
-            engines[pair.Key] = SerializeMotionEngine(pair.Value);
-
+        var adapterOrder = new JArray();
+        foreach (var adapter in measured) adapterOrder.Add(adapter.Name);
+        var workloadOrder = new JArray();
+        foreach (var workload in selected) workloadOrder.Add(WorkloadKey(workload));
         return new JObject
         {
-            ["config"] = new JObject
-            {
-                ["sharedMotionCount"] = config.sharedMotionCount,
-                ["keyedFloatCount"] = config.keyedFloatCount,
-                ["distinctTransformCount"] = config.distinctTransformCount,
-                ["sequenceCount"] = config.sequenceCount,
-                ["sequenceLength"] = config.sequenceLength,
-                ["steadyMotionDurationSeconds"] = config.steadyMotionDurationSeconds,
-                ["warmupFrames"] = config.warmupFrames,
-                ["measuredFrames"] = config.measuredFrames,
-                ["recorderSettlingFrames"] = config.recorderSettlingFrames,
-                ["settleGarbage"] = config.settleGarbage,
-                ["measurePhaseDetail"] = config.measurePhaseDetail,
-                ["creationBatchSize"] = config.creationBatchSize,
-                ["creationWarmupBatches"] = config.creationWarmupBatches,
-                ["creationSamples"] = config.creationSamples,
-                ["executionIsolation"] = config.executionIsolation,
-                ["executionOrder"] = config.executionOrder,
-                ["adapterOrder"] = new JArray(config.adapterOrder ?? Array.Empty<string>()),
-                ["workloadOrder"] = new JArray(config.workloadOrder ?? Array.Empty<string>()),
-                ["measurementPasses"] = config.measurementPasses,
-                ["validationBoundary"] = config.validationBoundary,
-                ["timeScale"] = config.timeScale,
-                ["targetFrameRate"] = config.targetFrameRate,
-                ["vSyncCount"] = config.vSyncCount
-            },
-            ["engines"] = engines
+            ["sharedMotionCount"] = sharedMotionCount,
+            ["keyedFloatCount"] = keyedFloatCount,
+            ["distinctTransformCount"] = distinctTransformCount,
+            ["sequenceCount"] = sequenceCount,
+            ["sequenceLength"] = sequenceLength,
+            ["steadyMotionDurationSeconds"] = steadyMotionDuration,
+            ["warmupFrames"] = warmupFrames,
+            ["measuredFrames"] = measuredFrames,
+            ["settleFrames"] = settleFrames,
+            ["settleGarbage"] = settleGarbage,
+            ["measurePhaseDetail"] = measurePhaseDetail,
+            ["creationBatchSize"] = creationBatchSize,
+            ["creationWarmupBatches"] = creationWarmupBatches,
+            ["creationSamples"] = creationSamples,
+            ["adapterOrder"] = adapterOrder,
+            ["workloadOrder"] = workloadOrder,
+            ["timeScale"] = Time.timeScale
         };
     }
 
-    static JObject SerializeMotionEngine(MotionBenchmarkEngineData engine)
-    {
-        var workloads = new JObject();
-        foreach (var pair in engine.workloads)
-            workloads[pair.Key] = SerializeMotionWorkload(pair.Value);
-
-        var obj = new JObject
-        {
-            ["status"] = engine.status,
-            ["adapterType"] = engine.adapterType,
-            ["metadata"] = SerializeMotionMetadata(engine.metadata),
-            ["workloads"] = workloads,
-            ["creation"] = SerializeMotionCreation(engine.creation)
-        };
-        if (!string.IsNullOrEmpty(engine.statusReason))
-            obj["statusReason"] = engine.statusReason;
-        return obj;
-    }
-
-    static JObject SerializeMotionMetadata(in MotionBenchmarkAdapterMetadata metadata) => new()
+    static JObject SerializeMetadata(in MotionBenchmarkAdapterMetadata metadata) => new()
     {
         ["engineVersion"] = metadata.EngineVersion,
         ["sourceRevision"] = metadata.SourceRevision,
@@ -127,7 +144,7 @@ public sealed partial class MotionBenchmark : IBenchmarkSuite
         ["handleRetention"] = metadata.HandleRetention
     };
 
-    static JObject SerializeMotionSpec(in MotionBenchmarkSpec spec) => new()
+    static JObject SerializeSpec(in MotionBenchmarkSpec spec) => new()
     {
         ["workload"] = spec.Workload.ToString(),
         ["motionCount"] = spec.MotionCount,
@@ -148,106 +165,4 @@ public sealed partial class MotionBenchmark : IBenchmarkSuite
         ["topology"] = spec.Topology.ToString(),
         ["essential"] = spec.Essential
     };
-
-    static JObject SerializeMotionWorkload(MotionBenchmarkWorkloadData workload)
-    {
-        var markers = new JObject();
-        foreach (var pair in workload.markers)
-            markers[pair.Key] = SerializeMotionSeries(pair.Value);
-
-        var obj = new JObject
-        {
-            ["status"] = workload.status,
-            ["spec"] = SerializeMotionSpec(workload.spec),
-            ["warmupFrames"] = workload.warmupFrames,
-            ["warmupSettled"] = workload.warmupSettled,
-            ["setupMilliseconds"] = workload.setupMilliseconds,
-            ["validateMilliseconds"] = workload.validateMilliseconds,
-            ["teardownMilliseconds"] = workload.teardownMilliseconds,
-            ["teardownCollections"] = workload.teardownCollections,
-            ["mainThread"] = SerializeMotionSeries(workload.mainThread),
-            ["mainThreadCpu"] = SerializeMotionSeries(workload.mainThreadCpu),
-            ["gcBytesPerFrame"] = SerializeMotionSeries(workload.gcBytesPerFrame),
-            ["markers"] = markers
-        };
-        if (workload.setupPeak != null) obj["setupPeak"] = workload.setupPeak;
-        if (workload.processPeak != null) obj["processPeak"] = workload.processPeak;
-        if (!string.IsNullOrEmpty(workload.statusReason))
-            obj["statusReason"] = workload.statusReason;
-        return obj;
-    }
-
-    static JObject SerializeMotionCreation(MotionBenchmarkCreationData creation)
-    {
-        if (creation == null) return new JObject();
-        var obj = new JObject
-        {
-            ["status"] = creation.status,
-            ["spec"] = SerializeMotionSpec(creation.spec),
-            ["firstBatchScope"] = creation.firstBatchScope,
-            ["warmRecycledScope"] = creation.warmRecycledScope,
-            ["teardownMilliseconds"] = creation.teardownMilliseconds,
-            ["teardownMotions"] = creation.teardownMotions,
-            ["stopCalls"] = SerializeMotionSeries(creation.stopCalls),
-            ["deferredTeardown"] = SerializeMotionSeries(creation.deferredTeardown),
-            ["firstBatch"] = SerializeMotionCreationPass(creation.firstBatch),
-            ["warmRecycled"] = SerializeMotionCreationPass(creation.warmRecycled)
-        };
-        if (creation.processPeak != null) obj["processPeak"] = creation.processPeak;
-        if (!string.IsNullOrEmpty(creation.statusReason))
-            obj["statusReason"] = creation.statusReason;
-        return obj;
-    }
-
-    static JObject SerializeMotionCreationPass(MotionBenchmarkCreationPassData pass)
-    {
-        var obj = new JObject
-        {
-            ["status"] = pass.status,
-            ["timePerCreation"] = SerializeMotionSeries(pass.timePerCreation),
-            ["gcBytesPerCreation"] = SerializeMotionSeries(pass.gcBytesPerCreation)
-        };
-        if (!string.IsNullOrEmpty(pass.statusReason))
-            obj["statusReason"] = pass.statusReason;
-        return obj;
-    }
-
-    static JObject SerializeMotionSeries(MotionBenchmarkSeriesData series)
-    {
-        var samples = series.samples ?? new List<float>();
-        var sorted = new List<float>(samples);
-        sorted.Sort();
-
-        var obj = new JObject
-        {
-            ["marker"] = series.marker,
-            ["unit"] = series.unit,
-            ["measurementPass"] = series.measurementPass,
-            ["status"] = series.status,
-            ["samples"] = new JArray(samples.ToArray()),
-            ["sampleCount"] = samples.Count
-        };
-        if (!string.IsNullOrEmpty(series.statusReason))
-            obj["statusReason"] = series.statusReason;
-
-        if (sorted.Count == 0)
-        {
-            obj["median"] = JValue.CreateNull();
-            obj["p95"] = JValue.CreateNull();
-            obj["min"] = JValue.CreateNull();
-            obj["max"] = JValue.CreateNull();
-            obj["average"] = JValue.CreateNull();
-            return obj;
-        }
-
-        double sum = 0;
-        for (int i = 0; i < sorted.Count; i++)
-            sum += sorted[i];
-        obj["median"] = BenchmarkStatistics.MedianSorted(sorted);
-        obj["p95"] = BenchmarkStatistics.PercentileSorted(sorted, 0.95f);
-        obj["min"] = sorted[0];
-        obj["max"] = sorted[sorted.Count - 1];
-        obj["average"] = sum / sorted.Count;
-        return obj;
-    }
 }

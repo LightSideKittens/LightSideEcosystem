@@ -17,10 +17,7 @@ namespace LightSide.Benchmark
         private static extern int dup(int fd);
 
         [DllImport("c")]
-        private static extern int write(int fd, byte[] buf, int count);
-
-        [DllImport("c", EntryPoint = "write")]
-        private static extern int write_ptr(int fd, IntPtr buf, int count);
+        private static extern int write(int fd, IntPtr buf, int count);
 
         private static AndroidJavaObject activity;
         private static AndroidJavaObject intent;
@@ -95,47 +92,6 @@ namespace LightSide.Benchmark
         }
 
         /// <summary>
-        /// Writes test results to Firebase Test Lab.
-        /// Uses the file descriptor from Intent if available, otherwise falls back to local file.
-        /// </summary>
-        public static void WriteResults(string filename, string content)
-        {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            Initialize();
-            try
-            {
-                var backupDir = Path.Combine(Application.persistentDataPath, "GameLoopResults");
-                Directory.CreateDirectory(backupDir);
-                var backupPath = Path.Combine(backupDir, filename);
-                File.WriteAllText(backupPath, content);
-                Debug.Log($"[FirebaseTestLabAndroid] Local backup written: {backupPath}");
-            }
-            catch (Exception e)
-            {
-                Debug.LogError($"[FirebaseTestLabAndroid] Failed to write local backup: {e.Message}");
-            }
-
-            if (logFileDescriptor > 0)
-            {
-                try
-                {
-                    var bytes = System.Text.Encoding.UTF8.GetBytes(content);
-                    var bytesWritten = write(logFileDescriptor, bytes, bytes.Length);
-                    Debug.Log($"[FirebaseTestLabAndroid] Written {bytesWritten} bytes to Firebase fd {logFileDescriptor}");
-                }
-                catch (Exception e)
-                {
-                    Debug.LogError($"[FirebaseTestLabAndroid] Failed to write to fd: {e.Message}");
-                }
-            }
-            else
-            {
-                Debug.LogWarning("[FirebaseTestLabAndroid] No Firebase file descriptor available");
-            }
-#endif
-        }
-
-        /// <summary>
         /// Writes a single binary archive to the game-loop output file. Android game-loop collects only
         /// one output file (the intent fd), so screenshots and results are bundled into one zip here and
         /// unpacked in CI. Loops on write() because the fd may short-write a multi-MB buffer.
@@ -169,7 +125,7 @@ namespace LightSide.Benchmark
                 int total = 0;
                 while (total < data.Length)
                 {
-                    int n = write_ptr(logFileDescriptor, IntPtr.Add(basePtr, total), data.Length - total);
+                    int n = write(logFileDescriptor, IntPtr.Add(basePtr, total), data.Length - total);
                     if (n <= 0) break;
                     total += n;
                 }

@@ -80,11 +80,8 @@ namespace LightSide.Promo
                 var label = stage.Label(parent, text, size, scene.palette[swatch], HorizontalAlignment.Left, stretch: false,
                     face: display ? scene.theme.DisplayFace : null);
                 label.WordWrap = false;
-                var rect = label.rectTransform;
-                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.pivot = new Vector2(0f, 0.5f);
-                rect.sizeDelta = new Vector2(PanelSize.x * 0.5f, size * 1.6f);
-                rect.anchoredPosition = at;
+                stage.Box(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), at,
+                    new Vector2(PanelSize.x * 0.5f, size * 1.6f));
             }
 
             /// <summary>The kit's <paramref name="control"/> on the settings panel's row at <paramref name="y"/>, by its right end.</summary>

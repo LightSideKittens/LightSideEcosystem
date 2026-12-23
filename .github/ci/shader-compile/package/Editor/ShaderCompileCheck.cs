@@ -18,10 +18,9 @@ namespace LightSide.CI
 {
     internal sealed class ShaderCompileCheck
     {
-        /// <summary>Packages that must ship shaders: Core holds the surface family every other package renders through, Rendering the atlas copy.</summary>
+        /// <summary>Packages that must ship shaders: Rendering holds the surface family every other package renders through.</summary>
         private static readonly string[] requiredShaderRoots =
         {
-            "Packages/media.lightside.core",
             "Packages/media.lightside.rendering"
         };
 

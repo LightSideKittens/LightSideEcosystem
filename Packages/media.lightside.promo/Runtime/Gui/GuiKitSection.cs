@@ -22,6 +22,12 @@ namespace LightSide.Promo
 
         protected ScenePalette palette;
 
+        /// <summary>Sets the section's default headline and links; see <see cref="GuiSection(string, string[], string, Link[])"/>.</summary>
+        protected GuiKitSection(string lead, string[] words, string promise, params Link[] links)
+            : base(lead, words, promise, links)
+        {
+        }
+
         /// <summary>Builds the section's boards, in the order they play, once the section's palette exists.</summary>
         protected abstract Part[] BuildBoards(Stage stage);
 

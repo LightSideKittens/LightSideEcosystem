@@ -16,22 +16,11 @@ namespace LightSide.Promo
     [AddComponentMenu(PromoMenu.AddComponent.Scenes + nameof(GuiLayoutScene))]
     public sealed partial class GuiLayoutScene : GuiKitSection
     {
-        [SerializeField] private string lead = "Any";
-
-        /// <summary>The headline's last word for each beat: the window's size, the list's length, the party's order, the carousel's scroll.</summary>
-        [SerializeField] private string[] words = { "size.", "length.", "order.", "scroll." };
-
-        [SerializeField] private string promise = "Layouts that reflow, scroll and animate.";
-
-        private static readonly Link[] links = { Link.Rise, Link.Whip, Link.Drop, Link.Push, Link.Whip };
-
-        protected override string Lead => lead;
-
-        protected override IReadOnlyList<string> Words => words;
-
-        protected override string Promise => promise;
-
-        protected override IReadOnlyList<Link> Links => links;
+        /// <summary>Sets the section's default headline, with the last word for each beat: the window's size, the list's length, the party's order, the carousel's scroll.</summary>
+        public GuiLayoutScene() : base("Any", new[] { "size.", "length.", "order.", "scroll." }, "Layouts that reflow, scroll and animate.",
+            Link.Rise, Link.Whip, Link.Drop, Link.Push, Link.Whip)
+        {
+        }
 
         protected override Part[] BuildBoards(Stage stage) =>
             new Part[] { new ReflowPart(this, stage), new LengthPart(this, stage), new OrderPart(this, stage), new ScrollPart(this, stage) };
@@ -109,18 +98,10 @@ namespace LightSide.Promo
                 Stage.Solid(badge.Fill, quest.tone);
                 var title = stage.Label(card.Rect, quest.title, 22f, scene.palette["Ink"], HorizontalAlignment.Left, stretch: false,
                     face: scene.theme.DisplayFace);
-                Pin(title.rectTransform, new Vector2(62f, -34f), new Vector2(CardWidth - 76f, 30f));
+                stage.Box(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(62f, -34f), new Vector2(CardWidth - 76f, 30f));
                 var line = stage.Label(card.Rect, quest.text, 18f, scene.palette["InkDim"], HorizontalAlignment.Left, stretch: false);
                 line.WordWrap = true;
-                Pin(line.rectTransform, new Vector2(18f, -94f), new Vector2(CardWidth - 36f, 76f));
-            }
-
-            private static void Pin(RectTransform rect, Vector2 at, Vector2 size)
-            {
-                rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
-                rect.pivot = new Vector2(0f, 0.5f);
-                rect.sizeDelta = size;
-                rect.anchoredPosition = at;
+                stage.Box(line.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(18f, -94f), new Vector2(CardWidth - 36f, 76f));
             }
 
             protected override void PoseAction(float played)

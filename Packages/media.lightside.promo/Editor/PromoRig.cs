@@ -12,7 +12,7 @@ namespace LightSide.Promo
     /// compose the film for whatever shape the window happens to be and capture it at another; the reel pins its
     /// own rect to its frame instead, and the camera is sized to show exactly that.
     /// </remarks>
-    internal static class PromoRig
+    public static class PromoRig
     {
         internal const int UiLayer = 5;
 
@@ -70,17 +70,25 @@ namespace LightSide.Promo
         /// sibling order and the hierarchy is the only place that order is visible.
         /// </summary>
         public static T AddSlide<T>(RectTransform parent, string name, float seconds, SlideTransition enter)
-            where T : Slide
+            where T : Slide => (T)AddSlide(typeof(T), parent, name, seconds, enter);
+
+        /// <summary>
+        /// Adds a slide of <paramref name="type"/> under <paramref name="parent"/>, sized to it, at
+        /// <paramref name="sibling"/> among the reel's slides, or last when it is negative.
+        /// </summary>
+        public static Slide AddSlide(System.Type type, RectTransform parent, string name, float seconds, SlideTransition enter,
+            int sibling = -1)
         {
             var go = new GameObject(name, typeof(RectTransform)) { layer = UiLayer };
             var rect = (RectTransform)go.transform;
             rect.SetParent(parent, false);
+            if (sibling >= 0) rect.SetSiblingIndex(sibling);
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
 
-            var slide = go.AddComponent<T>();
+            var slide = (Slide)go.AddComponent(type);
             slide.Seconds = seconds;
             slide.Enter = enter;
             return slide;

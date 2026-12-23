@@ -27,20 +27,20 @@ def fmt(value, unit=""):
     return f"{value:.3f}{unit}"
 
 
-def allocation(node, stat):
-    """An allocation series cell: the statistic in bytes, or n/a where the player publishes no allocation counter."""
-    if not isinstance(node, dict):
-        return "n/a"
-    if node.get("status") == "unavailable":
-        return "n/a"
-    value = node.get(stat)
+def allocation(value):
     if not isinstance(value, (int, float)):
         return "n/a"
     return f"{value:.2f} B" if value < 10 else f"{value:,.0f} B"
 
 
+def frame_allocation(node):
+    """Mean bytes a measured frame allocated, or None where the player publishes no allocation counter."""
+    allocated = (node.get("metrics") or {}).get("allocatedBytes") or {}
+    return allocated["total"] / allocated["n"] if allocated.get("n") else None
+
+
 def status_icon(status):
-    return {"measured": "✅", "partial": "⚠️", "failed": "❌", "unsupported": "➖"}.get(status, "❔")
+    return {"measured": "✅", "failed": "❌", "unsupported": "➖"}.get(status, "❔")
 
 
 def main():
@@ -69,23 +69,31 @@ def main():
           f"{info.get('graphicsDeviceName', 'unknown gpu')}\n")
 
     print("### Engines\n")
-    print("| Engine | Status | Version | Integration |")
+    print("| Engine | Cells | Version | Integration |")
     print("|---|---|---|---|")
-    for name in names:
+    order = motion["config"]["workloadOrder"]
+    problems = []
+
+    def cell(name, workload):
         engine = engines[name]
-        md = engine.get("metadata", {})
-        reason = engine.get("statusReason")
-        status = f"{status_icon(engine.get('status'))} {engine.get('status', 'unknown')}"
-        if reason:
-            status += f" — {reason}"
-        print(f"| {name} | {status} | {md.get('engineVersion', 'n/a')} | {md.get('integration', 'n/a')} |")
+        return (engine.get("creation") if workload == "creation" else engine["workloads"].get(workload)) or {}
 
-    workloads = []
     for name in names:
-        for workload in (engines[name].get("workloads") or {}):
-            if workload not in workloads:
-                workloads.append(workload)
+        md = engines[name]["metadata"]
+        counts = {}
+        for workload in order:
+            node = cell(name, workload)
+            status = node.get("status", "not run")
+            counts[status] = counts.get(status, 0) + 1
+            if status != "measured":
+                problems.append(f"- {status_icon(status)} {name}, {workload}: {status}"
+                                + (f" — {node['reason']}" if node.get("reason") else ""))
+        status = ", ".join(f"{status_icon(status)} {count} {status}" for status, count in counts.items())
+        print(f"| {name} | {status} | {md.get('engineVersion', 'n/a')} | {md.get('integration', 'n/a')} |")
+    if problems:
+        print("\n" + "\n".join(problems))
 
+    workloads = [workload for workload in order if workload != "creation"]
     if workloads:
         print("\n### Main-thread work per frame, median ms (rendering and display waits excluded)\n")
         print("| Workload | " + " | ".join(names) + " |")
@@ -93,22 +101,23 @@ def main():
         for workload in workloads:
             cells = []
             for name in names:
-                node = (engines[name].get("workloads") or {}).get(workload) or {}
-                if node.get("status") not in (None, "measured"):
+                node = cell(name, workload)
+                if node.get("status") != "measured":
                     cells.append(status_icon(node.get("status")))
-                else:
-                    cells.append(fmt(series(node.get("mainThreadCpu"))))
+                    continue
+                mark = "" if node["warmup"]["settled"] else " ⚠️"
+                cells.append(fmt(series(node["metrics"]["updateMs"])) + mark)
             print(f"| {workload} | " + " | ".join(cells) + " |")
 
-        def frame_allocation(name, workload):
-            return ((engines[name].get("workloads") or {}).get(workload) or {}).get("gcBytesPerFrame")
+        if any(not cell(name, workload).get("warmup", {}).get("settled", True) for name in names for workload in workloads):
+            print("\n⚠️ The warmup ended before the frame's work settled.")
 
-        if any(isinstance(frame_allocation(name, workload), dict) for name in names for workload in workloads):
+        if any(frame_allocation(cell(name, workload)) is not None for name in names for workload in workloads):
             print("\n### Managed allocation per frame, average\n")
             print("| Workload | " + " | ".join(names) + " |")
             print("|---" * (len(names) + 1) + "|")
             for workload in workloads:
-                cells = [allocation(frame_allocation(name, workload), "average") for name in names]
+                cells = [allocation(frame_allocation(cell(name, workload))) for name in names]
                 print(f"| {workload} | " + " | ".join(cells) + " |")
 
     print("\n### Creation\n")
@@ -117,17 +126,17 @@ def main():
     for pass_name, label in (("firstBatch", "first batch"), ("warmRecycled", "warm recycled")):
         cells = []
         for name in names:
-            node = ((engines[name].get("creation") or {}).get(pass_name) or {}).get("timePerCreation")
+            node = (cell(name, "creation").get(pass_name) or {}).get("timePerCreation")
             cells.append(fmt(series(node), " µs"))
         print(f"| {label} | time / motion | " + " | ".join(cells) + " |")
         cells = []
         for name in names:
-            node = ((engines[name].get("creation") or {}).get(pass_name) or {}).get("gcBytesPerCreation")
-            cells.append(allocation(node, "median"))
+            node = (cell(name, "creation").get(pass_name) or {}).get("gcBytesPerCreation")
+            cells.append(allocation(series(node)))
         print(f"| {label} | GC bytes / motion | " + " | ".join(cells) + " |")
 
     def teardown(name):
-        creation = engines[name].get("creation") or {}
+        creation = cell(name, "creation")
         stop = series(creation.get("stopCalls"))
         deferred = series(creation.get("deferredTeardown"))
         return stop, deferred, stop + deferred if stop is not None and deferred is not None else None

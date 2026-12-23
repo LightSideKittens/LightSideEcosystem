@@ -520,7 +520,7 @@ namespace LightSide.Promo
                     Beat.Wait(0.25f),
                     Beat.To(At(OfferAt(Best) + new Vector2(0f, -160f)), null, Wide(OfferWidth)),
                     Beat.Click("buy", true),
-                    Beat.To(At(new Vector2(ConfirmX, ConfirmY)), null, Wide(100f)),
+                    Beat.To(At(FrameMiddle + Confirm), null, Wide(100f)),
                     Beat.Click("confirm", true, true),
                     Beat.Wait(ToastRead)
                 }, Pace);
@@ -549,13 +549,13 @@ namespace LightSide.Promo
                 var seconds = Mathf.FloorToInt(left);
                 timer.Text = $"Ends in 02:14:{seconds % 60:00}";
 
-                if (played >= ClickAt("buy") && !asked)
+                if (played >= ClickAt("buy") && played < ClickAt("confirm") && !asked)
                 {
                     asked = true;
                     _ = dialogs.Confirm("Buy the Ember Pack?", "860 gems will be spent.", "Buy");
                 }
 
-                if (played >= ClickAt("confirm") && !answered)
+                if (played >= ClickAt("confirm") && asked && !answered)
                 {
                     answered = true;
                     Click(Action(dialogs, "Buy").gameObject);
@@ -591,8 +591,10 @@ namespace LightSide.Promo
             private const int Best = 1;
             private const float OfferWidth = 310f;
             private const float OfferGap = 26f;
-            private const float ConfirmX = 105f;
-            private const float ConfirmY = -33f;
+
+            /// <summary>The dialog's confirm button, from the middle of the frame.</summary>
+            private static readonly Vector2 Confirm = new(105f, -33f);
+
             private const float TimerStart = 47f;
             private const float ToastRead = 1.3f;
             private const float Pace = 1.2f;

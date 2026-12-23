@@ -111,8 +111,9 @@ namespace LightSide.Promo
                 {
                     Beat.To(At(new Vector2(NavigationLeft + 230f, PagerY)), null, Wide(160f)),
                     Beat.Drag(At(new Vector2(NavigationLeft + 80f, PagerY)), "swipe", Wide(160f)),
-                    Beat.To(At(new Vector2(NavigationRight + ActionX, StoreY + ActionY)), null, Wide(ActionWidth)),
+                    Beat.To(At(new Vector2(NavigationRight + NextX, StoreY + ActionY)), null, Wide(ActionWidth)),
                     Beat.Click("push", true),
+                    Beat.To(At(new Vector2(NavigationRight + BackX, StoreY + ActionY)), null, Wide(ActionWidth)),
                     Beat.Wait(DetailsRead),
                     Beat.Click("back", true)
                 }, NavigationPace);
@@ -162,10 +163,12 @@ namespace LightSide.Promo
             private const float PageSettle = 0.35f;
 
             /// <summary>
-            /// Where the store's action button stands from the store's left edge and middle — Next on the home screen and
-            /// Back on the details, both at the bottom right of the page — and how wide it is.
+            /// Where the store's buttons stand from the store's left edge and middle, along the bottom of the page — Next on
+            /// the home screen, Back on the details — and how wide they are.
             /// </summary>
-            private const float ActionX = 270f;
+            private const float NextX = 122f;
+
+            private const float BackX = 270f;
 
             private const float ActionY = -80f;
             private const float ActionWidth = 140f;

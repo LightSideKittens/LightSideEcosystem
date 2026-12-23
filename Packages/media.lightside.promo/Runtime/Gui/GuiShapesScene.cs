@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace LightSide.Promo
@@ -16,30 +15,20 @@ namespace LightSide.Promo
     {
         [SerializeField] private string takesFolder = "Recordings/Takes/Shapes";
 
-        [SerializeField] private string lead = "Any";
-
-        /// <summary>The headline's last word for each beat in order: outline, corners, stroke, shadow, paint, layers, modifiers, masks, boolean.</summary>
-        [SerializeField] private string[] words = { "shape.", "corner.", "outline.", "shadow.", "gradient.", "style.", "warp.", "mask.", "combination." };
-
-        [SerializeField] private string promise = "No sprites. Sharp at any size.";
-
-        private static readonly Link[] links =
-        {
-            Link.Rise, Link.Whip, Link.Match, Link.Match, Link.Whip, Link.Whip, Link.Zoom, Link.Drop, Link.Whip, Link.Dive
-        };
-
         private Widget layered;
         private PrimitiveShapeProvider layeredOutline;
         private StrokeLayer layeredStroke;
         private ShadowLayer layeredShadow;
 
-        protected override string Lead => lead;
-
-        protected override IReadOnlyList<string> Words => words;
-
-        protected override string Promise => promise;
-
-        protected override IReadOnlyList<Link> Links => links;
+        /// <summary>Sets the section's default headline, with the last word for each beat in order: outline, corners, stroke, shadow, paint, layers, modifiers, masks, boolean.</summary>
+        public GuiShapesScene() : base("Any", new[]
+            {
+                "shape.", "corner.", "outline.", "shadow.", "gradient.", "style.", "warp.", "mask.", "combination."
+            }, "No sprites. Sharp at any size.",
+            Link.Rise, Link.Whip, Link.Match, Link.Match, Link.Whip, Link.Whip, Link.Zoom, Link.Drop, Link.Whip,
+            Link.Dive)
+        {
+        }
 
         /// <summary>Stands <paramref name="part"/> <paramref name="magnify"/> times larger than built, about the content's middle.</summary>
         private Part Grown(Part part, float magnify)

@@ -90,7 +90,8 @@ namespace LightSide.Promo
                 size.Layout.Height = LayoutSize.Fixed;
 
                 var avatar = stage.Shape("Avatar", card.Rect, ShapeKind.Circle);
-                Pin(avatar.Rect, new Vector2(18f + AvatarSize * 0.5f, -18f - AvatarSize * 0.5f), Vector2.one * AvatarSize, 0.5f);
+                stage.Box(avatar.Rect, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(18f + AvatarSize * 0.5f, -18f - AvatarSize * 0.5f),
+                    Vector2.one * AvatarSize);
                 Stage.Ramped(avatar.Fill, scene.brand, PaintProjectionKind.Linear, hero.angle);
                 var letter = stage.Label(avatar.Rect, hero.name.Substring(0, 1), AvatarSize * 0.46f, Color.white, stretch: true,
                     face: scene.theme.DisplayFace);
@@ -101,7 +102,7 @@ namespace LightSide.Promo
                 Text(card.Rect, hero.level.ToString(), 34f, "Accent", new Vector2(CardSize.x - 72f, -CardSize.y + 34f), true);
 
                 var close = stage.Shape("Close", card.Rect, ShapeKind.Circle);
-                Pin(close.Rect, new Vector2(CardSize.x - 22f, -22f), Vector2.one * CloseSize, 0.5f);
+                stage.Box(close.Rect, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(CardSize.x - 22f, -22f), Vector2.one * CloseSize);
                 Stage.Solid(close.Fill, scene.palette["Inset"]);
                 close.Rect.gameObject.AddComponent<Interactable>();
                 var cross = stage.Label(close.Rect, "×", 18f, scene.palette["InkDim"], stretch: true);
@@ -114,15 +115,7 @@ namespace LightSide.Promo
                 var label = stage.Label(card, text, size, scene.palette[swatch], HorizontalAlignment.Left, stretch: false,
                     face: display ? scene.theme.DisplayFace : null);
                 label.WordWrap = false;
-                Pin(label.rectTransform, at, new Vector2(CardSize.x - at.x - 12f, size * 1.5f), 0f);
-            }
-
-            private static void Pin(RectTransform rect, Vector2 at, Vector2 size, float edge)
-            {
-                rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
-                rect.pivot = new Vector2(edge, 0.5f);
-                rect.sizeDelta = size;
-                rect.anchoredPosition = at;
+                stage.Box(label.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), at, new Vector2(CardSize.x - at.x - 12f, size * 1.5f));
             }
 
             /// <summary>Puts the cards in the order <paramref name="key"/> sorts them by: 0 level, 1 class, 2 name; the newcomer with them once recruited.</summary>

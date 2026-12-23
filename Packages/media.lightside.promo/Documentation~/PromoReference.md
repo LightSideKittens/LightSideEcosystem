@@ -1,8 +1,8 @@
 # Promo Studio — Reference
 
-Everything a session needs to build a promo shot in this repository without
-re-discovering it. Every API below was read from source; `path:line` is the
-proof. Read this before touching the package.
+What the source of this package and of the packages it uses does not say: how a
+shot is built, what motion was learned to need, and the traps. The members are
+described by their own summaries. Read this before touching the package.
 
 ---
 
@@ -59,66 +59,23 @@ framing exists.
 ## 3. UniShapes, from code
 
 One component, one outline provider, a stack of layers. Layers paint in list
-order; index 0 is the bottom.
+order; index 0 is the bottom, so a shadow goes in at 0. The outlines, their
+providers and the layers live in `Runtime/Shapes/UI/Shapes/` of UniGUI;
+`Runtime/Stage/Stage_Paint.cs`, `Stage_Widgets.cs` and `Stage_Vector.cs` wrap
+the ones a reel uses.
 
-```csharp
-var rt = new GameObject("Card", typeof(RectTransform)).GetComponent<RectTransform>();
-var s  = rt.gameObject.AddComponent<UniShape>();
-s.Shape = new PrimitiveShapeProvider { Kind = ShapeKind.RoundedRect, Radius = 36f, Smoothing = 0.35f };
-```
-
-**`ShapeKind`** — `RoundedRect 0, Circle 1, Ellipse 2, Capsule 3, Triangle 4,
-Pentagon 5, Hexagon 6, Octagon 7, Star 8, Pie 9, Arc 10, Ring 11, CutDisk 12,
-Parallelogram 13, Trapezoid 14, Rhombus 15, Cross 16, Heart 17`, plus three the
-providers produce and `PrimitiveShapeProvider` refuses: `Polygon 18` (a closed
-vector path), `Polyline 19` (an open one, stroked) and `Composite 20`. Every
-analytic kind sizes itself from the `RectTransform`, so switching kind never
-resizes anything.
-
-**`PrimitiveShapeProvider`** — `Kind`, `UniformRadius` (default `true`; while true
-`Radius` drives all four corners and `CornerRadii` is ignored), `Radius`,
-`CornerRadii` (`x`=TL, `y`=TR, `z`=BR, `w`=BL), `Smoothing` (Figma's corner
-smoothing: 0 circular, 0.6 iOS), `CornerStyle` (`Round | Bevel | Scoop`), `Rounding` (local units,
-on the cornered kinds), `StarPoints` (≥ 3), `StarSharpness`, `Start` / `End`
-(degrees CCW from +x, Pie/Arc — hold `Start` and drive `End` for a progress arc;
-there is no `Aperture`), `Cap` (`Round | Flat | Square`, Arc), `Thickness`
-(fraction of the half-size, Arc/Ring/Cross), `Chord` (CutDisk), `Skew`
-(Parallelogram), `Taper` (Trapezoid), `Fit` (`ShapeFitMode`).
-
-**`CompositeShapeProvider`** — `Elements`, up to eight `CompositeElement`s folded
-in list order: `Shape` (any provider but another composite), `Operation`
-(`Union | Subtract | Intersect | Exclude | Morph`), `Progress` (Morph only: how
-far this outline has replaced everything before it), `Blend` (seam fillet
-radius), `Seam`, `Padding`, `Offset`, `Rotation`. **A chain of `Morph` elements
-is a seekable morph sequence**: drive each `Progress` 0 → 1 in turn and a
-rounded rectangle becomes a circle, a star, a hand-drawn path — one shape, one
-layer stack, no cut. An element at `Progress` 0 is skipped entirely, so a chain
-costs only its active members.
-
-**`VectorShapeProvider`** — `Path` (a `BezierPath`, rendered at its authored
-position: path space is the rect's local space with the origin on its pivot),
-`FlattenTolerance`, `Rounding` (closed only). An **open** path is stroked to a
-band: `Width`, `Cap`, and `Profile` (an `Ease` — thickness along the path as a
-multiple of `Width`). Move a knot with `path[i] = knot` and carry both handles
-with the anchor, or a corner turns into a curve. `Stage.Contour` builds one from
-authored points at a tolerance solved against the atlas budget.
-
-**Layers** — every layer carries a `ShapePaint` named `Paint` (its color is
-`Paint.Color`; there is no `.Color` on the layer). `StrokeLayer.Width/.Align`
-(−1 inside, 0 centered, +1 outside); `ShadowLayer.Offset/.Blur/.Spread`;
-`InnerShadowLayer.Offset/.Blur`;
-`BevelLayer.LightAngle/.Width/.Strength/.ShadowSide`;
-`NoiseLayer.Frequency/.Seed/.Contrast`; `FilterLayer.Filter/.Strength` recolors
-every layer below it and emits nothing. Every layer also has `Enabled`, `Shift`,
-`Rotation` and `Padding` (`x`=left, `y`=bottom, `z`=right, `w`=top; positive
-shrinks inward, and it insets corner radii **concentrically**).
-
-**The stack is `UniShape.Layers`, a `StateList`** — `Add`, `Insert(0, shadow)`,
-`Remove`, `Clear`; there is no `AddLayer<T>` (the package README is behind the
-code). Shadows go under the fill: insert at 0. Everything else appends. A layer
-at zero magnitude — stroke `Width` 0, shadow `Blur` 0 at alpha 0 — draws
-nothing, which is how a reel keeps every layer alive from its first frame and
-grows it in when its beat comes.
+- **A chain of `Morph` elements in a `CompositeShapeProvider` is a seekable
+  morph sequence**: drive each `Progress` 0 → 1 in turn and a rounded rectangle
+  becomes a circle, a star, a hand-drawn path — one shape, one layer stack, no
+  cut. An element at `Progress` 0 is skipped entirely, so a chain costs only its
+  active members.
+- **A progress arc holds `Start` and drives `End`** (degrees counterclockwise
+  from +x).
+- **An open vector path is stroked to a band**, its thickness following
+  `Profile` along the path.
+- **A layer at zero magnitude draws nothing** — stroke `Width` 0, shadow `Blur`
+  0 at alpha 0 — which is how a reel keeps every layer alive from its first
+  frame and grows it in when its beat comes.
 
 ### Traps
 
@@ -140,42 +97,24 @@ grows it in when its beat comes.
   when deliberate, and never on a frame with a draw-call counter pinned to it.
 - `UniShape.defaultMaterial` is `Resources.Load<Material>("LightSide/Defaults/UniShape")`
   and **throws** if absent.
-- **A `UniShape` under a scaled or rotated `RectTransform` renders wrong — and that
-  includes an animated `localScale` and the slide's own push-in.** uGUI transforms
-  the NORMAL and TANGENT streams by the element's local-to-canvas matrix when it
-  batches — undocumented, reported on the Unity forum since 2015, and reproduced
-  in this reel twice — and `UniShape.AddSdfQuad` carries the shape's parameters
-  in TANGENT (`geo.Params`). Under a scale `s`: a star's point count becomes `n · s` and its
-  angular fold no longer closes (a forked bottom spike on an even count, a stray
-  spike in the bottom notch on an odd one); a polygon's or composite's atlas row
-  becomes `row · s` and the field reads a neighboring row — another frame's
-  outline, or another shape; corner radii are scaled a second time. UV channels are
-  never transformed. Until the contract moves the parameters off TANGENT, a shot
-  **resizes** a shape's rect and path instead of scaling it, and the shapes rig runs
-  with push-in off. The symptom hides behind everything that scales gently — a pop
-  from 0.86, a 0.93 rest, a 3.5 % push-in — and shows only where a parameter must be
-  exact.
 
 ---
 
 ## 4. Gradients
 
-`LightSide.Gradient` (Core, `Runtime/Graphics/Gradient.cs:44`) — unlimited stops,
+`LightSide.Gradient` — unlimited stops,
 `GradientInterpolation.Smooth | Linear | Perceptual | Stepped`. **Perceptual is
 Oklab and is the right default for a brand ramp on camera.**
 
-It reaches a shape through `ShapePaint`: `Kind` (`Solid|Gradient|Texture`),
-`Color` (solid color, or a tint over the sampled ramp), `Gradient`, `Texture`,
-`Blend`, `ProjectionKind` (`Linear|Radial|Angular`), `Fit`, `Angle`, `Scale`,
-`Offset`, and `FollowShape` — the distance projection. With it on, the ramp runs
-inward from the outline: `t = -d / (min(halfWidth, halfHeight) · Scale)`, so
+`ShapePaint.FollowShape` is the distance projection: the ramp runs
+inward from the outline, `t = -d / (min(halfWidth, halfHeight) · Scale)`, so
 `Scale` 1 reaches the center of a square and `Scale` 0.2 is an edge band a fifth
 of the half-size deep. Spread lives on the `Paint` struct, not on a property —
 `var p = paint.Paint; p.projection.spread = PaintSpread.Repeat; paint.Paint = p;`
 — and with `Repeat`, a short distance ramp is concentric neon rings.
 
-Two conversions are not guessable and will read as bugs — they are lifted
-verbatim from `CalorieUIBuilder.cs:1009-1031`:
+Two conversions are not guessable and will read as bugs. `Stage.Radial` and
+`Stage.Angular` make them:
 
 - **Radial**: `Scale = 1f / Mathf.Max(scale, 0.001f)` — the paint's scale is an
   inverse zoom.
@@ -235,9 +174,8 @@ t.GetModifier<WaveModifier>().Phase   = local;
 ```
 
 `GetModifier<T>()` returns the live instance and its setters route the minimum
-dirty flag. Nineteen `RevealHandler`s (Fade, Scale, Slide, Spin, Tint, Pop, Drop,
-Domino, Flip, Stretch, Swing, Spiral, Burst, Shake, Glitch, Rain, Wave, Skew,
-Chaos) and eleven phase-driven glyph modifiers come free.
+dirty flag. The reveal handlers of UniText (`Runtime/StyleCore/Animation/Reveal/`)
+and its phase-driven glyph modifiers come free.
 
 **`RevealModifier.Front` decides *which* glyphs are visible; a `RevealHandler`
 decides what each one *does* as it arrives — and without one the reveal is a
@@ -248,7 +186,7 @@ seekable reel**:
 
 | | how it is timed | usable here |
 |---|---|---|
-| `RevealHandlerEntry` in the modifier's `Provider` | a one-shot timeline off `Stopwatch.GetTimestamp()`, armed when a glyph crosses the frontier (`RevealModifier.cs:793`) | **no** |
+| `RevealHandlerEntry` in the modifier's `Provider` | a one-shot timeline on the modifier's clock, armed when a glyph crosses the frontier | **no** |
 | `RevealModifier.GlyphRevealing` event | `Progress = clamp01(front - ordinal)`, derived from `Fill` alone | **yes** |
 
 The serialized-entry path cannot be scrubbed backwards, and under a capture that
@@ -305,16 +243,14 @@ stopped waiting. The character belongs to the per-glyph handler.
 Do not fade the whole text at the same time as revealing it — the two fades
 multiply and the glyphs arrive twice.
 
-Paint layers: `FillModifier`, `StrokeModifier`, `ShadowModifier`,
-`GlowModifier`, `InnerShadowModifier`, plus `ExtrudeModifier` and
-`HighlightModifier`. A gradient or texture on text is reachable **only** through
+A gradient or texture on text is reachable **only** through
 a named swatch — use `InlinePaintProvider` and `PaintRef.Named(...)`; an inline
 color token cannot express one.
 
 ### Traps
 
-- **Never attach `UniTextPhaseDriver`.** It advances `Phase` from its own
-  `Update` off `deltaTime`, which destroys seekability. Slides write
+- **Never attach `UniTextDriver`.** Its playhead advances on its own `clock`,
+  which destroys seekability. Slides write
   `modifier.Phase = local`. Same reason: no `UniTextAnimationBridge`, no
   `Animator`.
 - **Use `SetText`, never the `Text` setter.** The setter writes the serialized
@@ -369,10 +305,8 @@ different motion in the captured file than in the preview. Presets: `Pop`
 A spring that overshoots **travels backwards**. For anything that rises and
 fades, keep the damping ratio at or above 1 — `Rise` and `Smooth` do.
 
-Do **not** copy the `ButtonJuice` idiom
-(`Mathf.Lerp(cur, want, 1f - Mathf.Exp(-k * dt))`,
-`CalorieCounter/Runtime/ButtonJuice.cs:26`). It consumes `deltaTime`, cannot
-overshoot, and is not seekable.
+Do **not** chase a value with `Mathf.Lerp(cur, want, 1f - Mathf.Exp(-k * dt))`.
+It consumes `deltaTime`, cannot overshoot, and is not seekable.
 
 **No global tempo multiplier.** One was tried. Scaling every duration by 0.66
 turned a 340 ms ripple into 7 frames and a 70 ms press into **one frame** — the
@@ -466,7 +400,7 @@ livery.
 
 **A single-script face is safe as either.** The provider resolves the assigned
 font first, then the font stack, then `SystemFont.Default` as an always-on final
-fallback (`UniTextFontProvider.cs:152`), so a Latin display face on the
+fallback, so a Latin display face on the
 eight-script frame shapes the other seven through the OS exactly as no face at
 all would. Fonts live in `Assets/Fonts/Promo/` with their license beside them.
 
@@ -474,7 +408,7 @@ all would. Fonts live in `Assets/Fonts/Promo/` with their license beside them.
 
 ## 8. Editor and lifecycle
 
-- `CoreLoop` (`Core/Runtime/CoreLoop.cs:15`) is the only clock that ticks in both
+- `CoreLoop` is the only clock that ticks in both
   play mode and edit mode: `Updating`, `EditorUpdating`, `DeltaTime`,
   `RequestEditorFrame()`. `Time.deltaTime` under `[ExecuteAlways]` is meaningless
   in edit mode and only fires on inspector repaint.
@@ -487,15 +421,16 @@ all would. Fonts live in `Assets/Fonts/Promo/` with their license beside them.
   (all in `LightSide.Core.Editor`, namespace `LightSide`). No hand-rolled IMGUI.
 - Any cached `RenderTexture`/`Texture2D` must be released from
   `EditorLifecycle.UnmanagedCleaning`, registered in a static constructor —
-  `SharedMeshes.cs:37` is the template. `EditorLifecycle` is inside
+  `SharedMeshes` in Rendering is the template. `EditorLifecycle` is inside
   `#if UNITY_EDITOR`; guard the subscription too.
-- **Do not copy `CalorieUIBuilder.EnsureCanvas`.** It latches onto any
-  non-world-space `Canvas` via `ObjectUtils.FindAny<Canvas>()` and will silently
-  parent a shot into an unrelated portrait 1080×1920 canvas. Promo owns its
-  canvas by name, landscape, `ScreenSpaceCamera` so there is a camera to capture
-  from.
-- There is **no** `InternalsVisibleTo` for this package and there must not be —
-  it would mean editing another submodule. Everything used here is public.
+- **Promo owns its canvas by name**, landscape, `ScreenSpaceCamera` so there is a
+  camera to capture from. Latching onto whatever `Canvas` the scene holds
+  silently parents a shot into an unrelated one.
+- No package Promo uses grants it access to its internals, and none may: it
+  would mean editing another submodule for a film. Everything used here is
+  public, except the frame step of `CoreLoop`, which `FilmRenderer` reaches by
+  reflection: renaming `Phase.Tick` or the setters of `CoreLoop.Frame`,
+  `DeltaTime` and `UnscaledDeltaTime` breaks captures at run time, not at compile.
 
 ---
 
@@ -503,9 +438,22 @@ all would. Fonts live in `Assets/Fonts/Promo/` with their license beside them.
 
 `com.unity.recorder 5.1.6` is installed as a host-project dependency and is
 referenced by zero scripts. This package deliberately does **not** depend on it:
-the reel is already a pure function of time, so stepping `reel.Frame` and reading
-pixels is deterministic, dependency-free, and works in edit mode where Recorder's
-play-mode assumptions do not. Leave mp4 encoding to ffmpeg outside Unity.
+`FilmRenderer` steps the reel and the core loop through the film's own time and
+reads the pixels, so a capture does not depend on the machine's speed. Leave mp4
+encoding to ffmpeg outside Unity.
+
+**A capture runs in Play Mode.** The kit's transitions, wheels, calendar and
+scripted clicks do nothing in edit mode, so a frame grabbed there shows controls
+that never move. `Capture Frames` and `Capture Contact Sheet` enter Play Mode by
+themselves, write to `Recordings/Promo` and leave it when done; frames are
+`f_00000.png` with `cues.csv` beside them. A slide that is not built stops the
+capture by name, so no film is written with a hole.
+
+A film with scripted clicks needs a `LightSideEventSystem` with
+**Ignore Application Focus** on: without it every click is dropped while another
+window is in front, and the capture runs on with popups that never open.
+
+Motion blur is the reel's `Shutter`: 0.5 for the UniGUI film, 0 for the others.
 
 **The contact sheet is the load-bearing feature.** A future session cannot watch
 a video. It can look at one tiled still. Nothing is reported as finished until a
@@ -515,24 +463,10 @@ sheet has been rendered and read.
 
 ## 10. This package's own surface
 
-| Type | File | What it is |
-|---|---|---|
-| `Reel` | `Runtime/Reel/Reel.cs` | `Fps`, `Frame`, `Duration`, `FrameCount`, `Playing`, `Theme`, `Seek(seconds)`, `Rebuild()`. Collects `Slide` children in sibling order. |
-| `Slide` | `Runtime/Reel/Slide.cs` | `Seconds`, `Enter`, `PushIn`, `Rect`, `Content`, `Group`; override `OnBuild(Stage)` and `OnRender(float local)`. |
-| `SlideTransition` | `Runtime/Reel/SlideTransition.cs` | `Seconds`, `Apply(from, to, t)`, `Restore(slide)`. Concrete: `Cut`, `CrossFade`, `Push`, `Lift`. |
-| `Ease` | core, `Runtime/Math/Ease.cs` | `Of`, `Cubic`, `Evaluate`, **`Window(local, start, seconds)`**, `Lerp`, and the M3 presets. |
-| `Spring` | core, `Runtime/Math/Spring.cs` | `Evaluate(seconds)`, `Lerp`, `Ratio`, `SettleTime()`, `Critical()`, seven presets. |
-| `Stage` | `Runtime/Stage/Stage*.cs` | Context (`Root`, `Theme`, `Frame`, `For`, `Fit`, anchors); layout (`Node`, `Stretch`, `Anchor`, `Box`, `Row`, `Column`, `Size`, `Pad`); paint (`FillOf`, `Solid`, `Linear`, `Radial`, `Angular`, `Ramped`, `Textured`, `AddStroke/Shadow/InnerShadow/Bevel`); widgets (`Shape`, `Backdrop`, `Panel`, `Card`, `Field`, `Button`, `Bar`, `Label`, `Headline`, `Caption`, `BrandFill`); pose (`Alpha`, `Progress`, `Scale`). |
-| `Theme` | `Runtime/Stage/Theme.cs` | Palette, `Brand` ramp, radius / padding / type scales, `Inner(outer, gap)`, and the derivation statics `Mix` / `Lift` / `Sink` / `Fade`. Subclass it for a livery; `Brand` is its one virtual. |
-| `ShapesTheme` | `Runtime/Stage/ShapesTheme.cs` | The UniShapes livery: warm charcoal, `Brand` overridden to the mark's yellow → pink ramp. |
-| `Slider` | `Runtime/Shapes/Stage_Slider.cs` | `stage.Slider(well, size, min, max, format)`; `Pose(t)`, `At(t)`, `KnobAt(t, space)` for aiming a pointer, `KnobSize`. |
-| `Stage.Picker` | `Runtime/Showreel/StyleStack.cs` | A dropdown chip with a rewritable label; the caller anchors it. |
-| `Stage.Contour` | `Runtime/Stage/Stage_Vector.cs` | A `VectorShapeProvider` through authored points, open or closed, at a tolerance solved against the atlas budget. |
-| `Widget` | `Runtime/Stage/Widget.cs` | `Shape`, `Rect`, `Fill`, `Outline`; converts implicitly to `RectTransform`. |
-| `Beat` / `PointerTimeline` / `Pointer` | `Runtime/Pointer/` | `Beat.To/Wait/Click/Drag/Key`; the timeline compiles them into a path, presses, keystrokes and named spans; `Pointer.Pose(seconds)` draws it. Build with `stage.Pointer(start, beats)` — **last**, so it is above what it operates. |
-| `PointerTiming` | `Runtime/Pointer/PointerTiming.cs` | Fitts constants, travel clamp, peak-speed floor, bow, dwells, press and ripple floors. |
-| `Cue` | `Runtime/Reel/Cue.cs` | A named moment. `Slide.Cue(...)` declares one, `Reel.CueSheet()` collects them onto the reel's clock, capture writes `cues.csv`. |
-| `Mark` | `Runtime/Stage/Mark.cs` | `stage.Mark(panel, spec)` — a `Ring` around a glyph or an `Underline` beneath it. `MarkSpec` is serialized data: `center` and `size` are fractions of the panel, and become the mark's anchors, so nothing is measured. |
+`Runtime/Reel/` holds the clock, slides, transitions and cues, `Runtime/Stage/`
+the builders and liveries, `Runtime/Pointer/` the cursor, `Runtime/Slides/` the
+slides of the argument reel, and `Gui/`, `Shapes/` and `Showreel/` one film each.
+A `Pointer` is built **last**, so it is above what it operates.
 
 ### A comparison teaches one rule at a time
 
@@ -643,35 +577,6 @@ collapsing body must compute the point **before** it attaches the typewriter.
 `Stage.Advance` throws rather than return the zero, and its message names this
 cause first.
 
-### Slide inventory
-
-| # | Slide | What it proves |
-|---|---|---|
-| 01 | `ScriptsSlide` | Eight writing systems, shaped |
-| 02a–c | `VersusSlide` ×3 | TMP / RTLTMPro / UniText: one Arabic line, one Hindi line, then the whole postcard |
-| 03 | `SystemFontsSlide` | A project with no font files in it |
-| 03b | `CjkSlide` | A wall of Han, Hangul and kana, none of it in the project |
-| 04 | `ConformanceSlide` | 891 757 official tests, zero failures |
-| 05 | `EmojiSlide` | Composed sequences from the OS, 0 KB |
-| 06 | `AssetChurnSlide` | The repository stays clean |
-| 07 | `BuildSizeSlide` | No baked atlas; Zstd-22 on what ships |
-| 08 | `RichTextSlide` | Bold, color, gradient, link — real modifiers |
-| 09 | `HighlightPaintsSlide` | One highlight, four geometry/paint frames |
-| 10 | `KitStackSlide` | Layer stack, one draw call |
-| 11 | `ExtrudeSlide` | Extrude and bevel — a look, in the glyph's plane |
-| 12 | `LivingTextSlide` | Eleven kinetic tags + a scrub-exact reveal |
-| 13 | `WorldTextSlide` | Damage numbers, TMP vs UniText, draw calls counted |
-| 14 | `MentionsSlide` | `@` / `#` from parse rules, e-mail left plain |
-| 15 | `SpoilersSlide` | Tap-to-reveal, covers following a wrap |
-| 16 | `FindSlide` | `FindAll` over mixed scripts, styled by range sources |
-| 17 | `FieldCopySlide` | Formatted copy and paste between fields |
-| 18 | `InlineMediaSlide` | A picture laid out as a glyph |
-| 19 | `InputKitSlide` | Mask, password and limit behaviors, typed live |
-| 20 | `MathSlide` | OpenType MATH typesetting |
-| 21 | `TypographySlide` | Ruby, lists, small caps, scripts |
-| 22 | `SpeedSlide` | 2–20× faster than TextMeshPro and UI Toolkit |
-| 23 | `TitleSlide` | End card |
-
 ### World text inside a canvas reel
 
 `UniTextWorld` never produces canvas geometry — its `UpdateGeometry` is empty.
@@ -717,7 +622,7 @@ the odometer the effect is named for.
 
 ### The showreel is one scene
 
-`Tools / Promo / Create Showreel` builds the second film: a single
+`Create ShowreelScene` in the Promo menu builds the second film: a single
 `ShowreelScene` slide (~21 s), not a slide list. Its phases hand off inside one
 timeline — the card grows out of the pressed button, the wall pours beside the
 card, the word slams in where the wall was — and every element that leaves is
@@ -743,7 +648,7 @@ Rules it lives by:
 
 ### The shapes reel is one scene
 
-`Tools / Promo / Create Shapes Reel` builds the UniShapes film: a single
+`Create ShapesReelScene` in the Promo menu builds the UniShapes film: a single
 `ShapesReelScene` (~28 s) in the `ShapesTheme` livery. One big shape in the
 middle of the frame, a headline above it, and under it exactly the one control
 the beat is about — no cursor, no component card, no cuts. Every phase time is
@@ -757,7 +662,7 @@ derived from the one before it in `Schedule()`.
 | Paint | Radial, Angular, Distance — neon rings from the outline inward — one beat each | `Fill · Radial ▾`, the picker reading each name |
 | Combine | One pulse of a circle per boolean op: it grows out of the shape, drifts while the op works — union with a liquid seam, subtract, exclude — and shrinks away before the op switches; intersect runs the pulse the other way, from a circle larger than the shape in to the lens and back, so the picture never changes on a switch | `Operation · Union ▾` |
 | Vector | The shape morphs into a bolt, its anchors appear, one anchor travels and the outline follows | `Shape · Bézier ▾` |
-| Zoom | The whole world scales 5× about the bolt's tip and back; the edge stays crisp | — |
+| Zoom | The bolt grows 5× about its tip and back; the edge stays crisp | — |
 | Motion | The bolt morphs into a star that grows a point at a time | `star.StarPointsTo(12, 0.4f)` |
 | Screen | The hero is thrown off; a dashboard assembles from 25 shapes in a 1.2 s cascade, its rings, bars, toggle, slider and segments then coming alive; `1 draw call · 0 sprites` arrive last, above it | — |
 | End | The shipped mark on a plate, the wordmark revealed, the site | — |
@@ -773,8 +678,7 @@ Rules it lives by, beyond the showreel's:
   at half the hero's size the element's rect is a point, a zero circle folds in
   nothing, and the hand-over to the plain rectangle draws the same pixels. Each composite ends at exactly the outline the plain provider
   starts from (same radius, same smoothing, the bolt with its dragged anchor),
-  so the swap draws the same pixels on both sides of it. A combination folds
-  at most `MaxElements` (128) elements; more throw from its provider.
+  so the swap draws the same pixels on both sides of it.
 - **Nothing recoils.** No squash on a morph, no knock on a strike: a shape that
   jerks on every beat reads as broken, not as struck. The blow is in the layer's
   own spring overshoot.
@@ -797,13 +701,9 @@ Rules it lives by, beyond the showreel's:
   projection shows the seam at the wrap.
 - **Distance rings are `FollowShape` + `PaintSpread.Repeat`** on a ramp that is
   dark at both ends, with `Scale` as the ring pitch.
-- **Nothing on the hero is ever scaled through a transform.** The pop is a rect
-  resize, the zoom rebuilds the bolt five times larger — the path's knots, the
+- **The zoom rebuilds the bolt**, five times larger — the path's knots, the
   markers on them and every layer's magnitude multiplied by the same factor — and
-  the frame is held on the tip by moving the hero, not the world. See the TANGENT
-  trap in §3: a scaled shape reads wrong parameters, and the two symptoms this
-  reel produced before the rule existed were a star with a forked spike under the
-  push-in and a composite flipping to a neighboring atlas row at a 0.93 rest.
+  the frame is held on the tip by moving the hero, not the world.
 - **The mark is the shipped editor icon**, wired with `FindAsset(…, editorToo:
   true)`: it exists nowhere but under an `Editor` folder, and a reel is captured
   in the editor.
@@ -934,10 +834,6 @@ changes still use `SetText`, which does not dirty the scene.
   over the reel's camera regardless of its culling mask. Look outside the rig
   first; nothing inside it can produce a graphic no phase drives.
 
-Available reveal handlers are `Fade`, `Scale`, `Slide`, `Spin`, `Tint`, `Pop`,
-`Drop`, `Domino`, `Flip`, `Stretch`, `Swing`, `Spiral` and `Composite`. There is
-no burst and no glitch.
-
 A slide is posed by **two** transitions over its life — its own (which brings it
 in) and the next slide's (which takes it out) — so the reel restores every slide
 with both before composing. A `Restore` override must undo everything `Apply`
@@ -971,7 +867,7 @@ enforced by imitation only; a file that does not imitate its siblings simply
 looks foreign, silently.
 
 Unity 2022.3 is the declared minimum in every `package.json` even though the
-editor is 6000.5.2f1. Target .NET Standard 2.1 — `Span<T>` and `HashCode.Combine`
+editor is newer. Target .NET Standard 2.1 — `Span<T>` and `HashCode.Combine`
 are available.
 
 **Never compile, build, or write tests here.** Edit the source and stop; the

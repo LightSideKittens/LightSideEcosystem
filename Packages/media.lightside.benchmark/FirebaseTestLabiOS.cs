@@ -22,9 +22,6 @@ namespace LightSide.Benchmark
 
         [DllImport("__Internal")]
         private static extern bool FirebaseGameLoop_IsGameLoopLaunch();
-
-        [DllImport("__Internal")]
-        private static extern void FirebaseGameLoop_ClearLaunchURL();
 #endif
 
         public static void Initialize()
@@ -148,7 +145,13 @@ namespace LightSide.Benchmark
 #endif
         }
 
-            public static void WriteResults(string filename, string content)
+        public static void WriteResults(string filename, string content) =>
+            Write(filename, path => File.WriteAllText(path, content));
+
+        public static void WriteResults(string filename, byte[] data) =>
+            Write(filename, path => File.WriteAllBytes(path, data));
+
+        private static void Write(string filename, Action<string> write)
         {
 #if UNITY_IOS && !UNITY_EDITOR
             try
@@ -157,33 +160,13 @@ namespace LightSide.Benchmark
                 Directory.CreateDirectory(resultsDir);
 
                 var filePath = Path.Combine(resultsDir, filename);
-                File.WriteAllText(filePath, content);
+                write(filePath);
 
                 Debug.Log($"[FirebaseTestLab] Results written: {filePath}");
             }
             catch (Exception e)
             {
                 Debug.LogError($"[FirebaseTestLab] Failed to write results: {e.Message}");
-            }
-#endif
-        }
-
-            public static void WriteResults(string filename, byte[] data)
-        {
-#if UNITY_IOS && !UNITY_EDITOR
-            try
-            {
-                var resultsDir = Path.Combine(Application.persistentDataPath, "GameLoopResults");
-                Directory.CreateDirectory(resultsDir);
-
-                var filePath = Path.Combine(resultsDir, filename);
-                File.WriteAllBytes(filePath, data);
-
-                Debug.Log($"[FirebaseTestLab] Binary results written: {filePath} ({data.Length} bytes)");
-            }
-            catch (Exception e)
-            {
-                Debug.LogError($"[FirebaseTestLab] Failed to write binary results: {e.Message}");
             }
 #endif
         }

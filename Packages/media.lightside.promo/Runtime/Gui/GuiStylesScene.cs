@@ -17,13 +17,6 @@ namespace LightSide.Promo
     [AddComponentMenu(PromoMenu.AddComponent.Scenes + nameof(GuiStylesScene))]
     public sealed partial class GuiStylesScene : GuiSection
     {
-        [SerializeField] private string lead = "Feels";
-
-        /// <summary>The headline's last word for each game in order: casual, glossy, neon, sci-fi, retro, epic.</summary>
-        [SerializeField] private string[] words = { "casual.", "glossy.", "neon.", "sci-fi.", "retro.", "epic." };
-
-        [SerializeField] private string promise = "One kit. Any art direction.";
-
         [SerializeField] private UniTextFont candyFace;
         [SerializeField] private UniTextFont glossyFace;
         [SerializeField] private UniTextFont neonFace;
@@ -40,15 +33,11 @@ namespace LightSide.Promo
         /// <summary>The plain body face of the epic game's descriptions.</summary>
         [SerializeField] private UniTextFont plainFace;
 
-        private static readonly Link[] links = { Link.Rise, Link.Whip, Link.Push, Link.Whip, Link.Zoom, Link.Whip, Link.Whip };
-
-        protected override string Lead => lead;
-
-        protected override IReadOnlyList<string> Words => words;
-
-        protected override string Promise => promise;
-
-        protected override IReadOnlyList<Link> Links => links;
+        /// <summary>Sets the section's default headline, with the last word for each game in order: casual, glossy, neon, sci-fi, retro, epic.</summary>
+        public GuiStylesScene() : base("Feels", new[] { "casual.", "glossy.", "neon.", "sci-fi.", "retro.", "epic." }, "One kit. Any art direction.",
+            Link.Rise, Link.Whip, Link.Push, Link.Whip, Link.Zoom, Link.Whip, Link.Whip)
+        {
+        }
 
         protected override Part[] BuildParts(Stage stage)
         {

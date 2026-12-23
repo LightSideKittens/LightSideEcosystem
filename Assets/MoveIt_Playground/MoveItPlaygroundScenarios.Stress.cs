@@ -432,7 +432,6 @@ public sealed class DeadHandleScenario : MoveItPlaygroundScenario
         handle.Delay(0.1f);
         handle.On(PlaybackClock.Unscaled);
         handle.On(MoveItUpdatePhase.LateUpdate);
-        handle.InGroup("playground.dead");
         handle.Essential();
         handle.Named("playground.dead");
         handle.OnStart(static () => { });

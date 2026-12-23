@@ -8,6 +8,7 @@ using Newtonsoft.Json.Linq;
 using Unity.Profiling;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
+using Tooltip = UnityEngine.TooltipAttribute;
 
 /// <summary>
 /// Engine-agnostic half of the text harness: the session an engine's texts live in, the phase steps the suite's arms

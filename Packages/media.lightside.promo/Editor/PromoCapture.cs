@@ -1,19 +1,23 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace LightSide.Promo
 {
     /// <summary>
-    /// Renders a reel to disk: every frame as a PNG sequence, or a sample of frames tiled into one contact sheet.
+    /// The capture commands: every frame of the open scene's reel as a PNG sequence, or a sample of them tiled into one
+    /// contact sheet, both rendered by <see cref="FilmRenderer"/>.
     /// </summary>
     /// <remarks>
-    /// Deliberately does not use Unity Recorder. <see cref="Reel.Seek"/> is a pure function of time, so stepping the
-    /// playhead and reading pixels is deterministic, needs no package dependency, and works in edit mode where
-    /// Recorder's play-mode assumptions do not. Encoding to a video is ffmpeg's job, outside Unity.
+    /// Deliberately does not use Unity Recorder: <see cref="FilmRenderer"/> steps the reel through its own time, so a
+    /// capture is the same film however fast the machine is. Encoding to a video is ffmpeg's job, outside Unity.
+    /// <para>
+    /// A command enters Play Mode, where the kit's controls run, renders a few frames an editor frame, and leaves Play
+    /// Mode when it is done, fails, or is canceled.
+    /// </para>
     /// <para>
     /// The contact sheet is the point. A reviewer — human or otherwise — who cannot watch a video can still read one
     /// tiled still, and every shot in this repository that shipped unreviewed shipped broken.
@@ -28,71 +32,135 @@ namespace LightSide.Promo
         private const int SheetColumns = 4;
         private const int SheetTiles = 12;
         private const int SheetTileWidth = 480;
+        private const int FramesPerStep = 30;
         private const string OutputRoot = "Recordings/Promo";
 
-        private static RenderTexture target;
+        /// <summary>The menu command to run once Play Mode is entered, kept over the domain reload that may come with it.</summary>
+        private const string PendingKey = "LightSide.Promo.Capture";
 
-        static PromoCapture()
-        {
-            EditorLifecycle.UnmanagedCleaning += Release;
-        }
+        private static IEnumerator<object> running;
+
+        [InitializeOnLoadMethod]
+        private static void Hook() => EditorApplication.playModeStateChanged += OnPlayMode;
 
         [MenuItem(PromoMenu.Tools.CaptureFrames, false, 30)]
-        private static void CaptureFrames()
+        private static void CaptureFrames() => Begin(PromoMenu.Tools.CaptureFrames);
+
+        [MenuItem(PromoMenu.Tools.ContactSheet, false, 31)]
+        private static void ContactSheet() => Begin(PromoMenu.Tools.ContactSheet);
+
+        private static void Begin(string command)
+        {
+            if (running != null) return;
+
+            var reel = PromoSceneCommands.FindReel();
+            if (!reel)
+            {
+                Debug.LogWarning("No Reel in the open scene. Run " + PromoMenu.Tools.CreateReel + " first.");
+                return;
+            }
+
+            var canvas = reel.GetComponentInParent<Canvas>();
+            if (!canvas || !canvas.worldCamera)
+            {
+                Debug.LogWarning("The reel's canvas has no camera; there is nothing to render from.");
+                return;
+            }
+
+            if (EditorApplication.isPlaying)
+            {
+                Run(command);
+                return;
+            }
+
+            if (EditorUtility.scriptCompilationFailed)
+            {
+                Debug.LogWarning("A capture runs in Play Mode, which the project's compile errors keep closed.");
+                return;
+            }
+
+            SessionState.SetString(PendingKey, command);
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static void OnPlayMode(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.ExitingPlayMode) End();
+            if (change != PlayModeStateChange.EnteredPlayMode) return;
+
+            var command = SessionState.GetString(PendingKey, string.Empty);
+            SessionState.EraseString(PendingKey);
+            if (command.Length > 0) Run(command);
+        }
+
+        private static void Run(string command)
         {
             var reel = PromoSceneCommands.FindReel();
-            if (!Prepare(reel, out var camera, out var size, out var directory)) return;
+            var directory = Path.Combine(Directory.GetCurrentDirectory(), OutputRoot);
+            Directory.CreateDirectory(directory);
+            running = command == PromoMenu.Tools.ContactSheet ? Sheet(reel, directory) : Frames(reel, directory);
+            EditorApplication.update += Step;
+        }
 
-            var count = reel.FrameCount;
-            var written = 0;
+        private static void Step()
+        {
+            var more = false;
             try
             {
-                for (var frame = 0; frame < count; frame++)
-                {
-                    if (EditorUtility.DisplayCancelableProgressBar("Promo", $"Frame {frame + 1} / {count}",
-                            (frame + 1) / (float)count))
-                        break;
-
-                    var texture = Grab(reel, camera, frame, size.x, size.y);
-                    File.WriteAllBytes(Path.Combine(directory, $"frame_{frame:D5}.png"), texture.EncodeToPNG());
-                    ObjectUtils.SafeDestroy(texture);
-                    written++;
-                }
+                more = running.MoveNext();
             }
             finally
             {
-                EditorUtility.ClearProgressBar();
-                Release();
+                if (!more)
+                {
+                    End();
+                    EditorApplication.ExitPlaymode();
+                }
+            }
+        }
+
+        private static void End()
+        {
+            if (running == null) return;
+            running.Dispose();
+            running = null;
+            EditorApplication.update -= Step;
+            EditorUtility.ClearProgressBar();
+            EditorApplication.isPaused = false;
+        }
+
+        private static IEnumerator<object> Frames(Reel reel, string directory)
+        {
+            var count = reel.FrameCount;
+            var next = 0;
+            while (next < count)
+            {
+                if (EditorUtility.DisplayCancelableProgressBar("Promo", $"Frame {next + 1} / {count}", next / (float)count)) break;
+                FilmRenderer.Frames(reel, next, FramesPerStep, 1, reel.CaptureScale, directory, out next);
+                yield return null;
             }
 
             WriteCueSheet(reel, directory);
-            Debug.Log($"Promo: {written} of {count} frames at {size.x}x{size.y} -> {directory}");
+            var size = reel.FrameSize * reel.CaptureScale;
+            Debug.Log($"Promo: {next} of {count} frames at {size.x}x{size.y} -> {directory}");
         }
 
-        [MenuItem(PromoMenu.Tools.ContactSheet, false, 31)]
-        private static void ContactSheet()
+        private static IEnumerator<object> Sheet(Reel reel, string directory)
         {
-            var reel = PromoSceneCommands.FindReel();
-            if (!Prepare(reel, out var camera, out var size, out var directory)) return;
-
-            var last = Mathf.Max(0, reel.FrameCount - 1);
+            var last = reel.FrameCount - 1;
             var rows = Mathf.CeilToInt(SheetTiles / (float)SheetColumns);
-            var tileHeight = Mathf.RoundToInt(SheetTileWidth * size.y / (float)size.x);
-            var sheet = new Texture2D(SheetTileWidth * SheetColumns, tileHeight * rows, TextureFormat.RGB24, false);
-
+            var tile = new Vector2Int(SheetTileWidth, Mathf.RoundToInt(SheetTileWidth * reel.FrameSize.y / (float)reel.FrameSize.x));
+            var sheet = new Texture2D(tile.x * SheetColumns, tile.y * rows, TextureFormat.RGB24, false);
             try
             {
                 for (var i = 0; i < SheetTiles; i++)
                 {
-                    var frame = Mathf.RoundToInt(i * last / (float)(SheetTiles - 1));
-                    var shot = Grab(reel, camera, frame, SheetTileWidth, tileHeight);
-                    var x = i % SheetColumns * SheetTileWidth;
-                    var y = (rows - 1 - i / SheetColumns) * tileHeight;
-                    sheet.SetPixels(x, y, SheetTileWidth, tileHeight, shot.GetPixels());
-                    ObjectUtils.SafeDestroy(shot);
+                    var corner = new Vector2Int(i % SheetColumns * tile.x, (rows - 1 - i / SheetColumns) * tile.y);
+                    FilmRenderer.Render(reel, Mathf.RoundToInt(i * last / (float)(SheetTiles - 1)), 1, 1, tile,
+                        (_, shot) => sheet.SetPixels(corner.x, corner.y, tile.x, tile.y, shot.GetPixels()), out _);
+                    yield return null;
                 }
 
-                sheet.Apply(false);
                 var path = Path.Combine(directory, "contact.png");
                 File.WriteAllBytes(path, sheet.EncodeToPNG());
                 Debug.Log($"Promo: contact sheet -> {path}");
@@ -100,7 +168,6 @@ namespace LightSide.Promo
             finally
             {
                 ObjectUtils.SafeDestroy(sheet);
-                Release();
             }
         }
 
@@ -126,85 +193,6 @@ namespace LightSide.Promo
                     .Append('\n');
 
             File.WriteAllText(Path.Combine(directory, "cues.csv"), text.ToString());
-        }
-
-        private static bool Prepare(Reel reel, out Camera camera, out Vector2Int size, out string directory)
-        {
-            camera = null;
-            size = default;
-            directory = null;
-
-            if (!reel)
-            {
-                Debug.LogWarning("No Reel in the open scene. Run " + PromoMenu.Tools.CreateReel + " first.");
-                return false;
-            }
-
-            var canvas = reel.GetComponentInParent<Canvas>();
-            camera = canvas ? canvas.worldCamera : null;
-            if (!camera)
-            {
-                Debug.LogWarning("The reel's canvas has no camera; there is nothing to render from.");
-                return false;
-            }
-
-            size = reel.FrameSize * reel.CaptureScale;
-            camera.orthographic = true;
-            camera.orthographicSize = reel.FrameSize.y * 0.5f;
-
-            reel.Playing = false;
-            reel.Rebuild();
-
-            directory = Path.Combine(Directory.GetCurrentDirectory(), OutputRoot);
-            Directory.CreateDirectory(directory);
-            return true;
-        }
-
-        /// <summary>
-        /// Renders one frame into the capture target and reads it back.
-        /// </summary>
-        /// <remarks>
-        /// A Screen Space - Camera canvas takes its rect and its scale factor from the camera's current render
-        /// target, so the target is bound before the canvas update, never after it. Updating first lays the frame
-        /// out for the Game View and then photographs it at a different size.
-        /// </remarks>
-        private static Texture2D Grab(Reel reel, Camera camera, int frame, int width, int height)
-        {
-            if (target == null || target.width != width || target.height != height)
-            {
-                Release();
-                target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { name = "PromoCapture" };
-            }
-
-            var canvas = reel.GetComponentInParent<Canvas>();
-            var previousScale = canvas.scaleFactor;
-            var previousTarget = camera.targetTexture;
-            var previousActive = RenderTexture.active;
-
-            camera.targetTexture = target;
-            canvas.scaleFactor = width / (float)reel.FrameSize.x;
-            reel.Frame = frame;
-            Canvas.ForceUpdateCanvases();
-
-            camera.Render();
-            RenderTexture.active = target;
-
-            var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
-            texture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0, false);
-            texture.Apply(false);
-
-            canvas.scaleFactor = previousScale;
-            camera.targetTexture = previousTarget;
-            RenderTexture.active = previousActive;
-            return texture;
-        }
-
-        private static void Release()
-        {
-            if (target == null) return;
-            target.Release();
-            ObjectUtils.SafeDestroy(target);
-            target = null;
         }
     }
 }

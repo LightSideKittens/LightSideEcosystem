@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace LightSide.Promo
@@ -12,32 +11,21 @@ namespace LightSide.Promo
     [AddComponentMenu(PromoMenu.AddComponent.Scenes + nameof(GuiControlsScene))]
     public sealed partial class GuiControlsScene : GuiKitSection
     {
-        [SerializeField] private string lead = "Ready-made";
-
-        /// <summary>The headline's last word for each board in order: two each of inputs, text fields, pickers and dates, data, charts, two of navigation, gamepad, overlays, feedback, windows, loadouts, game controls.</summary>
-        [SerializeField] private string[] words =
-        {
-            "inputs.", "inputs.", "text fields.", "text fields.", "pickers.", "pickers.", "dates.", "dates.", "data.", "charts.",
-            "navigation.", "navigation.", "gamepad UI.", "overlays.", "feedback.", "windows.", "loadouts.", "game UI."
-        };
-
-        [SerializeField] private string promise = "Real prefabs. Drop in and play.";
-
         /// <summary>The item icons the game boards show, found by name.</summary>
         [SerializeField] private Sprite[] items;
 
-        private static readonly Link[] links = {
-            Link.Rise, Link.Push, Link.Push, Link.Push, Link.Drop, Link.Push, Link.Whip, Link.Push, Link.Zoom, Link.Whip,
-            Link.Push, Link.Push, Link.Whip, Link.Drop, Link.Zoom, Link.Whip, Link.Drop, Link.Zoom, Link.Push
-        };
-
-        protected override string Lead => lead;
-
-        protected override IReadOnlyList<string> Words => words;
-
-        protected override string Promise => promise;
-
-        protected override IReadOnlyList<Link> Links => links;
+        /// <summary>Sets the section's default headline, with the last word for each board in order: two each of inputs, text fields, pickers and dates, data, charts, two of navigation, gamepad, overlays, feedback, windows, loadouts, game controls.</summary>
+        public GuiControlsScene() : base("Ready-made", new[]
+            {
+                "inputs.", "inputs.", "text fields.", "text fields.", "pickers.", "pickers.", "dates.", "dates.",
+                "data.", "charts.", "navigation.", "navigation.", "gamepad UI.", "overlays.", "feedback.",
+                "windows.", "loadouts.", "game UI."
+            }, "Real prefabs. Drop in and play.",
+            Link.Rise, Link.Push, Link.Push, Link.Push, Link.Drop, Link.Push, Link.Whip, Link.Push, Link.Zoom,
+            Link.Whip, Link.Push, Link.Push, Link.Whip, Link.Drop, Link.Zoom, Link.Whip, Link.Drop, Link.Zoom,
+            Link.Push)
+        {
+        }
 
         protected override Part[] BuildBoards(Stage stage) => new Part[]
             {

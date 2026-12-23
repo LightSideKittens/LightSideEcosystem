@@ -10,6 +10,7 @@ using UnityEngine.Rendering;
 using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
 using LightSide.Benchmark;
+using Tooltip = UnityEngine.TooltipAttribute;
 
 /// <summary>
 /// Honest head-to-head for dynamic texture-atlas upload: the LightSide GPU path

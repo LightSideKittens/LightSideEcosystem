@@ -5,18 +5,12 @@ using System.Diagnostics;
 using LightSide;
 using LightSide.Benchmark;
 using Newtonsoft.Json.Linq;
-using Unity.Profiling;
 using UnityEngine;
 
 /// <summary>Standardized workloads and creation probes for directly integrated motion engines.</summary>
 public sealed partial class MotionBenchmark : MonoBehaviour
 {
-    const string mainThreadMarker = "Main Thread";
-    const string executionIsolation = "sharedProcess:freshContextPerAdapterWorkload;cooldownBeforeEachSupportedStep";
-    const string executionOrder = "workloadMajorAlternatingAdapters:evenStepsForward;oddStepsReverse;emptyFrame,creation,singleTransformPosition,sharedTransformPosition,keyedManagedFloats,distinctTransformPositions,sequences";
-    const string measurementPasses = "headline:mainThreadOnly;detail:adapterMarkersOnlyWhenAvailable;sameWarmedContext";
-    const string validationBoundary = "sequenceBoundaryProbeBeforeMeasuredContext;outputDeltaAfterWarmupAndSettlingBeforeRecorders;semanticBetweenAndAfterPasses";
-    const int recorderSettlingFrames = 5;
+    const int settleFrames = 5;
     const int sequenceProbeMaxSequences = 4;
     const float sequenceProbeTimeoutSeconds = 10f;
 
@@ -59,7 +53,7 @@ public sealed partial class MotionBenchmark : MonoBehaviour
     [SerializeField, Min(1)] int sequenceCount = 4_096;
     [SerializeField, Min(3)] int sequenceLength = 8;
     [SerializeField, Min(1f)] float steadyMotionDuration = 3_600f;
-    /// <summary>Upper bound on warmup; the window opens as soon as frame time settles inside it.</summary>
+    /// <summary>Upper bound on warmup; the window opens as soon as the frame's work settles inside it.</summary>
     [SerializeField, Min(1)] int warmupFrames = 60;
     [SerializeField, Min(1)] int measuredFrames = 120;
     [SerializeField, Min(1)] int creationBatchSize = 4_096;
@@ -69,8 +63,7 @@ public sealed partial class MotionBenchmark : MonoBehaviour
     /// <summary>
     /// Whether a full collection precedes every timed window. On, no collection can land inside a
     /// measured window; off, iteration is faster and the median absorbs the occasional collection that
-    /// does. Allocation figures come from the creation workload, which collects either way, so turning
-    /// this off narrows what a run proves rather than what it reports.
+    /// does. The creation workload collects either way.
     /// </summary>
     [SerializeField] bool settleGarbage = true;
 
@@ -84,427 +77,87 @@ public sealed partial class MotionBenchmark : MonoBehaviour
     [SerializeField, Tooltip("Workloads to run, in suite order; empty runs every workload.")]
     MotionBenchmarkWorkload[] workloadFilter = { };
 
-    internal MotionBenchmarkData Results { get; private set; }
-
-    MotionBenchmarkAdapter[] measured;
-
     /// <summary>
-    /// Narrows the run to the participant this process was launched for. Measuring rivals in one
-    /// process charges each of them for whoever ran first: heap shape, JIT state and warmed allocators
-    /// outlive a suite but not a process. A process per participant is what makes the comparison an
-    /// equal one, so a run told which participant it owns measures that one and no other.
+    /// The distinct-transform targets, built once a run and handed to every participant in turn. Building them
+    /// per step costs more than the workload it surrounds and charges each participant for Unity's object
+    /// lifecycle, which no motion engine owns.
     /// </summary>
-    void SelectMeasuredAdapters()
-    {
-        if (adapters == null || session == null || session.Participant == null)
-        {
-            measured = adapters;
-            return;
-        }
-        var kept = new List<MotionBenchmarkAdapter>(1);
-        foreach (var adapter in adapters)
-            if (adapter != null && session.Measures(adapter.Name))
-                kept.Add(adapter);
-        if (kept.Count == 0)
-            throw new InvalidOperationException(
-                $"No MoveIt adapter answers to participant '{session.Participant}'.");
-        measured = kept.ToArray();
-    }
+    readonly List<Transform> targetPool = new();
 
-    MotionBenchmarkWorkload[] SelectWorkloads()
+    List<MotionBenchmarkWorkload> SelectWorkloads()
     {
-        if (workloadFilter == null || workloadFilter.Length == 0) return workloads;
         var kept = new List<MotionBenchmarkWorkload>(workloads.Length);
         foreach (var workload in workloads)
-            if (Array.IndexOf(workloadFilter, workload) >= 0)
+            if (workloadFilter.Length == 0 || Array.IndexOf(workloadFilter, workload) >= 0)
                 kept.Add(workload);
         if (kept.Count == 0)
             throw new InvalidOperationException(
                 "MotionBenchmark workload filter selects none of the suite's workloads.");
-        return kept.ToArray();
+        return kept;
     }
 
-    /// <summary>Runs every configured adapter against the same targets, workloads, warmup, and sample counts.</summary>
-    public IEnumerator RunBenchmarkCoroutine()
+    IEnumerator Measure(BenchmarkContext context, MotionBenchmarkAdapter adapter, MotionBenchmarkSpec spec,
+        JObject record)
     {
-        BenchmarkFrameProbe.Install();
-        SelectMeasuredAdapters();
-        var selected = SelectWorkloads();
-        Results = new MotionBenchmarkData
+        yield return context.ThermalSettle();
+        yield return Settle();
+        if (spec.Workload == MotionBenchmarkWorkload.Sequences)
         {
-            config = new MotionBenchmarkConfigData
-            {
-                sharedMotionCount = sharedMotionCount,
-                keyedFloatCount = keyedFloatCount,
-                distinctTransformCount = distinctTransformCount,
-                sequenceCount = sequenceCount,
-                sequenceLength = sequenceLength,
-                steadyMotionDurationSeconds = steadyMotionDuration,
-                warmupFrames = warmupFrames,
-                measuredFrames = measuredFrames,
-                recorderSettlingFrames = recorderSettlingFrames,
-                settleGarbage = settleGarbage,
-                measurePhaseDetail = measurePhaseDetail,
-                creationBatchSize = creationBatchSize,
-                creationWarmupBatches = creationWarmupBatches,
-                creationSamples = creationSamples,
-                executionIsolation = executionIsolation,
-                executionOrder = executionOrder,
-                measurementPasses = measurementPasses,
-                validationBoundary = validationBoundary,
-                timeScale = Time.timeScale,
-                targetFrameRate = Application.targetFrameRate,
-                vSyncCount = QualitySettings.vSyncCount
-            }
-        };
-
-        ValidateConfiguration(out var adapterNames, out var markerNamesByAdapter);
-        Results.config.adapterOrder = adapterNames;
-        Results.config.workloadOrder = new string[selected.Length];
-        for (int workloadIndex = 0; workloadIndex < selected.Length; workloadIndex++)
-            Results.config.workloadOrder[workloadIndex] = WorkloadKey(selected[workloadIndex]);
-        for (int adapterIndex = 0; adapterIndex < measured.Length; adapterIndex++)
-        {
-            var adapter = measured[adapterIndex];
-            var engine = new MotionBenchmarkEngineData
-            {
-                adapterType = adapter.GetType().FullName,
-                status = "measuring"
-            };
-            Results.engines.Add(adapterNames[adapterIndex], engine);
-            try
-            {
-                engine.metadata = adapter.Metadata;
-                ValidateMetadata(adapterNames[adapterIndex], engine.metadata);
-            }
-            catch (Exception exception)
-            {
-                engine.status = "failed";
-                engine.statusReason = FailureReason(exception);
-            }
+            yield return ProbeSequences(adapter);
+            yield return Settle();
         }
+        yield return spec.Workload == MotionBenchmarkWorkload.Creation
+            ? MeasureCreation(adapter, spec, record)
+            : MeasureWorkload(adapter, spec, record);
+        record["status"] = "measured";
+    }
 
-        int combination = 0;
-        int total = selected.Length * measured.Length;
-        float started = Time.realtimeSinceStartup;
-        bool completed = false;
+    IEnumerator ProbeSequences(MotionBenchmarkAdapter adapter)
+    {
+        int probeSequences = Math.Min(sequenceCount, sequenceProbeMaxSequences);
+        var spec = CreateSpec(MotionBenchmarkWorkload.Sequences, checked(probeSequences * sequenceLength),
+            probeSequences, sequenceProbeChildSeconds);
+        var values = new float[spec.MotionCount];
+        var position = sharedTransform.position;
+        var live = adapter.Start(new MotionBenchmarkRequest(spec, sharedTransform, null, values));
         try
         {
-            for (int workloadIndex = 0; workloadIndex < selected.Length; workloadIndex++)
-            {
-                var workload = selected[workloadIndex];
-                for (int position = 0; position < measured.Length; position++)
-                {
-                    int adapterIndex = (workloadIndex & 1) == 0
-                        ? position
-                        : measured.Length - 1 - position;
-                    var engine = Results.engines[adapterNames[adapterIndex]];
-                    if (engine.status != "measuring") continue;
-
-                    var adapter = measured[adapterIndex];
-                    var markerNames = markerNamesByAdapter[adapterIndex];
-                    AnnounceCombination(++combination, total, workload, adapter, started);
-                    Exception failure = null;
-                    if (session != null)
-                        foreach (var frame in Flatten(session.ThermalSettle(), exception => failure = exception))
-                            yield return frame;
-                    if (failure == null)
-                    {
-                        var stepStarted = Time.realtimeSinceStartup;
-                        var step = workload == MotionBenchmarkWorkload.Creation
-                            ? RunCreationStep(adapter, engine)
-                            : RunWorkloadStep(adapter, markerNames, engine, workload);
-                        foreach (var frame in Flatten(step, exception => failure = exception))
-                            yield return frame;
-                        ReportStepComposition(workload, adapter, engine,
-                            Time.realtimeSinceStartup - stepStarted);
-                    }
-                    if (failure != null)
-                    {
-                        if (failure is BenchmarkCleanupException)
-                            throw failure;
-                        FailStep(engine, workload, markerNames, failure);
-                    }
-                }
-            }
-            completed = true;
+            yield return ObserveSequences(adapter.Name, live, spec, values);
         }
         finally
         {
-            const string interrupted = "MoveIt benchmark run ended before this step completed.";
-            for (int adapterIndex = 0; adapterIndex < measured.Length; adapterIndex++)
-            {
-                var engine = Results.engines[adapterNames[adapterIndex]];
-                if (engine.status != "measuring") continue;
-                FailPending(engine, selected, markerNamesByAdapter[adapterIndex], interrupted, !completed);
-                FinalizeStatus(engine);
-            }
-            DestroyTargets(targetPool);
-            targetPool = null;
+            Release(live.Dispose, position);
         }
     }
 
-    /// <summary>
-    /// Accounts for a finished step's wall clock. Elapsed seconds are the first thing a reader takes from
-    /// the log and the easiest to misread: most of a step is warmup, settling and frame pacing, none of
-    /// which is the participant's work. Naming what the step actually spent keeps the total from being
-    /// mistaken for a measurement.
-    /// </summary>
-    static void ReportStepComposition(MotionBenchmarkWorkload workload, MotionBenchmarkAdapter adapter,
-        MotionBenchmarkEngineData engine, float elapsed)
+    static IEnumerator ObserveSequences(string engine, MotionBenchmarkContext live, MotionBenchmarkSpec spec,
+        float[] values)
     {
-        double setup = 0d, validate = 0d, teardown = 0d;
-        if (workload == MotionBenchmarkWorkload.Creation)
-        {
-            if (engine.creation != null) teardown = engine.creation.teardownMilliseconds;
-        }
-        else if (engine.workloads.TryGetValue(WorkloadKey(workload), out var data))
-        {
-            setup = data.setupMilliseconds;
-            validate = data.validateMilliseconds;
-            teardown = data.teardownMilliseconds;
-        }
+        live.Validate();
+        if (ValidateSequenceOrder(values, spec) != -1)
+            throw new InvalidOperationException($"Motion adapter '{engine}' advanced the sequence probe before its first Update boundary.");
 
-        var accounted = (setup + validate + teardown) / 1000d;
-        UnityEngine.Debug.Log($"[MotionBenchmark] {workload} · {adapter.Name} took {elapsed:F1}s — " +
-                  $"setup {setup:F0}ms, validate {validate:F0}ms, teardown {teardown:F0}ms, " +
-                  $"frames and pacing {elapsed - accounted:F1}s");
-    }
-
-    /// <summary>
-    /// Announces the combination about to run and projects the finish from the ones already done.
-    /// A suite this long is a single opaque step to the runner, so without this the only account of
-    /// its progress is the wall clock, and a stalled run is indistinguishable from a slow one.
-    /// </summary>
-    static void AnnounceCombination(int index, int total, MotionBenchmarkWorkload workload,
-        MotionBenchmarkAdapter adapter, float started)
-    {
-        float elapsed = Time.realtimeSinceStartup - started;
-        string eta = index > 1
-            ? $", ~{elapsed / (index - 1) * (total - index + 1):F0}s left"
-            : string.Empty;
-        UnityEngine.Debug.Log(
-            $"[MotionBenchmark] [{index}/{total}] {workload} · {adapter.Name}  ({elapsed:F0}s elapsed{eta})");
-    }
-
-    IEnumerator RunWorkloadStep(MotionBenchmarkAdapter adapter, IReadOnlyList<string> markerNames,
-        MotionBenchmarkEngineData engine, MotionBenchmarkWorkload workload)
-    {
-        var spec = CreateSpec(workload);
-        var result = CreateWorkloadData(spec, measuredFrames);
-        engine.workloads.Add(WorkloadKey(workload), result);
-
-        string reason = null;
-        Exception unsupportedFailure = null;
-        try
+        double deadline = Time.realtimeSinceStartupAsDouble + sequenceProbeTimeoutSeconds;
+        while (true)
         {
-            reason = adapter.UnsupportedReason(spec);
-        }
-        catch (Exception exception)
-        {
-            unsupportedFailure = exception;
-        }
-        if (unsupportedFailure != null)
-        {
-            Fail(result, unsupportedFailure, markerNames);
-            yield break;
-        }
-        if (!string.IsNullOrEmpty(reason))
-        {
-            result.status = "unsupported";
-            result.statusReason = reason;
-            result.mainThread.status = "unsupported";
-            result.mainThread.statusReason = reason;
-            AddUnavailableMarkers(result, markerNames, reason);
-            yield break;
-        }
-
-        Exception failure = null;
-        foreach (var frame in Flatten(Cooldown(), exception => failure = exception))
-            yield return frame;
-        if (failure == null && workload == MotionBenchmarkWorkload.Sequences)
-        {
-            foreach (var frame in Flatten(RunSequenceSemanticProbe(adapter), exception => failure = exception))
-                yield return frame;
-            if (failure == null)
-                foreach (var frame in Flatten(Cooldown(), exception => failure = exception))
-                    yield return frame;
-        }
-        if (failure == null)
-        {
-            foreach (var frame in Flatten(RunWorkload(adapter, markerNames, spec, result),
-                         exception => failure = exception))
-                yield return frame;
-        }
-        if (failure != null)
-        {
-            if (failure is BenchmarkCleanupException)
-                throw failure;
-            Fail(result, failure, markerNames);
+            yield return null;
+            live.Validate();
+            if (ValidateSequenceOrder(values, spec) >= 2)
+                yield break;
+            if (Time.realtimeSinceStartupAsDouble >= deadline)
+                throw new TimeoutException($"Motion adapter '{engine}' did not cross two ordered sequence child boundaries within {sequenceProbeTimeoutSeconds:F0} seconds.");
         }
     }
 
-    IEnumerator RunCreationStep(MotionBenchmarkAdapter adapter, MotionBenchmarkEngineData engine)
-    {
-        var spec = CreateSpec(MotionBenchmarkWorkload.Creation);
-        engine.creation = MotionBenchmarkCreationData.Create(spec, creationSamples);
-        string reason = null;
-        Exception unsupportedFailure = null;
-        try
-        {
-            reason = adapter.UnsupportedReason(spec);
-        }
-        catch (Exception exception)
-        {
-            unsupportedFailure = exception;
-        }
-        if (unsupportedFailure != null)
-        {
-            Fail(engine.creation, unsupportedFailure);
-            yield break;
-        }
-        if (!string.IsNullOrEmpty(reason))
-        {
-            Unsupported(engine.creation, reason);
-            yield break;
-        }
-
-        Exception failure = null;
-        foreach (var frame in Flatten(Cooldown(), exception => failure = exception))
-            yield return frame;
-        if (failure == null)
-        {
-            foreach (var frame in Flatten(RunCreation(adapter, spec, engine.creation),
-                         exception => failure = exception))
-                yield return frame;
-        }
-        if (failure != null)
-        {
-            if (failure is BenchmarkCleanupException)
-                throw failure;
-            Fail(engine.creation, failure);
-        }
-    }
-
-    static MotionBenchmarkWorkloadData CreateWorkloadData(in MotionBenchmarkSpec spec, int frames) => new()
-    {
-        status = "measuring",
-        spec = spec,
-        mainThread = MotionBenchmarkSeriesData.Create(mainThreadMarker, "milliseconds", frames, "headline"),
-        mainThreadCpu = MotionBenchmarkSeriesData.Create("mainThreadCpu", "milliseconds", frames, "headline"),
-        gcBytesPerFrame = MotionBenchmarkSeriesData.Create("gcAllocation", "bytesPerFrame", frames, "headline")
-    };
-
-    static IEnumerable<object> Flatten(IEnumerator routine, Action<Exception> failure)
-    {
-        var owned = new OwnedEnumerator(routine);
-        Exception primary = null;
-        bool cleanupFailure = false;
-        try
-        {
-            while (true)
-            {
-                if (!owned.MoveNext(out var current, out primary, out var moveCleanupFailure))
-                {
-                    cleanupFailure |= moveCleanupFailure;
-                    yield break;
-                }
-                yield return current;
-            }
-        }
-        finally
-        {
-            primary = owned.Dispose(primary, ref cleanupFailure);
-            if (primary != null)
-                failure(primary);
-            if (cleanupFailure && primary != null)
-            {
-                throw primary is BenchmarkCleanupException
-                    ? primary
-                    : new BenchmarkCleanupException("Benchmark coroutine cleanup failed.", primary);
-            }
-        }
-    }
-
-    IEnumerator RunSequenceSemanticProbe(MotionBenchmarkAdapter adapter)
-    {
-        int probeSequenceCount = Math.Min(sequenceCount, sequenceProbeMaxSequences);
-        int probeMotionCount = checked(probeSequenceCount * sequenceLength);
-        float probeDuration = sequenceProbeChildSeconds;
-        var spec = new MotionBenchmarkSpec(
-            MotionBenchmarkWorkload.Sequences,
-            probeMotionCount,
-            0,
-            probeSequenceCount,
-            sequenceLength,
-            probeDuration,
-            from,
-            to,
-            MotionBenchmarkEase.Linear,
-            MotionBenchmarkClock.Scaled,
-            MotionBenchmarkUpdatePhase.Update,
-            1,
-            MotionBenchmarkCycleMode.Restart,
-            MotionBenchmarkTopology.SequentialChains,
-            true);
-        var managedValues = new float[probeMotionCount];
-        var request = new MotionBenchmarkRequest(spec, sharedTransform, null, managedValues);
-        MotionBenchmarkContext context = null;
-        Exception failure = null;
-
-        IEnumerator RunProbe()
-        {
-            context = adapter.Start(request)
-                ?? throw new InvalidOperationException($"MoveIt adapter '{adapter.Name}' returned no sequence probe context.");
-            context.CaptureOutputBaseline();
-            context.Validate();
-            if (ValidateSequenceOrder(managedValues, probeSequenceCount, sequenceLength, spec) != -1)
-                throw new InvalidOperationException($"MoveIt adapter '{adapter.Name}' advanced the sequence probe before its first Update boundary.");
-
-            double deadline = Time.realtimeSinceStartupAsDouble + sequenceProbeTimeoutSeconds;
-            while (true)
-            {
-                yield return null;
-                context.Validate();
-                if (ValidateSequenceOrder(managedValues, probeSequenceCount, sequenceLength, spec) >= 2)
-                    yield break;
-                if (Time.realtimeSinceStartupAsDouble >= deadline)
-                    throw new TimeoutException($"MoveIt adapter '{adapter.Name}' did not cross two ordered sequence child boundaries within {sequenceProbeTimeoutSeconds:F0} seconds.");
-            }
-        }
-
-        try
-        {
-            foreach (var frame in Flatten(RunProbe(), exception => failure = exception))
-                yield return frame;
-        }
-        finally
-        {
-            Exception cleanupFailure = null;
-            if (context != null)
-                cleanupFailure = BenchmarkCleanup.Capture(cleanupFailure, context.Dispose);
-            if (cleanupFailure != null)
-            {
-                var combined = failure == null
-                    ? cleanupFailure
-                    : new AggregateException(failure, cleanupFailure);
-                throw new BenchmarkCleanupException("MoveIt sequence semantic probe cleanup failed.", combined);
-            }
-        }
-        if (failure != null)
-            throw failure;
-    }
-
-    static int ValidateSequenceOrder(float[] values, int sequenceCount, int sequenceLength,
-        in MotionBenchmarkSpec spec)
+    static int ValidateSequenceOrder(float[] values, in MotionBenchmarkSpec spec)
     {
         int minimumProgress = int.MaxValue;
-        for (int sequence = 0; sequence < sequenceCount; sequence++)
+        for (int sequence = 0; sequence < spec.SequenceCount; sequence++)
         {
             int progress = -1;
             bool suffixStarted = false;
-            int offset = sequence * sequenceLength;
-            for (int child = 0; child < sequenceLength; child++)
+            int offset = sequence * spec.SequenceLength;
+            for (int child = 0; child < spec.SequenceLength; child++)
             {
                 float value = values[offset + child];
                 if (float.IsNaN(value) || value < spec.From - 0.0001f || value > spec.To + 0.0001f)
@@ -531,287 +184,142 @@ public sealed partial class MotionBenchmark : MonoBehaviour
         return minimumProgress;
     }
 
-    IEnumerator RunWorkload(MotionBenchmarkAdapter adapter, IReadOnlyList<string> markerNames,
-        MotionBenchmarkSpec spec, MotionBenchmarkWorkloadData result)
+    IEnumerator MeasureWorkload(MotionBenchmarkAdapter adapter, MotionBenchmarkSpec spec, JObject record)
     {
-        var originalPosition = sharedTransform.position;
-        Transform[] distinctTargets = null;
-        float[] managedValues = null;
-        MotionBenchmarkContext context = null;
-        RecorderCapture mainThread = null;
-        RecorderCapture[] markers = null;
-        BenchmarkFrameAllocation frameAllocation = null;
-        Exception failure = null;
-
-        IEnumerator Measure()
-        {
-            if (spec.Workload == MotionBenchmarkWorkload.DistinctTransformPositions)
-                distinctTargets = AcquireDistinctTargets();
-            if (spec.Workload == MotionBenchmarkWorkload.KeyedManagedFloats)
-                managedValues = new float[keyedFloatCount];
-            else if (spec.Workload == MotionBenchmarkWorkload.Sequences)
-                managedValues = new float[checked(sequenceCount * sequenceLength)];
-
-            var request = new MotionBenchmarkRequest(spec, sharedTransform, distinctTargets, managedValues);
-            var setupPeak = BenchmarkProcessMemory.StartPeak();
-            var setupStarted = Stopwatch.GetTimestamp();
-            context = adapter.Start(request)
-                ?? throw new InvalidOperationException($"MoveIt adapter '{adapter.Name}' returned no context for {spec.Workload}.");
-            context.CaptureOutputBaseline();
-            result.setupMilliseconds = Elapsed(setupStarted);
-            result.setupPeak = BenchmarkProcessMemory.PeakRecord(setupPeak);
-
-            foreach (var frame in WarmUpToSteadyState(result))
-                yield return frame;
-            var validateStarted = Stopwatch.GetTimestamp();
-            context.Validate();
-            context.ValidateAdvancement();
-            result.validateMilliseconds += Elapsed(validateStarted);
-
-            SettleGarbage();
-            for (int i = 0; i < recorderSettlingFrames; i++)
-                yield return null;
-
-            mainThread = RecorderCapture.Required(ProfilerCategory.Internal, mainThreadMarker,
-                measuredFrames + RecorderCapture.boundarySlack, result.mainThread);
-            frameAllocation = new BenchmarkFrameAllocation();
-            yield return null;
-            mainThread.BeginSamples();
-
-            var measuredPeak = BenchmarkProcessMemory.StartPeak();
-            for (int i = 0; i < measuredFrames; i++)
-            {
-                yield return null;
-                result.mainThreadCpu.samples.Add((float)BenchmarkFrameProbe.LastMilliseconds);
-                if (frameAllocation.Available) result.gcBytesPerFrame.samples.Add(frameAllocation.LastFrameBytes);
-            }
-            result.processPeak = BenchmarkProcessMemory.PeakRecord(measuredPeak);
-            result.mainThreadCpu.status = "measured";
-            MarkAllocation(result.gcBytesPerFrame, frameAllocation.Available);
-
-            mainThread.Finish(measuredFrames);
-            mainThread.Dispose();
-            mainThread = null;
-            var midValidateStarted = Stopwatch.GetTimestamp();
-            try
-            {
-                context.Validate();
-            }
-            catch (Exception exception)
-            {
-                Invalidate(result.mainThread, FailureReason(exception));
-                throw;
-            }
-            finally
-            {
-                result.validateMilliseconds += Elapsed(midValidateStarted);
-            }
-
-            markers = measurePhaseDetail ? CreateMarkerCaptures(markerNames, result) : null;
-            if (HasActiveCapture(markers))
-            {
-                yield return null;
-                foreach (var marker in markers)
-                    marker.BeginSamples();
-                for (int i = 0; i < measuredFrames; i++)
-                    yield return null;
-                foreach (var marker in markers)
-                    marker.Finish(measuredFrames);
-            }
-            try
-            {
-                context.Validate();
-            }
-            catch (Exception exception)
-            {
-                foreach (var marker in result.markers.Values)
-                    if (marker.status == "measured" || marker.status == "partial")
-                        Invalidate(marker, FailureReason(exception));
-                throw;
-            }
-            result.status = "measured";
-        }
-
+        var request = new MotionBenchmarkRequest(spec, sharedTransform,
+            spec.Workload == MotionBenchmarkWorkload.DistinctTransformPositions ? AcquireDistinctTargets() : null,
+            spec.Workload is MotionBenchmarkWorkload.KeyedManagedFloats or MotionBenchmarkWorkload.Sequences
+                ? new float[spec.MotionCount]
+                : null);
+        var position = sharedTransform.position;
+        var setupPeak = BenchmarkProcessMemory.StartPeak();
+        var setupStarted = Stopwatch.GetTimestamp();
+        var live = adapter.Start(request);
         try
         {
-            foreach (var frame in Flatten(Measure(), exception => failure = exception))
-                yield return frame;
+            live.CaptureOutputBaseline();
+            record["setupMs"] = Milliseconds(setupStarted);
+            if (BenchmarkProcessMemory.PeakRecord(setupPeak) is { } peak) record["setupPeak"] = peak;
+            yield return MeasureFrames(adapter, live, record);
         }
         finally
         {
-            Exception cleanupFailure = null;
-            if (result.status == "measuring")
-            {
-                const string interrupted = "Measurement pass ended before the configured frame count.";
-                if (mainThread != null)
-                    cleanupFailure = BenchmarkCleanup.Capture(cleanupFailure, () => mainThread.Abort(interrupted));
-                if (markers != null)
-                    foreach (var marker in markers)
-                        cleanupFailure = BenchmarkCleanup.Capture(cleanupFailure, () => marker.Abort(interrupted));
-            }
-            if (mainThread != null)
-                cleanupFailure = BenchmarkCleanup.Capture(cleanupFailure, mainThread.Dispose);
-            if (markers != null)
-                foreach (var marker in markers)
-                    cleanupFailure = BenchmarkCleanup.Capture(cleanupFailure, marker.Dispose);
-            frameAllocation?.Dispose();
-            if (context != null)
-            {
-                var teardownCollections = GC.CollectionCount(0);
-                var teardownStarted = Stopwatch.GetTimestamp();
-                cleanupFailure = BenchmarkCleanup.Capture(cleanupFailure, context.Dispose);
-                result.teardownMilliseconds = Elapsed(teardownStarted);
-                result.teardownCollections = GC.CollectionCount(0) - teardownCollections;
-            }
-            cleanupFailure = BenchmarkCleanup.Capture(cleanupFailure, () => sharedTransform.position = originalPosition);
-            if (cleanupFailure != null)
-            {
-                var combined = failure == null
-                    ? cleanupFailure
-                    : new AggregateException(failure, cleanupFailure);
-                throw new BenchmarkCleanupException("MoveIt workload cleanup failed.", combined);
-            }
+            var collections = GC.CollectionCount(0);
+            record["teardownMs"] = Release(live.Dispose, position);
+            record["teardownCollections"] = GC.CollectionCount(0) - collections;
         }
+    }
 
-        if (failure != null)
-            throw failure;
+    IEnumerator MeasureFrames(MotionBenchmarkAdapter adapter, MotionBenchmarkContext live, JObject record)
+    {
         yield return null;
-    }
-
-    static bool HasActiveCapture(RecorderCapture[] captures)
-    {
-        if (captures == null) return false;
-        foreach (var capture in captures)
-            if (capture.Active)
-                return true;
-        return false;
-    }
-
-    IEnumerator RunCreation(MotionBenchmarkAdapter adapter, MotionBenchmarkSpec spec,
-        MotionBenchmarkCreationData result)
-    {
-        var originalPosition = sharedTransform.position;
-        var request = new MotionBenchmarkRequest(spec, sharedTransform, null, null);
-        MotionBenchmarkCreationContext context = null;
-        BenchmarkFrameAllocation frameAllocation = null;
-        Exception failure = null;
-
-        IEnumerator Measure()
+        var steady = new BenchmarkSteadyState();
+        while (!steady.Settled && steady.Frames < warmupFrames)
         {
-            creationTeardownMilliseconds = 0d;
-            creationTeardownMotions = 0L;
-            context = adapter.PrepareCreation(request)
-                ?? throw new InvalidOperationException($"MoveIt adapter '{adapter.Name}' returned no creation context.");
-            var creationPeak = BenchmarkProcessMemory.StartPeak();
-            frameAllocation = new BenchmarkFrameAllocation();
-            _ = Stopwatch.GetTimestamp();
-
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
             yield return null;
+            steady.Observe((float)BenchmarkFrameProbe.LastMilliseconds);
+        }
+        record["warmup"] = new JObject { ["frames"] = steady.Frames, ["settled"] = steady.Settled };
+        live.Validate();
+        live.ValidateAdvancement();
 
-            var firstSample = CaptureCreationSample(context, spec.MotionCount);
-            yield return null;
-            context.ValidateBatch();
-            AddCreationSample(result.firstBatch, firstSample, frameAllocation, spec.MotionCount);
-            MarkMeasured(result.firstBatch, frameAllocation.Available);
-            ClearCreationBatch(context);
-            sharedTransform.position = originalPosition;
-            yield return null;
-
-            for (int i = 0; i < creationWarmupBatches; i++)
-            {
-                context.CreateBatch();
-                context.ValidateBatch();
-                ClearCreationBatch(context);
-                sharedTransform.position = originalPosition;
-                yield return null;
-            }
-
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
-            yield return null;
-
-            for (int i = 0; i < creationSamples; i++)
-            {
-                var sample = CaptureCreationSample(context, spec.MotionCount);
-                yield return null;
-                context.ValidateBatch();
-                AddCreationSample(result.warmRecycled, sample, frameAllocation, spec.MotionCount);
-                var stopCalls = ClearCreationBatch(context);
-                sharedTransform.position = originalPosition;
-                yield return null;
-                yield return null;
-                var cleanupFrame = BenchmarkFrameProbe.LastMilliseconds;
-                yield return null;
-                var idleFrame = BenchmarkFrameProbe.LastMilliseconds;
-                result.stopCalls.samples.Add((float)(stopCalls * 1_000.0 / spec.MotionCount));
-                result.deferredTeardown.samples.Add(
-                    (float)((cleanupFrame - idleFrame) * 1_000.0 / spec.MotionCount));
-            }
-
-            result.processPeak = BenchmarkProcessMemory.PeakRecord(creationPeak);
-            result.status = "measured";
-            result.teardownMilliseconds = creationTeardownMilliseconds;
-            result.teardownMotions = creationTeardownMotions;
-            result.stopCalls.status = "measured";
-            result.deferredTeardown.status = "measured";
-            MarkMeasured(result.warmRecycled, frameAllocation.Available);
+        yield return Settle();
+        using (var sampler = new BenchmarkFrameSampler(measuredFrames))
+        {
+            yield return SampleFrames(sampler);
+            yield return sampler.FinishTiming();
+            var metrics = sampler.Serialize(true);
+            live.Validate();
+            record["metrics"] = metrics;
         }
 
+        if (!measurePhaseDetail || adapter.ProfilerMarkers.Length == 0) yield break;
+        using (var sampler = new BenchmarkFrameSampler(measuredFrames, adapter.ProfilerMarkers))
+        {
+            yield return SampleFrames(sampler);
+            live.Validate();
+            record["markers"] = sampler.Serialize(true)["markers"];
+        }
+    }
+
+    IEnumerator SampleFrames(BenchmarkFrameSampler sampler)
+    {
+        yield return null;
+        for (int i = 0; i < measuredFrames; i++)
+        {
+            yield return null;
+            sampler.Sample();
+        }
+    }
+
+    IEnumerator MeasureCreation(MotionBenchmarkAdapter adapter, MotionBenchmarkSpec spec, JObject record)
+    {
+        var position = sharedTransform.position;
+        var batch = adapter.PrepareCreation(new MotionBenchmarkRequest(spec, sharedTransform, null, null));
         try
         {
-            foreach (var frame in Flatten(Measure(), exception => failure = exception))
-                yield return frame;
+            var peak = BenchmarkProcessMemory.StartPeak();
+            yield return MeasureBatches(batch, spec.MotionCount, position, record);
+            if (BenchmarkProcessMemory.PeakRecord(peak) is { } peakRecord) record["processPeak"] = peakRecord;
         }
         finally
         {
-            Exception cleanupFailure = null;
-            frameAllocation?.Dispose();
-            if (context != null)
-                cleanupFailure = BenchmarkCleanup.Capture(cleanupFailure, context.Dispose);
-            cleanupFailure = BenchmarkCleanup.Capture(cleanupFailure, () => sharedTransform.position = originalPosition);
-            if (cleanupFailure != null)
-            {
-                var combined = failure == null
-                    ? cleanupFailure
-                    : new AggregateException(failure, cleanupFailure);
-                throw new BenchmarkCleanupException("MoveIt creation cleanup failed.", combined);
-            }
+            Release(batch.Dispose, position);
         }
-        if (failure != null)
-            throw failure;
     }
 
-    static readonly ProfilerMarker creationTeardownMarker =
-        new("MotionBenchmark.CreationTeardown");
-
-    /// <summary>
-    /// Milliseconds every cleared batch of the current creation step cost, and how many motions those
-    /// batches held. Clearing sits between the measured windows, where a frame recorder never samples.
-    /// </summary>
-    static double creationTeardownMilliseconds;
-
-    static long creationTeardownMotions;
-
-    /// <summary>Ends the live batch and returns the milliseconds the ending calls took.</summary>
-    static double ClearCreationBatch(MotionBenchmarkCreationContext context)
+    IEnumerator MeasureBatches(MotionBenchmarkCreationContext batch, int batchSize, Vector3 position, JObject record)
     {
-        try
+        using var frameAllocation = new BenchmarkFrameAllocation();
+        var times = new List<float>(creationSamples);
+        var bytes = new List<float>(creationSamples);
+        var stopCalls = new List<float>(creationSamples);
+        var deferredTeardown = new List<float>(creationSamples);
+        Collect();
+        yield return null;
+
+        var microseconds = TimeBatch(batch, batchSize);
+        yield return null;
+        AddSample();
+        record["firstBatch"] = SerializeCreation(times, bytes);
+        times.Clear();
+        bytes.Clear();
+        Release(batch.ClearBatch, position);
+        yield return null;
+
+        for (int i = 0; i < creationWarmupBatches; i++)
         {
-            var started = Stopwatch.GetTimestamp();
-            var cleared = context.LiveCount;
-            using (creationTeardownMarker.Auto()) context.ClearBatch();
-            var elapsed = Elapsed(started);
-            creationTeardownMilliseconds += elapsed;
-            creationTeardownMotions += cleared;
-            return elapsed;
+            batch.CreateBatch();
+            batch.ValidateBatch();
+            Release(batch.ClearBatch, position);
+            yield return null;
         }
-        catch (Exception exception)
+
+        Collect();
+        yield return null;
+
+        for (int i = 0; i < creationSamples; i++)
         {
-            throw new BenchmarkCleanupException("MoveIt creation batch cleanup failed.", exception);
+            microseconds = TimeBatch(batch, batchSize);
+            yield return null;
+            AddSample();
+            stopCalls.Add((float)(Release(batch.ClearBatch, position) * 1_000.0 / batchSize));
+            yield return null;
+            yield return null;
+            var cleanupFrame = BenchmarkFrameProbe.LastMilliseconds;
+            yield return null;
+            var idleFrame = BenchmarkFrameProbe.LastMilliseconds;
+            deferredTeardown.Add((float)((cleanupFrame - idleFrame) * 1_000.0 / batchSize));
+        }
+        record["warmRecycled"] = SerializeCreation(times, bytes);
+        record["stopCalls"] = BenchmarkStatistics.Summarize(stopCalls, true, 6);
+        record["deferredTeardown"] = BenchmarkStatistics.Summarize(deferredTeardown, true, 6);
+
+        void AddSample()
+        {
+            batch.ValidateBatch();
+            times.Add(microseconds);
+            if (frameAllocation.Available) bytes.Add((float)(frameAllocation.LastFrameBytes / (double)batchSize));
         }
     }
 
@@ -819,342 +327,76 @@ public sealed partial class MotionBenchmark : MonoBehaviour
     /// Creates one batch and returns its microseconds per creation. Allocates nothing: the frame it runs in is the
     /// batch's allocation sample.
     /// </summary>
-    static float CaptureCreationSample(MotionBenchmarkCreationContext context, int batchSize)
+    static float TimeBatch(MotionBenchmarkCreationContext batch, int batchSize)
     {
         long started = Stopwatch.GetTimestamp();
-        context.CreateBatch();
+        batch.CreateBatch();
         long finished = Stopwatch.GetTimestamp();
         return (float)((finished - started) * 1_000_000.0 / Stopwatch.Frequency / batchSize);
     }
 
-    /// <summary>
-    /// Records a validated batch in the frame after <see cref="CaptureCreationSample"/>: its time and the
-    /// allocation of the frame that created it per motion.
-    /// </summary>
-    static void AddCreationSample(MotionBenchmarkCreationPassData pass, float microseconds,
-        BenchmarkFrameAllocation frameAllocation, int batchSize)
+    static JObject SerializeCreation(List<float> times, List<float> bytes) => new()
     {
-        pass.timePerCreation.samples.Add(microseconds);
-        if (frameAllocation.Available)
-            pass.gcBytesPerCreation.samples.Add((float)(frameAllocation.LastFrameBytes / (double)batchSize));
-    }
-
-    static void MarkMeasured(MotionBenchmarkCreationPassData pass, bool allocationAvailable)
-    {
-        pass.status = "measured";
-        pass.timePerCreation.status = "measured";
-        MarkAllocation(pass.gcBytesPerCreation, allocationAvailable);
-    }
-
-    static void MarkAllocation(MotionBenchmarkSeriesData series, bool available)
-    {
-        if (available)
-        {
-            series.status = "measured";
-            return;
-        }
-        series.status = "unavailable";
-        series.statusReason = BenchmarkFrameAllocation.UnavailableReason;
-    }
-
-    static void Unsupported(MotionBenchmarkCreationData result, string reason)
-    {
-        result.status = "unsupported";
-        result.statusReason = reason;
-        Unsupported(result.firstBatch, reason);
-        Unsupported(result.warmRecycled, reason);
-        foreach (var series in new[] { result.stopCalls, result.deferredTeardown })
-        {
-            series.status = "unsupported";
-            series.statusReason = reason;
-        }
-    }
-
-    static void Unsupported(MotionBenchmarkCreationPassData pass, string reason)
-    {
-        pass.status = "unsupported";
-        pass.statusReason = reason;
-        pass.timePerCreation.status = "unsupported";
-        pass.timePerCreation.statusReason = reason;
-        pass.gcBytesPerCreation.status = "unsupported";
-        pass.gcBytesPerCreation.statusReason = reason;
-    }
-
-    static void Fail(MotionBenchmarkCreationData result, Exception exception)
-        => Fail(result, FailureReason(exception));
-
-    static void Fail(MotionBenchmarkCreationData result, string reason)
-    {
-        Fail(result.firstBatch, reason);
-        Fail(result.warmRecycled, reason);
-        foreach (var series in new[] { result.stopCalls, result.deferredTeardown })
-        {
-            if (series.status == "measured") continue;
-            series.status = series.samples.Count == 0 ? "failed" : "partial";
-            series.statusReason = reason;
-        }
-        bool hasData = result.firstBatch.status == "measured" || result.firstBatch.status == "partial" ||
-                       result.warmRecycled.status == "measured" || result.warmRecycled.status == "partial";
-        result.status = hasData ? "partial" : "failed";
-        result.statusReason = reason;
-    }
-
-    static void Fail(MotionBenchmarkCreationPassData pass, string reason)
-    {
-        if (pass.status == "measured") return;
-        bool hasSamples = pass.timePerCreation.samples.Count != 0 ||
-                          pass.gcBytesPerCreation.samples.Count != 0;
-        string status = hasSamples ? "partial" : "failed";
-        pass.status = status;
-        pass.statusReason = reason;
-        pass.timePerCreation.status = status;
-        pass.timePerCreation.statusReason = reason;
-        pass.gcBytesPerCreation.status = status;
-        pass.gcBytesPerCreation.statusReason = reason;
-    }
-
-    static void Fail(MotionBenchmarkWorkloadData result, Exception exception,
-        IReadOnlyList<string> markerNames) => Fail(result, FailureReason(exception), markerNames);
-
-    static void Fail(MotionBenchmarkWorkloadData result, string reason,
-        IReadOnlyList<string> markerNames)
-    {
-        Fail(result.mainThread, reason);
-        foreach (string markerName in markerNames)
-        {
-            if (!result.markers.TryGetValue(markerName, out var series))
-            {
-                series = MotionBenchmarkSeriesData.Create(markerName, "milliseconds", 0, "detail");
-                result.markers.Add(markerName, series);
-            }
-            Fail(series, reason);
-        }
-        bool measured = result.mainThread.status == "measured" || result.mainThread.status == "partial";
-        foreach (var series in result.markers.Values)
-            measured |= series.status == "measured" || series.status == "partial";
-        result.status = measured ? "partial" : "failed";
-        result.statusReason = reason;
-    }
-
-    static void Fail(MotionBenchmarkSeriesData series, string reason)
-    {
-        if (series.status == "measured" || series.status == "partial") return;
-        series.status = "failed";
-        series.statusReason = reason;
-    }
-
-    static void Invalidate(MotionBenchmarkSeriesData series, string reason)
-    {
-        series.status = "failed";
-        series.statusReason = reason;
-    }
-
-    void FailStep(MotionBenchmarkEngineData engine, MotionBenchmarkWorkload workload,
-        IReadOnlyList<string> markerNames, Exception exception)
-    {
-        if (workload == MotionBenchmarkWorkload.Creation)
-        {
-            if (engine.creation == null)
-                engine.creation = MotionBenchmarkCreationData.Create(CreateSpec(workload), creationSamples);
-            Fail(engine.creation, exception);
-            return;
-        }
-
-        string key = WorkloadKey(workload);
-        if (!engine.workloads.TryGetValue(key, out var result))
-        {
-            result = CreateWorkloadData(CreateSpec(workload), 0);
-            engine.workloads.Add(key, result);
-        }
-        Fail(result, exception, markerNames);
-    }
-
-    void FailPending(MotionBenchmarkEngineData engine, IReadOnlyList<MotionBenchmarkWorkload> selected,
-        IReadOnlyList<string> markerNames, string reason, bool includeMissing)
-    {
-        bool creationSelected = false;
-        foreach (var workload in selected)
-            creationSelected |= workload == MotionBenchmarkWorkload.Creation;
-        if (includeMissing && creationSelected && engine.creation == null)
-            engine.creation = MotionBenchmarkCreationData.Create(CreateSpec(MotionBenchmarkWorkload.Creation),
-                creationSamples);
-        if (engine.creation != null && engine.creation.status == "measuring")
-            Fail(engine.creation, reason);
-        foreach (var workload in selected)
-        {
-            if (workload == MotionBenchmarkWorkload.Creation) continue;
-            string key = WorkloadKey(workload);
-            if (!engine.workloads.TryGetValue(key, out var result))
-            {
-                if (!includeMissing) continue;
-                result = CreateWorkloadData(CreateSpec(workload), 0);
-                engine.workloads.Add(key, result);
-            }
-            if (result.status == "measuring")
-                Fail(result, reason, markerNames);
-        }
-    }
-
-    static string FailureReason(Exception exception) =>
-        $"{exception.GetType().FullName}: {exception.Message}";
-
-    static void FinalizeStatus(MotionBenchmarkEngineData engine)
-    {
-        bool failed = engine.creation != null &&
-                      (engine.creation.status == "failed" || engine.creation.status == "partial");
-        bool measured = engine.creation != null &&
-                        (engine.creation.status == "measured" || engine.creation.status == "partial");
-        foreach (var workload in engine.workloads.Values)
-        {
-            failed |= workload.status == "failed" || workload.status == "partial";
-            measured |= workload.status == "measured" || workload.status == "partial";
-        }
-
-        engine.status = failed ? (measured ? "partial" : "failed") : (measured ? "measured" : "unsupported");
-        if (failed)
-            engine.statusReason = measured
-                ? "One or more workloads failed; successful workload results were retained."
-                : "Every supported workload failed.";
-    }
-
-    RecorderCapture[] CreateMarkerCaptures(IReadOnlyList<string> markerNames,
-        MotionBenchmarkWorkloadData result)
-    {
-        var captures = new RecorderCapture[markerNames.Count];
-        for (int i = 0; i < markerNames.Count; i++)
-        {
-            string markerName = markerNames[i];
-            var series = MotionBenchmarkSeriesData.Create(markerName, "milliseconds", measuredFrames, "detail");
-            result.markers.Add(markerName, series);
-#if ENABLE_PROFILER
-            captures[i] = RecorderCapture.Optional(ProfilerCategory.Scripts, markerName,
-                measuredFrames + RecorderCapture.boundarySlack, series);
-#else
-            captures[i] = RecorderCapture.Unavailable(series,
-                "Exact motion markers are unavailable because profiler instrumentation is disabled in this player.");
-#endif
-        }
-        return captures;
-    }
-
-    static void AddUnavailableMarkers(MotionBenchmarkWorkloadData result, IReadOnlyList<string> markerNames,
-        string reason)
-    {
-        foreach (string markerName in markerNames)
-            result.markers.Add(markerName, new MotionBenchmarkSeriesData
-            {
-                marker = markerName,
-                unit = "milliseconds",
-                measurementPass = "detail",
-                status = "unsupported",
-                statusReason = reason
-            });
-    }
+        ["timePerCreation"] = BenchmarkStatistics.Summarize(times, true, 6),
+        ["gcBytesPerCreation"] = bytes.Count > 0
+            ? BenchmarkStatistics.Summarize(bytes, true, 6)
+            : new JObject { ["status"] = "unavailable", ["reason"] = BenchmarkFrameAllocation.UnavailableReason }
+    };
 
     /// <summary>
-    /// The distinct-transform targets, built once and handed to every participant in turn. Building them
-    /// per step costs more than the workload it surrounds and charges each participant for Unity's object
-    /// lifecycle, which no motion engine owns. Every acquisition returns them at the prefab's pose, so a
-    /// participant never inherits where the previous one left them.
+    /// Ends live motions through <paramref name="release"/>, puts the shared target back at <paramref name="position"/>
+    /// and returns the milliseconds the release took.
     /// </summary>
-    Transform[] targetPool;
-
-    Transform[] AcquireDistinctTargets()
+    /// <exception cref="BenchmarkCleanupException">The release failed; motions may still be live, so the suite cannot go on.</exception>
+    double Release(Action release, Vector3 position)
     {
-        if (targetPool == null || targetPool.Length != distinctTransformCount)
+        try
         {
-            DestroyTargets(targetPool);
-            targetPool = CreateDistinctTargets();
+            var started = Stopwatch.GetTimestamp();
+            release();
+            return Milliseconds(started);
         }
+        catch (Exception exception)
+        {
+            throw new BenchmarkCleanupException("Motion benchmark cleanup failed.", exception);
+        }
+        finally
+        {
+            sharedTransform.position = position;
+        }
+    }
 
+    /// <summary>Every target at the prefab's pose, so a participant never inherits where the previous one left them.</summary>
+    IReadOnlyList<Transform> AcquireDistinctTargets()
+    {
+        while (targetPool.Count < distinctTransformCount)
+            targetPool.Add(Instantiate(distinctTransformPrefab, contextRoot, false));
         var origin = distinctTransformPrefab.localPosition;
-        for (int i = 0; i < targetPool.Length; i++)
-            targetPool[i].localPosition = origin;
+        foreach (var target in targetPool)
+            target.localPosition = origin;
         return targetPool;
     }
 
-    Transform[] CreateDistinctTargets()
+    void DestroyTargets()
     {
-        var targets = new Transform[distinctTransformCount];
-        int created = 0;
-        try
-        {
-            while (created < targets.Length)
-            {
-                var target = Instantiate(distinctTransformPrefab, contextRoot, false);
-                targets[created++] = target;
-            }
-            return targets;
-        }
-        catch
-        {
-            for (int i = 0; i < created; i++)
-                if (targets[i] != null)
-                    UnityEngine.Object.Destroy(targets[i].gameObject);
-            throw;
-        }
-    }
-
-    static void DestroyTargets(Transform[] targets)
-    {
-        if (targets == null) return;
-        foreach (var target in targets)
+        foreach (var target in targetPool)
             if (target != null)
-                UnityEngine.Object.Destroy(target.gameObject);
+                Destroy(target.gameObject);
+        targetPool.Clear();
     }
 
-    /// <summary>
-    /// Yields frames until frame time stops drifting, then a few more, and reports whether it settled
-    /// within <see cref="warmupFrames"/>. A fixed warmup count is a guess about when compilation,
-    /// allocation and caches stop moving: too small and the measured window contains the transient,
-    /// too large and every workload pays the worst case's budget. The settling itself is observable,
-    /// so it is observed. Failure to settle is recorded rather than hidden — a system still changing
-    /// is a legitimate finding about it, but its samples are not comparable with a settled one's.
-    /// </summary>
-    IEnumerable<object> WarmUpToSteadyState(MotionBenchmarkWorkloadData result)
-    {
-        const int window = 12;
-        const float tolerance = 0.05f;
-        var recent = new float[window];
-        int seen = 0;
-        float previousMean = 0f;
-
-        for (int frame = 0; frame < warmupFrames; frame++)
-        {
-            yield return null;
-            recent[seen % window] = Time.unscaledDeltaTime;
-            seen++;
-            if (seen < window * 2 || seen % window != 0) continue;
-
-            float mean = 0f;
-            for (int i = 0; i < window; i++) mean += recent[i];
-            mean /= window;
-            bool settled = previousMean > 0f && Mathf.Abs(mean - previousMean) <= previousMean * tolerance;
-            previousMean = mean;
-            if (!settled) continue;
-
-            result.warmupFrames = seen;
-            result.warmupSettled = true;
-            yield break;
-        }
-
-        result.warmupFrames = seen;
-        result.warmupSettled = false;
-    }
-
-    static double Elapsed(long since) =>
+    static double Milliseconds(long since) =>
         (Stopwatch.GetTimestamp() - since) * 1000d / Stopwatch.Frequency;
 
-    IEnumerator Cooldown()
+    IEnumerator Settle()
     {
-        SettleGarbage();
-        for (int i = 0; i < 5; i++)
+        if (settleGarbage) Collect();
+        for (int i = 0; i < settleFrames; i++)
             yield return null;
     }
 
-    void SettleGarbage()
+    static void Collect()
     {
-        if (!settleGarbage) return;
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
@@ -1182,25 +424,23 @@ public sealed partial class MotionBenchmark : MonoBehaviour
         _ => 0
     };
 
-    static string WorkloadKey(MotionBenchmarkWorkload workload) => workload switch
+    static string WorkloadKey(MotionBenchmarkWorkload workload)
     {
-        MotionBenchmarkWorkload.EmptyFrame => "emptyFrame",
-        MotionBenchmarkWorkload.SingleTransformPosition => "singleTransformPosition",
-        MotionBenchmarkWorkload.SharedTransformPosition => "sharedTransformPosition",
-        MotionBenchmarkWorkload.KeyedManagedFloats => "keyedManagedFloats",
-        MotionBenchmarkWorkload.DistinctTransformPositions => "distinctTransformPositions",
-        MotionBenchmarkWorkload.Sequences => "sequences",
-        MotionBenchmarkWorkload.Creation => "creation",
-        _ => throw new ArgumentOutOfRangeException(nameof(workload), workload, null)
-    };
+        var name = workload.ToString();
+        return char.ToLowerInvariant(name[0]) + name.Substring(1);
+    }
 
-    MotionBenchmarkSpec CreateSpec(MotionBenchmarkWorkload workload) => new(
+    MotionBenchmarkSpec CreateSpec(MotionBenchmarkWorkload workload) =>
+        CreateSpec(workload, MotionCount(workload), sequenceCount, steadyMotionDuration);
+
+    MotionBenchmarkSpec CreateSpec(MotionBenchmarkWorkload workload, int motionCount, int sequences,
+        float durationSeconds) => new(
         workload,
-        MotionCount(workload),
+        motionCount,
         TransformCount(workload),
-        workload == MotionBenchmarkWorkload.Sequences ? sequenceCount : 0,
+        workload == MotionBenchmarkWorkload.Sequences ? sequences : 0,
         workload == MotionBenchmarkWorkload.Sequences ? sequenceLength : 0,
-        steadyMotionDuration,
+        durationSeconds,
         from,
         to,
         MotionBenchmarkEase.Linear,
@@ -1223,8 +463,7 @@ public sealed partial class MotionBenchmark : MonoBehaviour
         _ => throw new ArgumentOutOfRangeException(nameof(workload), workload, null)
     };
 
-    void ValidateConfiguration(out string[] adapterNames,
-        out IReadOnlyList<string>[] markerNamesByAdapter)
+    void ValidateConfiguration()
     {
         if (sharedTransform == null)
             throw new InvalidOperationException("MotionBenchmark requires a shared transform.");
@@ -1245,8 +484,9 @@ public sealed partial class MotionBenchmark : MonoBehaviour
         ValidateBareTransform(sharedTransform, "shared transform");
         ValidateBareTransform(distinctTransformPrefab, "distinct-transform prefab");
         ValidateBareTransform(contextRoot, "context root");
-        if (measured == null || measured.Length == 0)
-            throw new InvalidOperationException("MotionBenchmark requires at least one engine adapter.");
+        foreach (var adapter in adapters)
+            if (adapter == null)
+                throw new InvalidOperationException("MotionBenchmark adapter slots cannot be null.");
         if (sharedMotionCount <= 0 || keyedFloatCount <= 0 || distinctTransformCount <= 0 ||
             sequenceCount <= 0 || sequenceLength < 3 || creationBatchSize <= 0 ||
             creationWarmupBatches <= 0 || creationSamples <= 0 || warmupFrames <= 0 || measuredFrames <= 0)
@@ -1255,220 +495,12 @@ public sealed partial class MotionBenchmark : MonoBehaviour
             throw new InvalidOperationException("MotionBenchmark duration must be finite and positive.");
         if (float.IsNaN(Time.timeScale) || float.IsInfinity(Time.timeScale) || Time.timeScale <= 0f)
             throw new InvalidOperationException("MotionBenchmark requires a finite positive Time.timeScale.");
-        if ((double)steadyMotionDuration * sequenceLength > float.MaxValue)
-            throw new InvalidOperationException("MotionBenchmark sequence duration exceeds the supported finite range.");
-        if (sequenceCount > int.MaxValue / sequenceLength)
-            throw new InvalidOperationException("MotionBenchmark sequence dimensions exceed the supported motion count.");
-        if (sequenceCount * sequenceLength > int.MaxValue - sequenceCount)
-            throw new InvalidOperationException("MotionBenchmark sequence children and roots exceed the supported total core count.");
-        if (measuredFrames > int.MaxValue - 2)
-            throw new InvalidOperationException("MotionBenchmark measured frame count exceeds ProfilerRecorder capacity.");
-
-        adapterNames = new string[measured.Length];
-        markerNamesByAdapter = new IReadOnlyList<string>[measured.Length];
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        for (int adapterIndex = 0; adapterIndex < measured.Length; adapterIndex++)
-        {
-            var adapter = measured[adapterIndex];
-            if (adapter == null)
-                throw new InvalidOperationException("MotionBenchmark adapter slots cannot be null.");
-            string adapterName = adapter.Name;
-            if (string.IsNullOrWhiteSpace(adapterName))
-                throw new InvalidOperationException($"MoveIt benchmark adapter '{adapter.GetType().FullName}' has no name.");
-            if (!names.Add(adapterName))
-                throw new InvalidOperationException($"MoveIt benchmark adapter name '{adapterName}' is duplicated.");
-            adapterNames[adapterIndex] = adapterName;
-
-            var sourceMarkers = adapter.ProfilerMarkers
-                ?? throw new InvalidOperationException($"MoveIt benchmark adapter '{adapterName}' returned no marker collection.");
-            int markerCount = sourceMarkers.Count;
-            var markerNames = new string[markerCount];
-            var uniqueMarkers = new HashSet<string>(StringComparer.Ordinal);
-            for (int markerIndex = 0; markerIndex < markerCount; markerIndex++)
-            {
-                string markerName = sourceMarkers[markerIndex];
-                if (string.IsNullOrWhiteSpace(markerName))
-                    throw new InvalidOperationException($"MoveIt benchmark adapter '{adapterName}' has an empty profiler marker.");
-                if (!uniqueMarkers.Add(markerName))
-                    throw new InvalidOperationException($"MoveIt benchmark adapter '{adapterName}' repeats profiler marker '{markerName}'.");
-                markerNames[markerIndex] = markerName;
-            }
-            markerNamesByAdapter[adapterIndex] = markerNames;
-        }
-    }
-
-    static void ValidateMetadata(string adapterName, in MotionBenchmarkAdapterMetadata metadata)
-    {
-        if (string.IsNullOrWhiteSpace(metadata.EngineVersion))
-            throw new InvalidOperationException($"MoveIt benchmark adapter '{adapterName}' has no engine version.");
-        if (string.IsNullOrWhiteSpace(metadata.SourceRevision))
-            throw new InvalidOperationException($"MoveIt benchmark adapter '{adapterName}' has no source revision identity.");
-        if (string.IsNullOrWhiteSpace(metadata.Integration))
-            throw new InvalidOperationException($"MoveIt benchmark adapter '{adapterName}' has no integration description.");
-        if (string.IsNullOrWhiteSpace(metadata.CapacityPolicy))
-            throw new InvalidOperationException($"MoveIt benchmark adapter '{adapterName}' has no capacity policy.");
-        if (string.IsNullOrWhiteSpace(metadata.HandleRetention))
-            throw new InvalidOperationException($"MoveIt benchmark adapter '{adapterName}' has no handle-retention policy.");
     }
 
     static void ValidateBareTransform(Transform target, string role)
     {
         if (target.childCount != 0 || target.GetComponents<Component>().Length != 1)
             throw new InvalidOperationException($"MotionBenchmark {role} must contain only one Transform and no children.");
-    }
-
-    sealed class RecorderCapture : IDisposable
-    {
-        /// <summary>Frames a window may emit beyond the ones it yielded; matches the requested capacity slack.</summary>
-        internal const int boundarySlack = 2;
-
-        readonly MotionBenchmarkSeriesData series;
-        readonly bool required;
-        ProfilerRecorder recorder;
-        bool active;
-        bool sampling;
-        bool finished;
-        int firstSample;
-
-        internal bool Active => active;
-
-        RecorderCapture(MotionBenchmarkSeriesData series, bool required)
-        {
-            this.series = series;
-            this.required = required;
-        }
-
-        internal static RecorderCapture Required(ProfilerCategory category, string marker, int capacity,
-            MotionBenchmarkSeriesData series)
-        {
-            var capture = TryStart(category, marker, capacity, series, true);
-            if (!capture.active)
-                throw new NotSupportedException($"Required ProfilerRecorder '{marker}' is unavailable: {series.statusReason}");
-            return capture;
-        }
-
-        internal static RecorderCapture Optional(ProfilerCategory category, string marker, int capacity,
-            MotionBenchmarkSeriesData series) => TryStart(category, marker, capacity, series, false);
-
-        internal static RecorderCapture Unavailable(MotionBenchmarkSeriesData series, string reason)
-        {
-            series.status = "unavailable";
-            series.statusReason = reason;
-            return new RecorderCapture(series, false);
-        }
-
-        internal void BeginSamples()
-        {
-            if (!active) return;
-            firstSample = recorder.Count;
-            sampling = true;
-        }
-
-        static RecorderCapture TryStart(ProfilerCategory category, string marker, int capacity,
-            MotionBenchmarkSeriesData series, bool required)
-        {
-            var capture = new RecorderCapture(series, required);
-            try
-            {
-                capture.recorder = ProfilerRecorder.StartNew(category, marker, capacity,
-                    ProfilerRecorderOptions.Default |
-                    ProfilerRecorderOptions.WrapAroundWhenCapacityReached |
-                    ProfilerRecorderOptions.SumAllSamplesInFrame);
-                capture.active = capture.recorder.Valid;
-                if (capture.active && capture.recorder.UnitType != ProfilerMarkerDataUnit.TimeNanoseconds)
-                {
-                    var unit = capture.recorder.UnitType;
-                    capture.recorder.Dispose();
-                    capture.active = false;
-                    series.status = "unavailable";
-                    series.statusReason = $"ProfilerRecorder '{marker}' reports {unit} instead of nanoseconds.";
-                    return capture;
-                }
-                if (capture.active)
-                {
-                    series.status = "measuring";
-                }
-                else
-                {
-                    capture.recorder.Dispose();
-                    series.status = "unavailable";
-                    series.statusReason = $"ProfilerRecorder '{marker}' is not exposed by this player.";
-                }
-            }
-            catch (Exception exception)
-            {
-                capture.recorder.Dispose();
-                capture.active = false;
-                if (required)
-                    throw new InvalidOperationException($"Required ProfilerRecorder '{marker}' could not start.", exception);
-                series.status = "unavailable";
-                series.statusReason = $"ProfilerRecorder '{marker}' could not start: {exception.GetType().Name}: {exception.Message}";
-            }
-            return capture;
-        }
-
-        /// <summary>
-        /// Closes the window and keeps the first <paramref name="expectedSamples"/> samples it produced.
-        /// A recorder is free to emit more than the window yielded: its sample belongs to a frame, and the
-        /// frames that open and close the window are only partly inside it, which is why the capacity is
-        /// requested with slack. Surplus within that slack is trimmed and recorded; a shortfall means the
-        /// window never covered the frames it claims to and stays a failure.
-        /// </summary>
-        internal void Finish(int expectedSamples)
-        {
-            if (!active) return;
-            recorder.Stop();
-            CopySamples();
-            finished = true;
-
-            int emitted = series.samples.Count;
-            if (emitted > expectedSamples && emitted - expectedSamples <= boundarySlack)
-            {
-                series.samples.RemoveRange(expectedSamples, emitted - expectedSamples);
-                series.status = "measured";
-                series.statusReason =
-                    $"Kept the first {expectedSamples} of {emitted} frame samples; the window's boundary frames emitted the rest.";
-                return;
-            }
-            if (emitted == expectedSamples)
-            {
-                series.status = "measured";
-                return;
-            }
-            if (required)
-                throw new InvalidOperationException($"Required ProfilerRecorder '{series.marker}' emitted {emitted} of {expectedSamples} frame samples.");
-            series.status = "unavailable";
-            series.statusReason = $"ProfilerRecorder '{series.marker}' emitted {emitted} of {expectedSamples} frame samples.";
-        }
-
-        internal void Abort(string reason)
-        {
-            if (!active || finished) return;
-            recorder.Stop();
-            if (sampling)
-                CopySamples();
-            finished = true;
-            series.status = series.samples.Count == 0 ? "failed" : "partial";
-            series.statusReason = reason;
-        }
-
-        void CopySamples()
-        {
-            series.samples.Clear();
-            for (int i = firstSample; i < recorder.Count; i++)
-            {
-                var sample = recorder.GetSample(i);
-                if (sample.Count > 0)
-                    series.samples.Add(sample.Value * 0.000001f);
-            }
-        }
-
-        public void Dispose()
-        {
-            if (!active) return;
-            recorder.Dispose();
-            active = false;
-        }
     }
 }
 
@@ -1658,7 +690,7 @@ public readonly struct MotionBenchmarkAdapterMetadata
 public readonly struct MotionBenchmarkRequest
 {
     internal MotionBenchmarkRequest(in MotionBenchmarkSpec spec, Transform sharedTransform,
-        Transform[] distinctTransforms, float[] managedValues)
+        IReadOnlyList<Transform> distinctTransforms, float[] managedValues)
     {
         Spec = spec;
         SharedTransform = sharedTransform;
@@ -1693,7 +725,7 @@ public abstract class MotionBenchmarkAdapter
     public abstract MotionBenchmarkAdapterMetadata Metadata { get; }
 
     /// <summary>Exact elapsed-time markers sampled in a detail pass separate from the headline frame pass.</summary>
-    public virtual IReadOnlyList<string> ProfilerMarkers => Array.Empty<string>();
+    public virtual string[] ProfilerMarkers => Array.Empty<string>();
 
     /// <summary>Returns a precise reason when the adapter cannot represent a workload, or null when it can.</summary>
     public virtual string UnsupportedReason(in MotionBenchmarkSpec spec) => null;
@@ -1729,9 +761,6 @@ public abstract class MotionBenchmarkCreationContext : IDisposable
 
     /// <summary>Verifies that the complete requested batch is live without altering it.</summary>
     public abstract void ValidateBatch();
-
-    /// <summary>Motions the current batch holds, before <see cref="ClearBatch"/> releases them.</summary>
-    public abstract int LiveCount { get; }
 
     /// <summary>Synchronously stops and releases the current batch while retaining reusable harness storage.</summary>
     public abstract void ClearBatch();
@@ -1958,7 +987,7 @@ public sealed class LightSideMotionBenchmarkAdapter : MotionBenchmarkAdapter
         "preallocatedMotionHandleArray");
 
     /// <inheritdoc/>
-    public override IReadOnlyList<string> ProfilerMarkers => markers;
+    public override string[] ProfilerMarkers => markers;
 
     /// <inheritdoc/>
     public override string UnsupportedReason(in MotionBenchmarkSpec spec) => spec.UnsupportedBaselineTimingReason();
@@ -2255,8 +1284,6 @@ public sealed class LightSideMotionBenchmarkAdapter : MotionBenchmarkAdapter
 
     sealed class LightSideCreationContext : MotionBenchmarkCreationContext
     {
-        public override int LiveCount => count;
-
         readonly Transform target;
         readonly MoveIt[] motions;
         readonly MoveItTiming timing;
@@ -2329,179 +1356,4 @@ public sealed class LightSideMotionBenchmarkAdapter : MotionBenchmarkAdapter
 
         public override void Dispose() => ClearBatch();
     }
-}
-
-internal sealed class MotionBenchmarkData
-{
-    internal MotionBenchmarkConfigData config;
-    internal readonly Dictionary<string, MotionBenchmarkEngineData> engines = new();
-}
-
-internal sealed class MotionBenchmarkConfigData
-{
-    internal int sharedMotionCount;
-    internal int keyedFloatCount;
-    internal int distinctTransformCount;
-    internal int sequenceCount;
-    internal int sequenceLength;
-    internal float steadyMotionDurationSeconds;
-    internal int warmupFrames;
-    internal int measuredFrames;
-    internal int recorderSettlingFrames;
-    internal bool settleGarbage;
-    internal bool measurePhaseDetail;
-    internal int creationBatchSize;
-    internal int creationWarmupBatches;
-    internal int creationSamples;
-    internal string executionIsolation;
-    internal string executionOrder;
-    internal string[] adapterOrder;
-    internal string[] workloadOrder;
-    internal string measurementPasses;
-    internal string validationBoundary;
-    internal float timeScale;
-    internal int targetFrameRate;
-    internal int vSyncCount;
-}
-
-internal sealed class MotionBenchmarkEngineData
-{
-    internal string status;
-    internal string statusReason;
-    internal string adapterType;
-    internal MotionBenchmarkAdapterMetadata metadata;
-    internal readonly Dictionary<string, MotionBenchmarkWorkloadData> workloads = new();
-    internal MotionBenchmarkCreationData creation;
-}
-
-internal sealed class MotionBenchmarkWorkloadData
-{
-    internal string status;
-    internal string statusReason;
-    internal MotionBenchmarkSpec spec;
-
-    /// <summary>Frames spent warming up before the measured window opened.</summary>
-    internal int warmupFrames;
-
-    /// <summary>
-    /// Milliseconds spent creating the workload's motions, before any frame ran. Setup, validation and
-    /// teardown sit outside the measured window, so a participant can be cheap per frame and still
-    /// dominate the wall clock; they are timed so that never goes unseen.
-    /// </summary>
-    internal double setupMilliseconds;
-
-    /// <summary>Milliseconds spent in the semantic validation passes.</summary>
-    internal double validateMilliseconds;
-
-    /// <summary>Milliseconds spent ending the workload's motions.</summary>
-    internal double teardownMilliseconds;
-
-    /// <summary>Collections that completed while the teardown ran.</summary>
-    internal int teardownCollections;
-
-    /// <summary>
-    /// Whether frame time stopped drifting before the warmup budget ran out. A workload measured
-    /// without settling is reported, not discarded, but its samples describe a system still changing
-    /// and must not be compared against one that settled.
-    /// </summary>
-    internal bool warmupSettled;
-
-    internal MotionBenchmarkSeriesData mainThread;
-
-    /// <summary>
-    /// The frame's main-thread work from the end of the player loop's Initialization to the end of
-    /// PreLateUpdate — rendering, present and target-fps waits excluded — so participants stay
-    /// comparable under vsync.
-    /// </summary>
-    internal MotionBenchmarkSeriesData mainThreadCpu;
-
-    /// <summary>Managed bytes each measured frame allocated.</summary>
-    internal MotionBenchmarkSeriesData gcBytesPerFrame;
-    internal readonly Dictionary<string, MotionBenchmarkSeriesData> markers = new();
-
-    /// <summary>The peak window of the motions' creation (<see cref="BenchmarkProcessMemory.PeakRecord"/>), null where the player tracks no peak.</summary>
-    internal JObject setupPeak;
-
-    /// <summary>The peak window of the main-thread measured frames, null where the player tracks no peak.</summary>
-    internal JObject processPeak;
-}
-
-internal sealed class MotionBenchmarkCreationData
-{
-    internal string status;
-    internal string statusReason;
-    internal MotionBenchmarkSpec spec;
-    internal string firstBatchScope;
-    internal string warmRecycledScope;
-    internal MotionBenchmarkCreationPassData firstBatch;
-    internal MotionBenchmarkCreationPassData warmRecycled;
-
-    /// <summary>Milliseconds the step spent in the calls clearing its batches, and the motions those batches held.</summary>
-    internal double teardownMilliseconds;
-
-    internal long teardownMotions;
-
-    /// <summary>Microseconds per motion the calls ending each warm batch took.</summary>
-    internal MotionBenchmarkSeriesData stopCalls;
-
-    /// <summary>The peak window of every batch the step created and cleared, null where the player tracks no peak.</summary>
-    internal JObject processPeak;
-
-    /// <summary>
-    /// Microseconds per cleared motion that the engine's update in the frame after a warm batch's clearing
-    /// spent beyond an idle frame: removal an engine defers past the stop call.
-    /// </summary>
-    internal MotionBenchmarkSeriesData deferredTeardown;
-
-    internal static MotionBenchmarkCreationData Create(in MotionBenchmarkSpec spec, int warmSampleCount) => new()
-    {
-        status = "measuring",
-        spec = spec,
-        firstBatchScope = "firstActualBatchInAdapterSessionNotProcessCold",
-        warmRecycledScope = "samePreparedContextAfterFirstBatchAndConfiguredWarmup",
-        firstBatch = MotionBenchmarkCreationPassData.Create(1, "creationFirstBatch"),
-        warmRecycled = MotionBenchmarkCreationPassData.Create(warmSampleCount, "creationWarmRecycled"),
-        stopCalls = MotionBenchmarkSeriesData.Create("stopCalls", "microsecondsPerMotion", warmSampleCount,
-            "creationWarmRecycled"),
-        deferredTeardown = MotionBenchmarkSeriesData.Create("deferredTeardown", "microsecondsPerMotion",
-            warmSampleCount, "creationWarmRecycled")
-    };
-}
-
-internal sealed class MotionBenchmarkCreationPassData
-{
-    internal string status;
-    internal string statusReason;
-    internal MotionBenchmarkSeriesData timePerCreation;
-
-    /// <summary>Managed bytes per motion that the frame creating each batch allocated; the harness allocates nothing in that frame.</summary>
-    internal MotionBenchmarkSeriesData gcBytesPerCreation;
-
-    internal static MotionBenchmarkCreationPassData Create(int capacity, string measurementPass) => new()
-    {
-        status = "measuring",
-        timePerCreation = MotionBenchmarkSeriesData.Create("creation", "microsecondsPerCreation", capacity,
-            measurementPass),
-        gcBytesPerCreation = MotionBenchmarkSeriesData.Create("gcAllocation", "bytesPerCreation", capacity,
-            measurementPass)
-    };
-}
-
-internal sealed class MotionBenchmarkSeriesData
-{
-    internal string marker;
-    internal string unit;
-    internal string measurementPass;
-    internal string status;
-    internal string statusReason;
-    internal List<float> samples = new();
-
-    internal static MotionBenchmarkSeriesData Create(string marker, string unit, int capacity,
-        string measurementPass) => new()
-    {
-        marker = marker,
-        unit = unit,
-        measurementPass = measurementPass,
-        samples = new List<float>(capacity)
-    };
 }

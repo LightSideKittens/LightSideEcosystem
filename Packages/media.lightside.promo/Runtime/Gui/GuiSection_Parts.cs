@@ -11,9 +11,7 @@ namespace LightSide.Promo
         /// Content lives under <see cref="Root"/>. It is thrown in from <see cref="From"/> at <see cref="In"/>, holds
         /// still while the action plays from <see cref="ActionAt"/>, and is thrown out toward <see cref="To"/> at
         /// <see cref="Out"/> — the moment the next part is thrown in, so consecutive parts travel as one strip, a frame
-        /// apart, like a camera moving between them. The pointer rides with its content. Shapes are never scaled
-        /// through a transform — uGUI carries their parameters in the tangent stream, which a scale distorts — so a
-        /// part that grows does it by resizing its shapes.
+        /// apart, like a camera moving between them. The pointer rides with its content.
         /// </remarks>
         protected abstract class Part
         {
@@ -384,8 +382,7 @@ namespace LightSide.Promo
             {
                 var system = LightSideEventSystem.Of(Root.gameObject);
                 if (system == null) return null;
-                var canvas = Root.GetComponentInParent<Canvas>().rootCanvas;
-                var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+                var camera = CanvasUtil.GetCanvasCamera(Root.GetComponentInParent<Canvas>());
                 var screen = RectTransformUtility.WorldToScreenPoint(camera, world);
                 var front = system.HitAt(screen).Target;
                 if (front == null || !front.transform.IsChildOf(Root)) return null;

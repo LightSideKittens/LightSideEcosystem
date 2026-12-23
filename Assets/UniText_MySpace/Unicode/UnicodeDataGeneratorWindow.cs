@@ -81,7 +81,7 @@ public class TestData
         try
         {
             var provider = new UnicodeDataProvider(unicodeDataAsset.bytes);
-            var runner = new LineBreakConformanceRunner(new LineBreakAlgorithm(provider));
+            var runner = new LineBreakConformanceRunner(provider);
             var summary = runner.RunTests(lineBreakTestAsset.text, maxFailuresToLog);
 
             LogSummary("LineBreakTest", summary.passedTests, summary.failedTests,
@@ -121,8 +121,7 @@ public class TestData
 
             if (scriptAnalyzerTestAsset != null)
             {
-                var analyzer = new ScriptAnalyzer(provider);
-                var analyzerSummary = runner.RunAnalyzerTests(analyzer, scriptAnalyzerTestAsset.text, maxFailuresToLog);
+                var analyzerSummary = runner.RunAnalyzerTests(scriptAnalyzerTestAsset.text, maxFailuresToLog);
                 LogSummary("ScriptAnalyzerTest", analyzerSummary.passedTests, analyzerSummary.failedTests,
                     0, analyzerSummary.sampleFailures);
             }

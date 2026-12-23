@@ -443,11 +443,8 @@ namespace LightSide.Promo
             {
                 var label = Stage.Label(parent, text, size, color, align, VAlign.Middle, stretch: false, face: face);
                 label.WordWrap = false;
-                var rect = label.rectTransform;
-                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.pivot = new Vector2(align == HAlign.Left ? 0f : align == HAlign.Right ? 1f : 0.5f, 0.5f);
-                rect.sizeDelta = new Vector2(width, size * 1.6f);
-                rect.anchoredPosition = at;
+                Stage.Box(label.rectTransform, new Vector2(0.5f, 0.5f),
+                    new Vector2(align == HAlign.Left ? 0f : align == HAlign.Right ? 1f : 0.5f, 0.5f), at, new Vector2(width, size * 1.6f));
                 if (weight > 0f) label.Styles.Add(Style.WholeText(new VariationModifier { Weight = UnitValue.Absolute(weight) }));
                 if (L.Tracking != 0f) label.Styles.Add(Style.WholeText(new LetterSpacingModifier { Spacing = UnitValue.Em(L.Tracking) }));
                 return label;

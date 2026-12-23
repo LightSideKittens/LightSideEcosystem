@@ -18,7 +18,7 @@ namespace LightSide.Promo
     /// for the whole section; only the last word changes, thrown out as a beat leaves and slammed in as the next one
     /// lands.
     /// <para>
-    /// How one beat gives way to the next says what changed (<see cref="Links"/>). A new subject arrives with a
+    /// How one beat gives way to the next says what changed (<see cref="Link"/>). A new subject arrives with a
     /// horizontal whip, the leaving beat and the arriving one a frame apart on one strip. A new property of the same
     /// subject is a match cut: the subject stays where it is and keeps every edit, and only the Inspector card is
     /// swapped, the old one thrown up as the next rises — the corner, outline and shadow beats all edit one panel. A
@@ -33,6 +33,33 @@ namespace LightSide.Promo
     /// </remarks>
     public abstract partial class GuiSection : Slide
     {
+        /// <summary>The headline's first word, which holds through the section.</summary>
+        [SerializeField] private string lead;
+
+        /// <summary>The headline's last word for each beat in order.</summary>
+        [SerializeField] private string[] words;
+
+        /// <summary>The section's promise, under the headline for the whole section.</summary>
+        [SerializeField] private string promise;
+
+        private readonly Link[] links;
+
+        /// <summary>
+        /// Sets the section's default headline and how it moves between its beats: <paramref name="lead"/> holds through
+        /// the section, <paramref name="words"/> names each beat in order, <paramref name="promise"/> stands under both.
+        /// </summary>
+        /// <param name="lead">The headline's first word.</param>
+        /// <param name="words">The headline's last word for each beat in order.</param>
+        /// <param name="promise">The line under the headline.</param>
+        /// <param name="links">How each beat is entered, in order, and finally how the section is left: one more than the beats.</param>
+        protected GuiSection(string lead, string[] words, string promise, params Link[] links)
+        {
+            this.lead = lead;
+            this.words = words;
+            this.promise = promise;
+            this.links = links;
+        }
+
         /// <summary>The recorded windows the section's beats play, in the order they play.</summary>
         protected readonly List<TakeShot> takes = new();
 
@@ -70,19 +97,7 @@ namespace LightSide.Promo
 
         private Part[] parts;
 
-        /// <summary>The headline's first word, which holds through the section.</summary>
-        protected abstract string Lead { get; }
-
-        /// <summary>The headline's last word for each beat in order.</summary>
-        protected abstract IReadOnlyList<string> Words { get; }
-
-        /// <summary>The section's promise, under the headline for the whole section.</summary>
-        protected abstract string Promise { get; }
-
-        /// <summary>How each beat is entered, in order, and finally how the section is left: one more than the beats.</summary>
-        protected abstract IReadOnlyList<Link> Links { get; }
-
-        /// <summary>The section's beats, in the order they play; as many as <see cref="Words"/>.</summary>
+        /// <summary>The section's beats, in the order they play; as many as the headline's last words.</summary>
         protected IReadOnlyList<Part> Beats => parts;
 
         /// <summary>Builds the section's beats, in the order they play, once the headline has reserved its band.</summary>
@@ -123,9 +138,9 @@ namespace LightSide.Promo
 
         protected sealed override void OnBuild(Stage stage)
         {
-            if (Links.Count != Words.Count + 1)
+            if (links.Length != words.Length + 1)
                 throw new InvalidOperationException(
-                    $"[Promo] '{name}' has {Words.Count} words and {Links.Count} links; it needs one link more than words.");
+                    $"[Promo] '{name}' has {words.Length} words and {links.Length} links; it needs one link more than words.");
 
             foreach (var take in takes) take.Dispose();
             takes.Clear();
@@ -147,9 +162,9 @@ namespace LightSide.Promo
             contentHeight = stage.ContentHeight;
 
             parts = BuildParts(stage);
-            if (parts.Length != Words.Count)
+            if (parts.Length != words.Length)
                 throw new InvalidOperationException(
-                    $"[Promo] '{name}' built {parts.Length} beats for {Words.Count} words; it needs one beat per word.");
+                    $"[Promo] '{name}' built {parts.Length} beats for {words.Length} words; it needs one beat per word.");
             impacts = new Impacts(stage, stage.Root);
             title.SetAsLastSibling();
             foreach (var part in parts) part.BuildPointer(stage);
@@ -169,10 +184,7 @@ namespace LightSide.Promo
         /// </remarks>
         private void BuildTitle(Stage stage)
         {
-            var lead = Lead;
-            var words = Words;
-            var promise = Promise;
-            var count = words.Count;
+            var count = words.Length;
             var claim = stage.Claim(stage.Root, lead + " " + words[0], promise, size: HeadlineSize);
             var head = claim.Headline;
             var note = claim.Sub;
@@ -212,11 +224,11 @@ namespace LightSide.Promo
             {
                 wordShift[i] = (firstWidth - Measure(labels[i])) * 0.5f;
                 wordRects[i] = labels[i].rectTransform;
-                Pin(wordRects[i], title, new Vector2(slot, 0f), 0f, HeadlineSize * 1.5f);
+                Pin(stage, wordRects[i], title, new Vector2(slot, 0f), 0f, HeadlineSize * 1.5f);
             }
 
-            Pin(leadRect, title, new Vector2(leadEnd, 0f), 1f, HeadlineSize * 1.5f);
-            Pin(note.rectTransform, title, noteAt, 0.5f, theme.Body * 1.6f);
+            Pin(stage, leadRect, title, new Vector2(leadEnd, 0f), 1f, HeadlineSize * 1.5f);
+            Pin(stage, note.rectTransform, title, noteAt, 0.5f, theme.Body * 1.6f);
 
             titleReveals = new[]
             {
@@ -231,13 +243,10 @@ namespace LightSide.Promo
         /// its width, at <paramref name="at"/>: <paramref name="height"/> tall and as wide as the frame, so no word runs
         /// out of it.
         /// </summary>
-        private void Pin(RectTransform label, RectTransform parent, Vector2 at, float edge, float height)
+        private void Pin(Stage stage, RectTransform label, RectTransform parent, Vector2 at, float edge, float height)
         {
             label.SetParent(parent, false);
-            label.anchorMin = label.anchorMax = new Vector2(0.5f, 0.5f);
-            label.pivot = new Vector2(edge, 0.5f);
-            label.sizeDelta = new Vector2(frameWidth, height);
-            label.anchoredPosition = at;
+            stage.Box(label, new Vector2(0.5f, 0.5f), new Vector2(edge, 0.5f), at, new Vector2(frameWidth, height));
             label.localScale = Vector3.one;
         }
 
@@ -247,7 +256,7 @@ namespace LightSide.Promo
         /// <summary>
         /// Lays the beats end to end on the half-second grid: each is thrown in on a grid line, runs its action once it
         /// has settled and holds the result, and is thrown out on the grid line after, as the next is thrown in — each
-        /// way of throwing chosen by <see cref="Links"/>.
+        /// way of throwing chosen by its <see cref="Link"/>.
         /// </summary>
         private void Schedule()
         {
@@ -255,11 +264,11 @@ namespace LightSide.Promo
             for (var i = 0; i < parts.Length; i++)
             {
                 var part = parts[i];
-                part.From = Entry(Links[i]);
-                part.To = Exit(Links[i + 1]);
-                part.Enter = Links[i];
-                part.Exit = Links[i + 1];
-                part.Dives = Links[i + 1] == Link.Dive;
+                part.From = Entry(links[i]);
+                part.To = Exit(links[i + 1]);
+                part.Enter = links[i];
+                part.Exit = links[i + 1];
+                part.Dives = links[i + 1] == Link.Dive;
                 part.Leaving = part.Dives ? DiveFor : SwishFor;
                 part.In = at;
                 part.ActionAt = at + SwishFor + Settle;
@@ -347,9 +356,9 @@ namespace LightSide.Promo
             var rise = Motion.Swish.Window(local, TitleHold, SwishFor);
             var leave = Motion.Swish.Window(local, parts[parts.Length - 1].Out, SwishFor);
             var scale = Mathf.LerpUnclamped(TitleScale, 1f, rise);
-            var away = Links[Links.Count - 1] == Link.Dive
+            var away = links[links.Length - 1] == Link.Dive
                 ? new Vector2(0f, frameHeight * 0.6f)
-                : Exit(Links[Links.Count - 1]);
+                : Exit(links[links.Length - 1]);
             title.anchoredPosition = Vector2.LerpUnclamped(new Vector2(0f, titleCardLift * TitleScale), titleAt, rise) +
                                      away * leave;
             title.localScale = Vector3.one * scale;

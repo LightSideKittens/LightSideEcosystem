@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace LightSide.Promo
@@ -14,22 +13,11 @@ namespace LightSide.Promo
     [AddComponentMenu(PromoMenu.AddComponent.Scenes + nameof(GuiTextScene))]
     public sealed partial class GuiTextScene : GuiSection
     {
-        [SerializeField] private string lead = "Every";
-
-        /// <summary>The headline's last word for each beat in order: languages, emoji, styles.</summary>
-        [SerializeField] private string[] words = { "language.", "emoji.", "style." };
-
-        [SerializeField] private string promise = "Real text in every control.";
-
-        private static readonly Link[] links = { Link.Rise, Link.Whip, Link.Whip, Link.Whip };
-
-        protected override string Lead => lead;
-
-        protected override IReadOnlyList<string> Words => words;
-
-        protected override string Promise => promise;
-
-        protected override IReadOnlyList<Link> Links => links;
+        /// <summary>Sets the section's default headline, with the last word for each beat in order: languages, emoji, styles.</summary>
+        public GuiTextScene() : base("Every", new[] { "language.", "emoji.", "style." }, "Real text in every control.",
+            Link.Rise, Link.Whip, Link.Whip, Link.Whip)
+        {
+        }
 
         protected override Part[] BuildParts(Stage stage)
         {
@@ -54,11 +42,7 @@ namespace LightSide.Promo
             Vector2 at, Vector2 box, float edge, UniTextFont face = null)
         {
             var label = stage.Label(parent, text, size, color, align, stretch: false, face: face);
-            var rect = label.rectTransform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(edge, 0.5f);
-            rect.sizeDelta = box;
-            rect.anchoredPosition = at;
+            stage.Box(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(edge, 0.5f), at, box);
             return label;
         }
     }

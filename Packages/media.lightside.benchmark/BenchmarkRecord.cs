@@ -10,7 +10,8 @@ namespace LightSide.Benchmark
     {
         /// <summary>
         /// Runs <paramref name="routine"/> to its end; a failure is written into <paramref name="record"/> as status
-        /// <c>failed</c> with its message, then rethrown to the runner, so a partial record never reads as measured.
+        /// <c>failed</c> with its message, then rethrown to the runner, so a partial record never reads as measured. A
+        /// failure while <paramref name="routine"/> unwinds is rethrown as <see cref="BenchmarkCleanupException"/>.
         /// </summary>
         public static IEnumerator Guard(IEnumerator routine, JObject record)
         {
@@ -25,11 +26,15 @@ namespace LightSide.Benchmark
             finally
             {
                 failure = owned.Dispose(failure, ref cleanupFailure);
+                if (failure != null)
+                {
+                    record["status"] = "failed";
+                    record["reason"] = failure.Message;
+                    if (cleanupFailure && failure is not BenchmarkCleanupException)
+                        throw new BenchmarkCleanupException("Cleanup failed.", failure);
+                    ExceptionDispatchInfo.Capture(failure).Throw();
+                }
             }
-            if (failure == null) yield break;
-            record["status"] = "failed";
-            record["reason"] = failure.Message;
-            ExceptionDispatchInfo.Capture(failure).Throw();
         }
     }
 }

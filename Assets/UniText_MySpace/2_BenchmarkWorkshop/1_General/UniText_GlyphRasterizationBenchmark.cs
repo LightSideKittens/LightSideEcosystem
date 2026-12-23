@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using LightSide;
 using UnityEngine;
+using Tooltip = UnityEngine.TooltipAttribute;
 
 /// <summary>
 /// UniText's glyph operations on the child texts: the pair's UniText font, the house look in the styled tier, system and
@@ -13,7 +14,7 @@ public class UniText_GlyphRasterizationBenchmark : GlyphRasterBenchmarkBase
 {
     const double PreparationTimeoutSeconds = 10.0;
 
-    [SerializeField, Tooltip("Un-mutes the raster Cat zone so the per-pass ContourUnion phase line reaches Logs/unitext.log. Needs the UNITEXT_DEBUG scripting define, else the counters read 0.")]
+    [SerializeField, Tooltip("Un-mutes the raster Cat zone so the per-pass ContourUnion phase line reaches Logs/unitext.log. Needs the LIGHTSIDE_DEBUG scripting define, else the counters read 0.")]
     bool dumpPhases;
 
     static readonly string[] Engines = { BenchmarkEngines.UniTextSingleThreaded, BenchmarkEngines.UniTextParallel };

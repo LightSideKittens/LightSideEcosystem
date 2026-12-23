@@ -32,9 +32,9 @@ namespace LightSide.Promo
                 skills.Options.ReplaceAll(Array.ConvertAll(Skills, text => new DropdownOption(text)));
 
                 Label("Level", new Vector2(WheelLeft, LabelY), 14f, "InkDim");
-                var level = Add("Wheel Picker", new Vector2(WheelLeft, WheelY), 0f).GetComponent<UniShapeValue>();
-                level.Value = LevelFrom;
-                levelFlick = new Flick(level, "level", LevelTo - LevelFrom);
+                var level = Add("Wheel Picker", new Vector2(WheelLeft, WheelY), 0f);
+                level.GetComponent<UniRange>().Value = LevelFrom;
+                levelFlick = new Flick(level.GetComponentInChildren<UniWheelPicker>(true), "level", LevelTo - LevelFrom);
 
                 Plan(At(new Vector2(Left + 100f, FieldY - 90f)), new[]
                 {
@@ -273,8 +273,7 @@ namespace LightSide.Promo
                 start = Add("Time Wheel", new Vector2(Left, WheelY), 0f).GetComponent<UniTimePicker>();
                 start.Hour = HourFrom;
                 start.Minute = StartMinute;
-                hourFlick = new Flick(start.GetComponentInChildren<UniWheelPicker>(true).GetComponent<UniShapeValue>(), "hour",
-                    HourTo - HourFrom);
+                hourFlick = new Flick(start.GetComponentInChildren<UniWheelPicker>(true), "hour", HourTo - HourFrom);
 
                 Label("Dec 14 – Dec 24", new Vector2(Right, TitleY), 24f, "Ink", display: true);
                 when = Label(When(HourFrom), new Vector2(Right, TitleY - 36f), 16f, "InkDim");
@@ -294,7 +293,7 @@ namespace LightSide.Promo
                 }, Pace);
                 Aim("hour", start);
                 Aim("remind", reminder);
-                Aim("pick", () => (RectTransform)reminder.Calendar.CellOf(Month.AddDays(RemindDay - 1)).transform);
+                Aim("pick", () => reminder.Calendar.CellOf(Month.AddDays(RemindDay - 1)));
             }
 
             private static string When(int hour) => $"Every evening at {hour}:{StartMinute:00}";
@@ -313,7 +312,7 @@ namespace LightSide.Promo
                 var line = When(start.Hour);
                 if (when.Text != line) when.Text = line;
 
-                if (played >= ClickAt("remind") && !reminding)
+                if (played >= ClickAt("remind") && played < ClickAt("pick") && !reminding)
                 {
                     reminding = true;
                     Click(reminder.gameObject);
@@ -322,7 +321,9 @@ namespace LightSide.Promo
                 if (played >= ClickAt("pick") && !picked)
                 {
                     picked = true;
-                    Click(reminder.Calendar.CellOf(Month.AddDays(RemindDay - 1)).gameObject);
+                    var day = Month.AddDays(RemindDay - 1);
+                    if (reminder.IsOpen) Click(reminder.Calendar.CellOf(day).gameObject);
+                    else reminder.Calendar.Date = day;
                 }
             }
 
