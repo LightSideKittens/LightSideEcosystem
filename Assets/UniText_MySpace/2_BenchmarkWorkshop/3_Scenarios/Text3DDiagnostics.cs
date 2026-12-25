@@ -95,7 +95,7 @@ namespace LightSide
             var scan = new FontScan(fontAssetPath);
             var flat = new FlatOutline();
             var union = new UnionOutline();
-            var scratch = new PolygonUnionScratch();
+            var scratch = new ArrangementScratch();
             var random = new Unity.Mathematics.Random(0x5EED1234u);
             long crossings = 0, mismatches = 0, inputPoints = 0, outputPoints = 0;
             int glyphs = 0, changed = 0, failing = 0, worstPoints = 0;
@@ -200,7 +200,7 @@ namespace LightSide
             };
             var flat = new FlatOutline();
             var union = new UnionOutline();
-            var unionScratch = new PolygonUnionScratch();
+            var unionScratch = new ArrangementScratch();
             var solidScratch = new SolidScratch();
             var refineScratch = new RefineScratch();
             var mesh = new SolidMesh();
@@ -309,7 +309,7 @@ namespace LightSide
             };
             var flat = new FlatOutline();
             var union = new UnionOutline();
-            var unionScratch = new PolygonUnionScratch();
+            var unionScratch = new ArrangementScratch();
             var solidScratch = new SolidScratch();
             var mesh = new SolidMesh();
             var json = new System.Text.StringBuilder();
@@ -331,7 +331,7 @@ namespace LightSide
                     };
                     mesh.Clear();
                     solidScratch.triangulation.Clear();
-                    CapTriangulator.Triangulate(union.grid.data, union.loopStarts.data, union.loopStarts.count,
+                    CapTriangulator.Triangulate((GridPoint*)union.grid.data, union.loopStarts.data, union.loopStarts.count,
                         union.points.count, &solidScratch.cap, &solidScratch.triangulation);
                     completed = WaveInset.Run(&union, solidScratch.triangulation.data,
                         solidScratch.triangulation.count, side, scan.font.UnitsPerEm, settings.smoothCos,

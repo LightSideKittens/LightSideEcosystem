@@ -8,7 +8,6 @@ using UnityEngine;
 public sealed class PrimeTweenMotionBenchmarkAdapter : MotionBenchmarkAdapter
 {
     const string engine = "PrimeTween";
-    static readonly string[] markers = { "UpdateAndCheckIfRunning" };
     static readonly Action<KeyedState, float> setKeyedValue =
         static (state, value) => state.Values[state.Index] = value;
 
@@ -22,9 +21,6 @@ public sealed class PrimeTweenMotionBenchmarkAdapter : MotionBenchmarkAdapter
         "directPublicApi",
         "SetTweensCapacityExactIsolatedLiveCount",
         "preallocatedTweenAndSequenceHandleArrays");
-
-    /// <inheritdoc/>
-    public override string[] ProfilerMarkers => markers;
 
     static bool engineConfigured;
 
