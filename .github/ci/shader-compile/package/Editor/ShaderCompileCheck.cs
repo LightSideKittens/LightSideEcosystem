@@ -29,7 +29,8 @@ namespace LightSide.CI
         {
             "Packages/media.lightside.unitext",
             "Packages/media.lightside.unigui",
-            "Packages/media.lightside.uniparticles"
+            "Packages/media.lightside.uniparticles",
+            "Packages/media.lightside.surfaces"
         };
 
         /// <summary>
