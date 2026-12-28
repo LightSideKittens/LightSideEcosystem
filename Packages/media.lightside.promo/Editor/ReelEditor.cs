@@ -1,5 +1,4 @@
 using UnityEditor;
-using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -57,9 +56,8 @@ namespace LightSide.Promo
             for (var enter = true; property.NextVisible(enter); enter = false)
             {
                 if (property.propertyPath == "m_Script") continue;
-                fields.Add(new PropertyField(property.Copy()));
+                fields.Add(SerializedPropertyField.Create(property.Copy()));
             }
-            fields.Bind(serializedObject);
             return fields;
         }
 
