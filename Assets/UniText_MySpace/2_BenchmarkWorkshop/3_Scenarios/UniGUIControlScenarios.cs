@@ -1,8 +1,10 @@
 #if LIGHTSIDE_HAS_UNIGUI
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using LightSide;
+using LightSide.Benchmark;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -13,8 +15,7 @@ using Object = UnityEngine.Object;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Ids read <c>controls.&lt;control&gt;.&lt;model&gt;.&lt;work&gt;</c>: the model is <c>today</c> for the shipped default and
-/// <c>proto</c> for the prototype of the next control model, so <c>controls.button</c> selects every model of a control.
+/// Ids read <c>controls.&lt;control&gt;.today.&lt;work&gt;</c>, where <c>today</c> stands for the shipped default.
 /// Every family of the suite's family list also gets <c>controls.family.&lt;name&gt;.rest</c> and <c>.pointer</c>: the
 /// family's budget row (objects, components, renderers, create, enable and re-enable time, first display, bytes held,
 /// a still frame) — <c>perCopyShown</c> counts a copy again once the first frames realized its items. When the family list
@@ -38,6 +39,13 @@ using Object = UnityEngine.Object;
 /// it counts the times a shape's vertices are dirtied and a text starts a rebuild per measured frame. The suite records the
 /// memory the copies hold and the Canvas profiler markers of every measured frame.
 /// </para>
+/// <para>
+/// <see cref="OneShots"/> are the cases that price how the shipped controls store their styles:
+/// <c>controls.button.create</c>, <c>controls.menubar.create</c>, <c>controls.toasts.create</c> and
+/// <c>controls.list.rebind</c>. Each runs the arm <c>.today</c> in every round of one launch. Creation reads <c>syncMs</c>, the one instantiation of all copies, and <c>workMs</c>, all work
+/// until their labels show. Rebinding reads <c>workMs</c> alone, divided by the arm's <c>load</c> for one row: a list takes
+/// its scroll in the frame's own update, not inside the call.
+/// </para>
 /// </remarks>
 static class UniGUIControlScenarios
 {
@@ -47,6 +55,8 @@ static class UniGUIControlScenarios
     const int ValuesCalendars = 3;
     const int ValuesLists = 1;
     const int ListItems = 200;
+    const int CreatedMenuBars = 20;
+    const int CreatedToasts = 40;
 
     static readonly string[] CanvasMarkers =
     {
@@ -57,12 +67,10 @@ static class UniGUIControlScenarios
         "UGUI.Rendering.EmitGeometryForCamera", "Canvas.RenderOverlays", "Canvas.RenderSubBatch",
     };
 
-    public static List<UniTextScenario> Create(GameObject button, GameObject buttonPrototype, GameObject calendar,
-        GameObject[] families)
+    public static List<UniTextScenario> Create(GameObject button, GameObject calendar, GameObject[] families)
     {
         var scenarios = new List<UniTextScenario>();
         Add(scenarios, "controls.button.today", button, Buttons, Work.Pointer, Work.Held, Work.Press, Work.Dim);
-        Add(scenarios, "controls.button.proto", buttonPrototype, Buttons, Work.Pointer, Work.Held, Work.Press, Work.Dim);
         Add(scenarios, "controls.calendar.today", calendar, Calendars, Work.Pointer, Work.Month);
         if (families != null)
             foreach (var family in families)
@@ -85,6 +93,22 @@ static class UniGUIControlScenarios
                 scenarios.Add(new Grid("values.list." + arm.ToString().ToLowerInvariant() + "." + work.ToString().ToLowerInvariant(),
                     list, ValuesLists, work, itemValues: arm));
         return scenarios;
+    }
+
+    /// <summary>The style storage cases of the controls given; an empty one is skipped.</summary>
+    public static List<ControlOneShotCase> OneShots(GameObject button, GameObject list, GameObject menuBar, GameObject toasts)
+    {
+        var cases = new List<ControlOneShotCase>();
+        AddCase(cases, "controls.button.create", button, (rig, id) => new CreateArm(id, rig, button, Buttons));
+        AddCase(cases, "controls.list.rebind", list, (rig, id) => new RebindArm(id, rig, list));
+        AddCase(cases, "controls.menubar.create", menuBar, (rig, id) => new CreateArm(id, rig, menuBar, CreatedMenuBars));
+        AddCase(cases, "controls.toasts.create", toasts, (rig, id) => new CreateArm(id, rig, toasts, CreatedToasts));
+        return cases;
+    }
+
+    static void AddCase(List<ControlOneShotCase> cases, string id, GameObject prefab, Func<ScenarioRig, string, ControlOneShotArm> create)
+    {
+        if (prefab != null) cases.Add(new ControlOneShotCase(id, rig => create(rig, id + ".today")));
     }
 
     /// <summary>The lowercase, dash-joined id word of a family prefab's name: "Date Range Picker" reads date-range-picker.</summary>
@@ -180,9 +204,6 @@ static class UniGUIControlScenarios
             root.gameObject.SetActive(false);
             if (work == Work.Pointer)
                 events = LightSideEventSystem.Current ?? root.gameObject.AddComponent<LightSideEventSystem>();
-            var columns = Mathf.CeilToInt(Mathf.Sqrt(count * ScenarioRig.ReferenceWidth / ScenarioRig.ReferenceHeight));
-            var rows = Mathf.CeilToInt(count / (float)columns);
-
             var source = prefab;
             GameObject holder = null;
             if (bareRules != null || itemValues != ItemValues.None)
@@ -206,12 +227,7 @@ static class UniGUIControlScenarios
             instantiateMs = Elapsed(started);
             if (holder != null) Object.Destroy(holder);
 
-            for (var i = 0; i < count; i++)
-            {
-                var rect = (RectTransform)copies[i].transform;
-                rect.anchorMin = rect.anchorMax = new Vector2((i % columns + 0.5f) / columns, 1f - (i / columns + 0.5f) / rows);
-                rect.anchoredPosition = Vector2.zero;
-            }
+            for (var i = 0; i < count; i++) PlaceInGrid(copies[i], i, count);
 
             started = Stopwatch.GetTimestamp();
             root.gameObject.SetActive(true);
@@ -671,6 +687,282 @@ static class UniGUIControlScenarios
             anatomy = null;
             steps = 0;
         }
+    }
+
+    /// <summary>
+    /// Creates every copy of one prefab under an enabled canvas: <see cref="Operate"/> instantiates a template holding them,
+    /// built before the first round and never enabled, so the call copies the objects and runs their Awake and OnEnable;
+    /// committed once every active label holds glyphs.
+    /// </summary>
+    sealed class CreateArm : ControlOneShotArm
+    {
+        readonly ScenarioRig rig;
+        readonly GameObject prefab;
+        readonly int count;
+        RectTransform template;
+        RectTransform screen;
+        GameObject instance;
+        UniTextBase[] texts;
+        int glyphs = -1;
+
+        public CreateArm(string id, ScenarioRig rig, GameObject prefab, int count) : base(id)
+        {
+            this.rig = rig;
+            this.prefab = prefab;
+            this.count = count;
+        }
+
+        protected override int Load => count;
+
+        public override IEnumerator Prepare()
+        {
+            if (template == null)
+            {
+                template = rig.CreateTemplate(Id);
+                for (var i = 0; i < count; i++) PlaceInGrid(Object.Instantiate(prefab, template, false), i, count);
+            }
+            screen = rig.CreateRoot(Id);
+            yield return CollectGarbage();
+        }
+
+        public override void Operate() => instance = Object.Instantiate(template.gameObject, screen, false);
+
+        public override bool Committed
+        {
+            get
+            {
+                texts ??= instance.GetComponentsInChildren<UniTextBase>();
+                foreach (var text in texts)
+                    if (text.GlyphCount == 0 && text.isActiveAndEnabled && text.RenderedText.Length > 0) return false;
+                return true;
+            }
+        }
+
+        /// <exception cref="InvalidOperationException">The operation made another number of copies, or they draw other glyphs than the first round's.</exception>
+        public override IEnumerator Reset()
+        {
+            if (instance.transform.childCount != count)
+                throw new InvalidOperationException($"'{Id}' made {instance.transform.childCount} copies instead of {count}.");
+            var drawn = UniTextScenarios.CountGlyphs(instance.transform);
+            if (glyphs < 0)
+            {
+                glyphs = drawn;
+                Workload["prefab"] = prefab.name;
+                Workload["copies"] = count;
+                Workload["glyphs"] = drawn;
+                Workload["perCopy"] = Anatomy(instance.transform.GetChild(0).gameObject);
+                Workload["stylePerCopy"] = StyleEntries(instance.transform.GetChild(0).gameObject);
+                yield return BenchmarkScreenshot.Capture($"scenario-{Id}");
+            }
+            else if (drawn != glyphs)
+                throw new InvalidOperationException($"'{Id}' drew {drawn} glyphs; its first round drew {glyphs}.");
+            Object.Destroy(screen.gameObject);
+            screen = null;
+            instance = null;
+            texts = null;
+            for (var i = 0; i < 3; i++)
+                yield return null;
+        }
+
+        public override void Dispose()
+        {
+            if (template != null) Object.Destroy(template.gameObject);
+            template = null;
+        }
+    }
+
+    /// <summary>
+    /// Gives the shown rows of <see cref="Lists"/> lists other records: every list shows <see cref="Rows"/> of 1,000 keyed items
+    /// supplied from code, and <see cref="Operate"/> scrolls each by a page, so no row keeps its record and every row's copy is
+    /// taken for another; committed once every row was filled and its label laid out its new text.
+    /// </summary>
+    sealed class RebindArm : ControlOneShotArm, ICollectionSource
+    {
+        const int Lists = 4;
+        const int Rows = 32;
+        const int Items = 1000;
+        const int LastPage = Items / Rows - 1;
+        const int SettleFrames = 5;
+        const int FitAttempts = 4;
+
+        readonly ScenarioRig rig;
+        readonly GameObject prefab;
+        readonly string[] texts = new string[Items];
+        readonly List<UniList> lists = new();
+        readonly HashSet<UniText> known = new();
+        readonly HashSet<UniText> waiting = new();
+        RectTransform root;
+        int page = 1;
+        int bound;
+
+        public RebindArm(string id, ScenarioRig rig, GameObject prefab) : base(id)
+        {
+            this.rig = rig;
+            this.prefab = prefab;
+            for (var i = 0; i < Items; i++) texts[i] = "Item " + (i + 1);
+        }
+
+        protected override int Load => Lists * Rows;
+
+        int ICollectionSource.Count => Items;
+
+        long ICollectionSource.KeyAt(int index) => index + 1;
+
+        string ICollectionSource.TextAt(int index) => texts[index];
+
+        void ICollectionSource.Bind(int index, CollectionView view)
+        {
+            var label = view.Get<UniText>(ControlRoles.Label);
+            if (known.Add(label)) label.LayoutCommitted += () => waiting.Remove(label);
+            waiting.Add(label);
+            label.Text = texts[index];
+            bound++;
+        }
+
+        public override IEnumerator Prepare()
+        {
+            if (root == null) yield return Build();
+            else
+            {
+                root.gameObject.SetActive(true);
+                yield return Settle();
+            }
+            RequireRows();
+            yield return CollectGarbage();
+            waiting.Clear();
+            bound = 0;
+        }
+
+        public override void Operate()
+        {
+            page = page % LastPage + 1;
+            ShowPage();
+        }
+
+        public override bool Committed => bound >= Load && waiting.Count == 0;
+
+        /// <exception cref="InvalidOperationException">A list shows another number of rows, or rows of another page.</exception>
+        public override IEnumerator Reset()
+        {
+            RequireRows();
+            if (bound != Load) throw new InvalidOperationException($"'{Id}' filled {bound} rows instead of {Load}.");
+            if (Workload.Count == 0)
+            {
+                Workload["prefab"] = prefab.name;
+                Workload["lists"] = Lists;
+                Workload["rowsPerList"] = Rows;
+                Workload["items"] = Items;
+                Workload["perRow"] = Anatomy(lists[0].Items.Views[0].Root.gameObject);
+                Workload["stylePerRow"] = StyleEntries(lists[0].Items.Views[0].Root.gameObject);
+                Workload["stylePerList"] = StyleEntries(lists[0].gameObject, false);
+                yield return BenchmarkScreenshot.Capture($"scenario-{Id}");
+            }
+            root.gameObject.SetActive(false);
+            yield return null;
+        }
+
+        /// <summary>Stands the lists side by side and sizes them until each shows <see cref="Rows"/> rows on a page past the first.</summary>
+        IEnumerator Build()
+        {
+            root = rig.CreateRoot(Id);
+            root.gameObject.SetActive(false);
+            var frames = new List<RectTransform>(Lists);
+            for (var i = 0; i < Lists; i++)
+            {
+                var copy = Object.Instantiate(prefab, root, false);
+                var list = copy.GetComponentInChildren<UniList>(true)
+                           ?? throw new InvalidOperationException($"'{prefab.name}' holds no UniList.");
+                list.Items.Source = this;
+                lists.Add(list);
+                var frame = (RectTransform)copy.transform;
+                frame.anchorMin = frame.anchorMax = new Vector2((i + 0.5f) / Lists, 0.5f);
+                frame.anchoredPosition = Vector2.zero;
+                frame.sizeDelta = new Vector2(ScenarioRig.ReferenceWidth / Lists, frame.sizeDelta.y);
+                frames.Add(frame);
+            }
+            root.gameObject.SetActive(true);
+            yield return Settle();
+            var views = lists[0].Items.Views;
+            var pitch = Mathf.Abs(views[1].Rect.localPosition.y - views[0].Rect.localPosition.y);
+            var viewport = ((RectTransform)lists[0].transform).rect.height;
+            Grow((Rows - 0.5f) * pitch - viewport);
+            for (var attempt = 0; attempt < FitAttempts; attempt++)
+            {
+                ShowPage();
+                yield return Settle();
+                var missing = Rows - lists[0].Items.Views.Count;
+                if (missing == 0) break;
+                Grow(missing * pitch);
+            }
+
+            void Grow(float height)
+            {
+                foreach (var frame in frames) frame.sizeDelta += new Vector2(0f, height);
+            }
+        }
+
+        void ShowPage()
+        {
+            foreach (var list in lists) list.Items.ScrollTo(page * Rows + 1, ScrollAlign.Start, false);
+        }
+
+        void RequireRows()
+        {
+            foreach (var list in lists)
+            {
+                var views = list.Items.Views;
+                if (views.Count != Rows) throw new InvalidOperationException($"'{Id}' shows {views.Count} rows instead of {Rows}.");
+                var shown = false;
+                foreach (var view in views) shown |= view.Key == page * Rows + 1;
+                if (!shown) throw new InvalidOperationException($"'{Id}' does not show page {page}: its rows start at {views[0].Key}.");
+            }
+        }
+
+        static IEnumerator Settle()
+        {
+            for (var i = 0; i < SettleFrames; i++)
+                yield return null;
+        }
+
+        public override void Dispose()
+        {
+            foreach (var list in lists)
+                if (list != null) list.Items.Source = null;
+            lists.Clear();
+        }
+    }
+
+    /// <summary>Collects garbage and passes two frames, so neither the operation nor the frame its clock fill is taken from holds a collection.</summary>
+    static IEnumerator CollectGarbage()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        yield return null;
+        yield return null;
+    }
+
+    /// <summary>Anchors copy <paramref name="index"/> of <paramref name="count"/> to the middle of its cell in a grid shaped as the canvas.</summary>
+    static void PlaceInGrid(GameObject copy, int index, int count)
+    {
+        var columns = Mathf.CeilToInt(Mathf.Sqrt(count * ScenarioRig.ReferenceWidth / ScenarioRig.ReferenceHeight));
+        var rows = Mathf.CeilToInt(count / (float)columns);
+        var rect = (RectTransform)copy.transform;
+        rect.anchorMin = rect.anchorMax = new Vector2((index % columns + 0.5f) / columns, 1f - (index / columns + 0.5f) / rows);
+        rect.anchoredPosition = Vector2.zero;
+    }
+
+    /// <summary>The bindings and state rules of <paramref name="root"/>'s style hosts, <paramref name="inChildren"/> or on it alone.</summary>
+    static JObject StyleEntries(GameObject root, bool inChildren = true)
+    {
+        var bindings = 0;
+        var rules = 0;
+        foreach (var styled in inChildren ? root.GetComponentsInChildren<IStyled>(true) : root.GetComponents<IStyled>())
+        {
+            bindings += styled.Bindings?.Entries.Count ?? 0;
+            rules += styled.Styles?.Rules.Count ?? 0;
+        }
+        return new JObject { ["bindings"] = bindings, ["rules"] = rules };
     }
 
     static double Elapsed(long started) => (Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency;

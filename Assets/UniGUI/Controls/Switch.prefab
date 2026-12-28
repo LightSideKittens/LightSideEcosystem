@@ -182,60 +182,29 @@ MonoBehaviour:
   - rid: 5649251888088600047
   host: {fileID: 6841314379627334181}
   bindings:
+    parts: []
     entries:
-    - rid: 2351636915852424749
-    - rid: 2351635816340796538
+    - rid: 5887475249302471436
+    - rid: 5887475249302471437
+    - rid: 5887475249302471438
+    look:
+      options: []
+      style: {fileID: 11400000, guid: cf069db7791ef9a49b4f6766ee3f9f79, type: 2}
   states:
     rules:
-      items:
-      - rid: 2137367042412439629
+      items: []
   references:
     version: 2
     RefIds:
-    - rid: 2137367042412439629
-      type: {class: ValueRule, ns: LightSide, asm: LightSide.UniValues}
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5649251888088600047
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
       data:
-        states:
-          required:
-          - Selected
-          forbidden: []
-        target:
-          role: Knob
-          node:
-            high: 0
-            low: 0
-          member: rect
-        transition:
-          kind: 2
-          duration: 0.2
-          delay: 0
-          ease:
-            kind: 0
-            type: 8
-            controls: {x: 0, y: 0, z: 0, w: 0}
-            keys: []
-            authoredControls: {x: 0, y: 0, z: 0, w: 0}
-            authoredKeys: []
-          bounce: 0
-        loops: 0
-        cycle: 3
-        value:
-          rid: 3504475581880613319
-    - rid: 2351635816340796538
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Knob
-          node:
-            high: 4180987833211078193
-            low: 16202794695062230233
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 2f88a199bc5d561a993ecc5e783a4951
-        opacity: 1
-    - rid: 2351636915852424749
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        name: Knob
+        component: {fileID: 5937959979417569387}
+    - rid: 5887475249302471436
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Knob
@@ -243,25 +212,36 @@ MonoBehaviour:
             high: 6112228229826683869
             low: 9992071974238014194
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 28f1b4b1a8495f459ccfdde8c28f90b3
-        opacity: 1
-    - rid: 3504475581880613319
-      type: {class: __PropertyValue_LightSide_RectPlacement, ns: LightSide, asm: LightSide.Core}
+        field: 3d977d95e9c64c7081e96340aec2a1ee
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471437
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
-        value:
-          anchorMin: {x: 0.5, y: 0.5}
-          anchorMax: {x: 0.5, y: 0.5}
-          anchoredPosition: {x: 10, y: 0}
-          sizeDelta: {x: 20, y: 20}
-          pivot: {x: 0.5, y: 0.5}
-          rotation: 0
-    - rid: 5649251888088600047
-      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+        target:
+          role: Knob
+          node:
+            high: 4180987833211078193
+            low: 16202794695062230233
+          member: paint.color
+        field: a73551b4043a4e84a5c9cbebf6487f73
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471438
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
-        name: Knob
-        component: {fileID: 5937959979417569387}
+        target:
+          role: Knob
+          node:
+            high: 0
+            low: 0
+          member: rect
+        field: d0e5aaaa742b4c6cba7d5c1618db5214
+        exceptions: []
+        choice:
+          rid: -2
 --- !u!1 &6218792847687306942
 GameObject:
   m_ObjectHideFlags: 0
@@ -516,151 +496,33 @@ MonoBehaviour:
   - rid: 2236791441652188512
   host: {fileID: 6841314379627334181}
   bindings:
+    parts: []
     entries:
-    - rid: 5467280615067825476
-    - rid: 5467281714579453687
-    - rid: 5467282814091081898
-    - rid: 5467283913602710109
+    - rid: 5887475249302471430
+    - rid: 5887475249302471431
+    - rid: 5887475249302471432
+    - rid: 5887475249302471433
+    - rid: 5887475250669368703
+    - rid: 5887475249302471434
+    - rid: 5887475249302471435
+    look:
+      options: []
+      style: {fileID: 11400000, guid: cf069db7791ef9a49b4f6766ee3f9f79, type: 2}
   states:
     rules:
-      items:
-      - rid: 3137659757043664896
-      - rid: 3137660856555293107
-      - rid: 3137661956066921318
-      - rid: 3137663055578549529
+      items: []
   references:
     version: 2
     RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
     - rid: 2236791441652188512
       type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
       data:
         name: Track
         component: {fileID: 2740590200498112505}
-    - rid: 3137659757043664896
-      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        states:
-          required:
-          - Selected
-          forbidden: []
-        target:
-          role: Track
-          node:
-            high: 11244428241820036200
-            low: 1901807503787662238
-          member: paint.tint
-        transition:
-          kind: 2
-          duration: 0.12
-          delay: 0
-          ease:
-            kind: 0
-            type: 0
-            controls: {x: 0, y: 0, z: 0, w: 0}
-            keys: []
-            authoredControls: {x: 0, y: 0, z: 0, w: 0}
-            authoredKeys: []
-          bounce: 0
-        loops: 0
-        cycle: 3
-        value:
-          serializedVersion: 2
-          rgba: 4294967295
-    - rid: 3137660856555293107
-      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        states:
-          required:
-          - Pressed
-          forbidden: []
-        target:
-          role: Track
-          node:
-            high: 10516609550324391488
-            low: 16979645034922422243
-          member: paint.tint
-        transition:
-          kind: 0
-          duration: 0
-          delay: 0
-          ease:
-            kind: 0
-            type: 0
-            controls: {x: 0, y: 0, z: 0, w: 0}
-            keys: []
-            authoredControls: {x: 0, y: 0, z: 0, w: 0}
-            authoredKeys: []
-          bounce: 0
-        loops: 0
-        cycle: 3
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1a2110d574b144da8012a918c35cd3c0
-        opacity: 1
-    - rid: 3137661956066921318
-      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        states:
-          required:
-          - Focus Visible
-          forbidden: []
-        target:
-          role: Track
-          node:
-            high: 10516609550324391488
-            low: 16979645034922422243
-          member: paint.tint
-        transition:
-          kind: 0
-          duration: 0
-          delay: 0
-          ease:
-            kind: 0
-            type: 0
-            controls: {x: 0, y: 0, z: 0, w: 0}
-            keys: []
-            authoredControls: {x: 0, y: 0, z: 0, w: 0}
-            authoredKeys: []
-          bounce: 0
-        loops: 0
-        cycle: 3
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 60c976a75c9743e19d2d38bac9679947
-        opacity: 1
-    - rid: 3137663055578549529
-      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        states:
-          required:
-          - Hovered
-          forbidden: []
-        target:
-          role: Track
-          node:
-            high: 10516609550324391488
-            low: 16979645034922422243
-          member: paint.tint
-        transition:
-          kind: 0
-          duration: 0
-          delay: 0
-          ease:
-            kind: 0
-            type: 0
-            controls: {x: 0, y: 0, z: 0, w: 0}
-            keys: []
-            authoredControls: {x: 0, y: 0, z: 0, w: 0}
-            authoredKeys: []
-          bounce: 0
-        loops: 0
-        cycle: 3
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: a697ee89f40e4377b32f7d440bc1115c
-        opacity: 1
-    - rid: 5467280615067825476
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+    - rid: 5887475249302471430
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Track
@@ -668,12 +530,12 @@ MonoBehaviour:
             high: 10516609550324391488
             low: 16979645034922422243
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 3806fbc5f5634a5a93643be0e28e0949
-        opacity: 1
-    - rid: 5467281714579453687
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        field: c43b50951cdb4a6daeab32f83b3d1881
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471431
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Track
@@ -681,12 +543,12 @@ MonoBehaviour:
             high: 6837726765555690433
             low: 1748695911291049527
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1731ad0ba5dc59fda3a9f26d81d758af
-        opacity: 1
-    - rid: 5467282814091081898
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        field: 7191690679c748b3845385a335f062c7
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471432
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Track
@@ -694,12 +556,12 @@ MonoBehaviour:
             high: 11244428241820036200
             low: 1901807503787662238
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 464942d1a3dd54688c109ebc86e2f931
-        opacity: 1
-    - rid: 5467283913602710109
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        field: f6425ade2b284d6696ee708747c05820
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471433
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Track
@@ -707,10 +569,49 @@ MonoBehaviour:
             high: 10302856064570649082
             low: 2161703098283211896
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 568a4a9af2e05702819345444b734704
-        opacity: 1
+        field: 24f25b3976ca4367a6c149d2f7788a71
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475250669368703
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Track
+          node:
+            high: 10302856064570649082
+            low: 2161703098283211896
+          member: width
+        field: 045874863e0940fa93f650614c7932c1
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471434
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Track
+          node:
+            high: 11244428241820036200
+            low: 1901807503787662238
+          member: paint.tint
+        field: 520f8f70d7564ea8976afae50411f980
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471435
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Track
+          node:
+            high: 10516609550324391488
+            low: 16979645034922422243
+          member: paint.tint
+        field: 65bba59f8f1941a2823c9fbe7a301db6
+        exceptions: []
+        choice:
+          rid: -2
 --- !u!114 &3040129319215139762
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -882,6 +783,19 @@ MonoBehaviour:
     left: {fileID: 0}
     right: {fileID: 0}
   activation: 0
+  states:
+    rules:
+      items: []
+  bindings:
+    parts: []
+    entries:
+    - rid: 5887475249302471426
+    - rid: 5887475249302471427
+    - rid: 5887475249302471428
+    - rid: 5887475249302471429
+    look:
+      options: []
+      style: {fileID: 11400000, guid: cf069db7791ef9a49b4f6766ee3f9f79, type: 2}
   value: 0
   mixed: 0
   source:
@@ -898,13 +812,6 @@ MonoBehaviour:
     busy: 0
   swipe:
     rid: 3673525784807313451
-  states:
-    rules:
-      items:
-      - rid: 7989899800062509985
-  bindings:
-    entries:
-    - rid: 5701754561622255729
   layout:
     mode: 1
     wrap: 0
@@ -991,8 +898,8 @@ MonoBehaviour:
       type: {class: ToggleSwipe, ns: LightSide, asm: LightSide.UniGUI}
       data:
         travel: 20
-    - rid: 5701754561622255729
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+    - rid: 5887475249302471426
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Label
@@ -1000,10 +907,49 @@ MonoBehaviour:
             high: 0
             low: 0
           member: color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: fbd266b3b39e5a9caec2b9f847b4c553
-        opacity: 1
+        field: d0fdffca5f404189ba6bcf54fe5fb43d
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471427
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: opacity
+        field: 92a493b49de74424aa844c93013272c6
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471428
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Background
+          node:
+            high: 0
+            low: 0
+          member: shape.radius
+        field: 130b9681c15f4ed69d95df54f39c8f6f
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471429
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Label
+          node:
+            high: 0
+            low: 0
+          member: fontSize
+        field: eff2025541704fab83ec90ba7dc27ea1
+        exceptions: []
+        choice:
+          rid: -2
     - rid: 6580586364303295312
       type: {class: PointerStateSource, ns: LightSide, asm: LightSide.UI}
       data:
@@ -1013,37 +959,19 @@ MonoBehaviour:
       type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
       data:
         disabled: 0
-    - rid: 7989899800062509985
-      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        states:
-          required:
-          - Disabled
-          forbidden: []
-        target:
-          role: 
-          node:
-            high: 0
-            low: 0
-          member: opacity
-        transition:
-          kind: 2
-          duration: 0.15
-          delay: 0
-          ease:
-            kind: 0
-            type: 0
-            controls: {x: 0, y: 0, z: 0, w: 0}
-            keys: []
-            authoredControls: {x: 0, y: 0, z: 0, w: 0}
-            authoredKeys: []
-          bounce: 0
-        loops: 0
-        cycle: 3
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1503e8a9514c4e089938b311339a45f7
-        opacity: 1
+--- !u!114 &2769254597893643397
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6455353641365666721}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce68113f080bfd0448512ed88229af9f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniGUI::LightSide.UniFocusRing
+  outline: {fileID: 2740590200498112505}
 --- !u!1 &6511006377389174700
 GameObject:
   m_ObjectHideFlags: 0
@@ -1134,16 +1062,3 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
---- !u!114 &2769254597893643397
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6455353641365666721}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ce68113f080bfd0448512ed88229af9f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LightSide.UniGUI::LightSide.UniFocusRing
-  outline: {fileID: 2740590200498112505}

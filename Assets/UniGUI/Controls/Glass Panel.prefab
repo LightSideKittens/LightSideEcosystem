@@ -261,35 +261,24 @@ MonoBehaviour:
   - rid: 8635644929127269939
   host: {fileID: 0}
   bindings:
+    parts: []
     entries:
-    - rid: 9123095523862173785
-    - rid: 9123094424350545574
+    - rid: 5887475249300111444
+    - rid: 5887475249300111445
+    - rid: 5887475249300111446
+    look:
+      options: []
+      style: {fileID: 11400000, guid: 6451c87e466f57249ab8a96a5774e1ab, type: 2}
   states:
     rules:
       items: []
   references:
     version: 2
     RefIds:
-    - rid: 8635644929127269939
-      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        name: Glass Panel
-        component: {fileID: 2982785381093153581}
-    - rid: 9123094424350545574
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Glass Panel
-          node:
-            high: 8828576708119918821
-            low: 7027202572415711593
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 568a4a9af2e05702819345444b734704
-        opacity: 1
-    - rid: 9123095523862173785
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5887475249300111444
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Glass Panel
@@ -297,7 +286,38 @@ MonoBehaviour:
             high: 11157317604645082726
             low: 17687925316515694282
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 0e0789b1e8b759ed89aae642d036b11a
-        opacity: 1
+        field: 97eaf6934dbf48449edc511aa0a02294
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249300111445
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Glass Panel
+          node:
+            high: 8828576708119918821
+            low: 7027202572415711593
+          member: paint.color
+        field: 49670279f5b34d81ad1b6facb9ed593d
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249300111446
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Glass Panel
+          node:
+            high: 0
+            low: 0
+          member: shape.radius
+        field: 85706f1e44054d51940d98f81e8d4192
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 8635644929127269939
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Glass Panel
+        component: {fileID: 2982785381093153581}

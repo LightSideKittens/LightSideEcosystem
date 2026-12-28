@@ -163,12 +163,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2b610dcdb9a279349860846dc864786a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: LightSide.UniGUI::LightSide.UniTutorial
+  steps: []
   scrim: {fileID: 5016344946962258315}
   hint: {fileID: 2532742671543189069}
   next: {fileID: 4856525155653316471}
   padding: 8
   travelSeconds: 0.3
-  steps: []
 --- !u!1 &544226926471046981
 GameObject:
   m_ObjectHideFlags: 0
@@ -361,21 +361,27 @@ MonoBehaviour:
   - rid: 4476350586586076406
   host: {fileID: 0}
   bindings:
+    parts: []
     entries:
-    - rid: 8911733013728811478
+    - rid: 5887475249304830434
+    look:
+      options: []
+      style: {fileID: 11400000, guid: af17eb6de87299141afc883e81f4dfa3, type: 2}
   states:
     rules:
       items: []
   references:
     version: 2
     RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
     - rid: 4476350586586076406
       type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
       data:
         name: Scrim
         component: {fileID: 5016344946962258315}
-    - rid: 8911733013728811478
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+    - rid: 5887475249304830434
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Scrim
@@ -383,10 +389,10 @@ MonoBehaviour:
             high: 8267304919707181979
             low: 9281886077600930004
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 37ff88d6c15a5f2c96e3ddcfc8aeedd1
-        opacity: 1
+        field: 0d2c978266e948f48ccce87a1da871d3
+        exceptions: []
+        choice:
+          rid: -2
 --- !u!1 &4649276000544129330
 GameObject:
   m_ObjectHideFlags: 0
@@ -853,19 +859,25 @@ MonoBehaviour:
   - rid: 8226136927418415299
   host: {fileID: 0}
   bindings:
+    parts: []
     entries:
-    - rid: 3984097149262352596
-    - rid: 3984098248773980807
-    - rid: 3984099348285609018
-    - rid: 3984100447797237229
+    - rid: 5887475249304830435
+    - rid: 5887475249304830436
+    - rid: 5887475249304830437
+    - rid: 5887475249304830438
+    look:
+      options: []
+      style: {fileID: 11400000, guid: af17eb6de87299141afc883e81f4dfa3, type: 2}
   states:
     rules:
       items: []
   references:
     version: 2
     RefIds:
-    - rid: 3984097149262352596
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5887475249304830435
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Content
@@ -873,12 +885,12 @@ MonoBehaviour:
             high: 8088138686910293394
             low: 13092570320941013556
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 28f1b4b1a8495f459ccfdde8c28f90b3
-        opacity: 1
-    - rid: 3984098248773980807
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        field: d5dba793a427471daa4582b47ebb4b89
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249304830436
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Content
@@ -886,12 +898,12 @@ MonoBehaviour:
             high: 13816784355604621959
             low: 9807181969050190800
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 7fe2dc23c82d51c6a7975f8f77922b3e
-        opacity: 1
-    - rid: 3984099348285609018
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        field: df7cd414653741f4a064a324261e69de
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249304830437
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Content
@@ -899,12 +911,12 @@ MonoBehaviour:
             high: 1652217222008914315
             low: 12735963567438873361
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 568a4a9af2e05702819345444b734704
-        opacity: 1
-    - rid: 3984100447797237229
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        field: 3b452f588f424319b478058088dbe6cf
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249304830438
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Label
@@ -912,10 +924,10 @@ MonoBehaviour:
             high: 0
             low: 0
           member: color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: fbd266b3b39e5a9caec2b9f847b4c553
-        opacity: 1
+        field: c80511cc6167425f895c93bc66ef3162
+        exceptions: []
+        choice:
+          rid: -2
     - rid: 8226135827906787088
       type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
       data:
@@ -1116,8 +1128,16 @@ PrefabInstance:
       value: 96
       objectReference: {fileID: 0}
     - target: {fileID: 755599762748054345, guid: 1320d65c73a8f17468ed68a6ef7b5457, type: 3}
-      propertyPath: layout.height.min
-      value: 32
+      propertyPath: bindings.look.options.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 755599762748054345, guid: 1320d65c73a8f17468ed68a6ef7b5457, type: 3}
+      propertyPath: bindings.look.options.Array.data[1].axis
+      value: 7a38ab72d1214fd481386460f718b763
+      objectReference: {fileID: 0}
+    - target: {fileID: 755599762748054345, guid: 1320d65c73a8f17468ed68a6ef7b5457, type: 3}
+      propertyPath: bindings.look.options.Array.data[1].option
+      value: a790aaec207f4747a6d060a3583722a1
       objectReference: {fileID: 0}
     - target: {fileID: 3010759679536074941, guid: 1320d65c73a8f17468ed68a6ef7b5457, type: 3}
       propertyPath: text

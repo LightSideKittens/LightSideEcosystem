@@ -171,7 +171,6 @@ MonoBehaviour:
     items:
     - rid: 2595088802840682326
     - rid: 2595089902352310537
-    - rid: 2595087703329054115
   raycastPadding: {x: 0, y: 0, z: 0, w: 0}
   maskable: 1
   references:
@@ -179,46 +178,6 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 2595087703329054115
-      type: {class: StrokeLayer, ns: LightSide, asm: LightSide.UniShapes}
-      data:
-        nodeId:
-          high: 2779860542504140407
-          low: 14712557537302814461
-        disabled: 0
-        rect:
-          anchorMin: {x: 0, y: 0}
-          anchorMax: {x: 1, y: 1}
-          anchoredPosition: {x: 0, y: 0}
-          sizeDelta: {x: 0, y: 0}
-          pivot: {x: 0.5, y: 0.5}
-          rotation: 0
-        paint:
-          tint:
-            serializedVersion: 2
-            rgba: 16777215
-          color:
-            serializedVersion: 2
-            rgba: 4285230079
-          blend: 0
-          source:
-            rid: -2
-          projection:
-            rid: -2
-          slice: 0
-          sliceScale: 1
-          outlineImage: 0
-        width: 2
-        align: 1
-        dash: 0
-        gap: 8
-        dashOffset: 0
-        dashCap: 1
-        trimStart: 0
-        trimEnd: 1
-        trimOffset: 0
-        dashFit: 0
-        pixelSize: 0
     - rid: 2595088802840682326
       type: {class: FillLayer, ns: LightSide, asm: LightSide.UniShapes}
       data:
@@ -372,63 +331,39 @@ MonoBehaviour:
   - rid: 8558770878624398181
   - rid: 8558769779112769970
   - rid: 8558768679601141759
+  - rid: 5887475249304830062
   host: {fileID: 0}
   bindings:
+    parts: []
     entries:
-    - rid: 280323096131131407
-    - rid: 280321996619503196
-    - rid: 280324195642759618
-    - rid: 280318698084618563
-    - rid: 280317598572990352
+    - rid: 5887475249304830063
+    - rid: 5887475249304830064
+    - rid: 5887475252263441357
+    - rid: 5887475249304830066
+    - rid: 5887475249304830067
+    - rid: 5887475249304830068
+    - rid: 5887475249304830070
+    - rid: 5887475249304830071
+    - rid: 5887475249304830072
+    - rid: 5887475249304830073
+    look:
+      options: []
+      style: {fileID: 11400000, guid: 95025cd761a17e042961dbe06c068dcf, type: 2}
   states:
     rules:
-      items:
-      - rid: 2353812568214105148
-      - rid: 2353815866748989781
+      items: []
   references:
     version: 2
     RefIds:
-    - rid: 280317598572990352
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5887475249304830062
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
       data:
-        target:
-          role: Label
-          node:
-            high: 0
-            low: 0
-          member: color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 3e124cc451c5564ebbd5201e737ac3c7
-        opacity: 1
-    - rid: 280318698084618563
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Text
-          node:
-            high: 0
-            low: 0
-          member: color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: fbd266b3b39e5a9caec2b9f847b4c553
-        opacity: 1
-    - rid: 280321996619503196
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Text Field
-          node:
-            high: 10128768596799073535
-            low: 2381843109937503380
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 568a4a9af2e05702819345444b734704
-        opacity: 1
-    - rid: 280323096131131407
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        name: Text Field 2
+        component: {fileID: 1857680577796940239}
+    - rid: 5887475249304830063
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Text Field
@@ -436,84 +371,127 @@ MonoBehaviour:
             high: 9031304232827963729
             low: 17082939392187574003
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1731ad0ba5dc59fda3a9f26d81d758af
-        opacity: 1
-    - rid: 280324195642759618
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        field: be8e3023f7fc4768b47dd6ce262767ee
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249304830064
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Text Field
           node:
-            high: 2779860542504140407
-            low: 14712557537302814461
+            high: 10128768596799073535
+            low: 2381843109937503380
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 74b8438aafd3560b8a7df55e3f43a86d
-        opacity: 1
-    - rid: 2353812568214105148
-      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+        field: b2362ca5dc6a4ad2865bf2f14eec2914
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475252263441357
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
-        states:
-          required:
-          - Disabled
-          forbidden: []
+        target:
+          role: Text Field
+          node:
+            high: 10128768596799073535
+            low: 2381843109937503380
+          member: width
+        field: 974f84368911478c82973899f3e68b48
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249304830066
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Text
+          node:
+            high: 0
+            low: 0
+          member: color
+        field: c611daa345d24767885defc473267b16
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249304830067
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Label
+          node:
+            high: 0
+            low: 0
+          member: color
+        field: e25d36849f294661be1a6c5fbc2a45e6
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249304830068
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
         target:
           role: 
           node:
             high: 0
             low: 0
           member: opacity
-        transition:
-          kind: 2
-          duration: 0.15
-          delay: 0
-          ease:
-            kind: 0
-            type: 0
-            controls: {x: 0, y: 0, z: 0, w: 0}
-            keys: []
-            authoredControls: {x: 0, y: 0, z: 0, w: 0}
-            authoredKeys: []
-          bounce: 0
-        loops: 0
-        cycle: 3
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1503e8a9514c4e089938b311339a45f7
-        opacity: 1
-    - rid: 2353815866748989781
-      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+        field: 532c7b2d732448449d319e5c13ba824a
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249304830070
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
-        states:
-          required:
-          - Invalid
-          forbidden: []
+        target:
+          role: Text Field 2
+          node:
+            high: 0
+            low: 0
+          member: Layout.height
+        field: 1e049ee9e0a0494f95a28c802f4d9dc8
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249304830071
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Text Field 2
+          node:
+            high: 0
+            low: 0
+          member: Layout.padding
+        field: 4747516c7c5240bfb15471e46e83a908
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249304830072
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
         target:
           role: Text Field
           node:
-            high: 2779860542504140407
-            low: 14712557537302814461
-          member: paint.tint
-        transition:
-          kind: 2
-          duration: 0.12
-          delay: 0
-          ease:
-            kind: 0
-            type: 0
-            controls: {x: 0, y: 0, z: 0, w: 0}
-            keys: []
-            authoredControls: {x: 0, y: 0, z: 0, w: 0}
-            authoredKeys: []
-          bounce: 0
-        loops: 0
-        cycle: 3
-        value:
-          serializedVersion: 2
-          rgba: 4294967295
+            high: 0
+            low: 0
+          member: shape.radius
+        field: 772dad8fa9cd425b835c0f505a670493
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249304830073
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Label
+          node:
+            high: 0
+            low: 0
+          member: fontSize
+        field: 3b4c3a7a9d7345c0bc0292ad4483579b
+        exceptions: []
+        choice:
+          rid: -2
     - rid: 8558768679601141759
       type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
       data:
@@ -546,7 +524,7 @@ MonoBehaviour:
     wrap: 0
     reverse: 0
     gap: {x: 8, y: 8}
-    padding: {x: 10, y: 0, z: 10, w: 0}
+    padding: {x: 12, y: 0, z: 12, w: 0}
     alignX: 0
     alignY: 1
     direction: 0

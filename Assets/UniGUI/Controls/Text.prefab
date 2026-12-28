@@ -194,21 +194,23 @@ MonoBehaviour:
   - rid: 7364237519303468681
   host: {fileID: 0}
   bindings:
+    parts: []
     entries:
-    - rid: 8789699673322147035
+    - rid: 5887475249304830084
+    - rid: 5887475249304830085
+    look:
+      options: []
+      style: {fileID: 11400000, guid: 6a51b44d48f69df48b6e11b61e1d58f0, type: 2}
   states:
     rules:
       items: []
   references:
     version: 2
     RefIds:
-    - rid: 7364237519303468681
-      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        name: Text
-        component: {fileID: 3128482945115264571}
-    - rid: 8789699673322147035
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5887475249304830084
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Text
@@ -216,7 +218,25 @@ MonoBehaviour:
             high: 0
             low: 0
           member: color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: fbd266b3b39e5a9caec2b9f847b4c553
-        opacity: 1
+        field: ca38e3fe887a4a8c858a6827e8ff1ed0
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249304830085
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Text
+          node:
+            high: 0
+            low: 0
+          member: fontSize
+        field: 902416727c3249d0b74587d8a06ad3aa
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 7364237519303468681
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Text
+        component: {fileID: 3128482945115264571}

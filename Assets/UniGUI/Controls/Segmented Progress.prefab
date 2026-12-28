@@ -248,6 +248,7 @@ GameObject:
   - component: {fileID: 1033523644770155618}
   - component: {fileID: 3436607033296312250}
   - component: {fileID: 4348642784922111639}
+  - component: {fileID: 9068410164461487851}
   m_Layer: 5
   m_Name: Cell
   m_TagString: Untagged
@@ -370,6 +371,74 @@ MonoBehaviour:
         chord: 0.5
         skew: 20
         taper: 20
+--- !u!114 &9068410164461487851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 678617518355942148}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000dd1ddeaf85594783e77941cbd9216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniValues::LightSide.UniStyles
+  roles:
+  - rid: 5887475249302471161
+  - rid: 5887475249302471162
+  host: {fileID: 0}
+  bindings:
+    parts: []
+    entries:
+    - rid: 5887475249302471163
+    - rid: 5887475249302471164
+    look:
+      options: []
+      style: {fileID: 11400000, guid: d131d06b152d65d4dab79c689b0c9297, type: 2}
+  states:
+    rules:
+      items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5887475249302471161
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Cell
+        component: {fileID: 4348642784922111639}
+    - rid: 5887475249302471162
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Fill
+        component: {fileID: 79957843665557396}
+    - rid: 5887475249302471163
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Cell
+          node:
+            high: 2925972065839239642
+            low: 10317748697621002891
+          member: paint.color
+        field: fc8b0bcebd364e1988470e6f9d8aa328
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471164
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Fill
+          node:
+            high: 7195257898626360754
+            low: 8666019552613686779
+          member: paint.color
+        field: 3eda6ca9df2941e5a7851b4568d5771c
+        exceptions: []
+        choice:
+          rid: -2
 --- !u!1 &737452392319287655
 GameObject:
   m_ObjectHideFlags: 0
@@ -905,17 +974,11 @@ MonoBehaviour:
   - rid: 8013308749850466026
   host: {fileID: 0}
   bindings:
-    entries:
-    - rid: 8540130901674682799
-    - rid: 8540129802163054588
-    - rid: 8540133100697939221
-    - rid: 8540132001186311010
-    - rid: 8540126503628169955
-    - rid: 8540125404116541744
-    - rid: 8540128702651426377
-    - rid: 8540127603139798166
-    - rid: 8540139697767708487
-    - rid: 8540138598256080276
+    parts: []
+    entries: []
+    look:
+      options: []
+      style: {fileID: 0}
   states:
     rules:
       items: []
@@ -972,136 +1035,6 @@ MonoBehaviour:
       data:
         name: Cell 5
         component: {fileID: 3540011010700636492}
-    - rid: 8540125404116541744
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Fill 3
-          node:
-            high: 7195257898626360754
-            low: 8666019552613686779
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 464942d1a3dd54688c109ebc86e2f931
-        opacity: 1
-    - rid: 8540126503628169955
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Cell 3
-          node:
-            high: 2925972065839239642
-            low: 10317748697621002891
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1731ad0ba5dc59fda3a9f26d81d758af
-        opacity: 1
-    - rid: 8540127603139798166
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Fill 4
-          node:
-            high: 8400155246223895658
-            low: 7887830878804728265
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 464942d1a3dd54688c109ebc86e2f931
-        opacity: 1
-    - rid: 8540128702651426377
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Cell 4
-          node:
-            high: 14264439705782450083
-            low: 5931267066876543876
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1731ad0ba5dc59fda3a9f26d81d758af
-        opacity: 1
-    - rid: 8540129802163054588
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Fill
-          node:
-            high: 4091707674423576071
-            low: 8179339805824256627
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 464942d1a3dd54688c109ebc86e2f931
-        opacity: 1
-    - rid: 8540130901674682799
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Cell
-          node:
-            high: 9389523989304275842
-            low: 9268554831218643160
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1731ad0ba5dc59fda3a9f26d81d758af
-        opacity: 1
-    - rid: 8540132001186311010
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Fill 2
-          node:
-            high: 10732421905576084853
-            low: 2556447878835986099
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 464942d1a3dd54688c109ebc86e2f931
-        opacity: 1
-    - rid: 8540133100697939221
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Cell 2
-          node:
-            high: 12783674859836617619
-            low: 13869940426041700172
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1731ad0ba5dc59fda3a9f26d81d758af
-        opacity: 1
-    - rid: 8540138598256080276
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Fill 5
-          node:
-            high: 13000760044195144376
-            low: 13687723475187166047
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 464942d1a3dd54688c109ebc86e2f931
-        opacity: 1
-    - rid: 8540139697767708487
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Cell 5
-          node:
-            high: 1950581717563031865
-            low: 6859461629647289927
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1731ad0ba5dc59fda3a9f26d81d758af
-        opacity: 1
 --- !u!1 &3821861020985919500
 GameObject:
   m_ObjectHideFlags: 0
@@ -1113,6 +1046,7 @@ GameObject:
   - component: {fileID: 1816416220378067608}
   - component: {fileID: 4703319933839375299}
   - component: {fileID: 3540011010700636492}
+  - component: {fileID: 6760592790838941085}
   m_Layer: 5
   m_Name: Cell
   m_TagString: Untagged
@@ -1235,6 +1169,74 @@ MonoBehaviour:
           sliceScale: 1
           outlineImage: 0
         feather: 0
+--- !u!114 &6760592790838941085
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3821861020985919500}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000dd1ddeaf85594783e77941cbd9216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniValues::LightSide.UniStyles
+  roles:
+  - rid: 5887475249302471169
+  - rid: 5887475249302471170
+  host: {fileID: 0}
+  bindings:
+    parts: []
+    entries:
+    - rid: 5887475249302471171
+    - rid: 5887475249302471172
+    look:
+      options: []
+      style: {fileID: 11400000, guid: d131d06b152d65d4dab79c689b0c9297, type: 2}
+  states:
+    rules:
+      items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5887475249302471169
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Cell
+        component: {fileID: 3540011010700636492}
+    - rid: 5887475249302471170
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Fill
+        component: {fileID: 2947432728325275544}
+    - rid: 5887475249302471171
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Cell
+          node:
+            high: 1950581717563031865
+            low: 6859461629647289927
+          member: paint.color
+        field: fc8b0bcebd364e1988470e6f9d8aa328
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471172
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Fill
+          node:
+            high: 13000760044195144376
+            low: 13687723475187166047
+          member: paint.color
+        field: 3eda6ca9df2941e5a7851b4568d5771c
+        exceptions: []
+        choice:
+          rid: -2
 --- !u!1 &4901219377443669550
 GameObject:
   m_ObjectHideFlags: 0
@@ -1720,6 +1722,7 @@ GameObject:
   - component: {fileID: 189215816181735740}
   - component: {fileID: 4533291263298785945}
   - component: {fileID: 3979854560045642616}
+  - component: {fileID: 5155775237501836770}
   m_Layer: 5
   m_Name: Cell
   m_TagString: Untagged
@@ -1842,6 +1845,74 @@ MonoBehaviour:
         chord: 0.5
         skew: 20
         taper: 20
+--- !u!114 &5155775237501836770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7269903335544329250}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000dd1ddeaf85594783e77941cbd9216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniValues::LightSide.UniStyles
+  roles:
+  - rid: 5887475249302471153
+  - rid: 5887475249302471154
+  host: {fileID: 0}
+  bindings:
+    parts: []
+    entries:
+    - rid: 5887475249302471155
+    - rid: 5887475249302471156
+    look:
+      options: []
+      style: {fileID: 11400000, guid: d131d06b152d65d4dab79c689b0c9297, type: 2}
+  states:
+    rules:
+      items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5887475249302471153
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Cell
+        component: {fileID: 3979854560045642616}
+    - rid: 5887475249302471154
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Fill
+        component: {fileID: 2548416720011902147}
+    - rid: 5887475249302471155
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Cell
+          node:
+            high: 9389523989304275842
+            low: 9268554831218643160
+          member: paint.color
+        field: fc8b0bcebd364e1988470e6f9d8aa328
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471156
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Fill
+          node:
+            high: 4091707674423576071
+            low: 8179339805824256627
+          member: paint.color
+        field: 3eda6ca9df2941e5a7851b4568d5771c
+        exceptions: []
+        choice:
+          rid: -2
 --- !u!1 &7543146720621430742
 GameObject:
   m_ObjectHideFlags: 0
@@ -2090,6 +2161,7 @@ GameObject:
   - component: {fileID: 4187498428987359247}
   - component: {fileID: 8684639852265122578}
   - component: {fileID: 7632079459855761119}
+  - component: {fileID: 666535173311602258}
   m_Layer: 5
   m_Name: Cell
   m_TagString: Untagged
@@ -2212,6 +2284,74 @@ MonoBehaviour:
         chord: 0.5
         skew: 20
         taper: 20
+--- !u!114 &666535173311602258
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7728984718690183661}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000dd1ddeaf85594783e77941cbd9216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniValues::LightSide.UniStyles
+  roles:
+  - rid: 5887475249302471165
+  - rid: 5887475249302471166
+  host: {fileID: 0}
+  bindings:
+    parts: []
+    entries:
+    - rid: 5887475249302471167
+    - rid: 5887475249302471168
+    look:
+      options: []
+      style: {fileID: 11400000, guid: d131d06b152d65d4dab79c689b0c9297, type: 2}
+  states:
+    rules:
+      items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5887475249302471165
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Cell
+        component: {fileID: 7632079459855761119}
+    - rid: 5887475249302471166
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Fill
+        component: {fileID: 5282685747084619651}
+    - rid: 5887475249302471167
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Cell
+          node:
+            high: 14264439705782450083
+            low: 5931267066876543876
+          member: paint.color
+        field: fc8b0bcebd364e1988470e6f9d8aa328
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471168
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Fill
+          node:
+            high: 8400155246223895658
+            low: 7887830878804728265
+          member: paint.color
+        field: 3eda6ca9df2941e5a7851b4568d5771c
+        exceptions: []
+        choice:
+          rid: -2
 --- !u!1 &8965004819640696014
 GameObject:
   m_ObjectHideFlags: 0
@@ -2223,6 +2363,7 @@ GameObject:
   - component: {fileID: 8910585527542259910}
   - component: {fileID: 1864797079605602222}
   - component: {fileID: 7607720127293190721}
+  - component: {fileID: 2780325491981678058}
   m_Layer: 5
   m_Name: Cell
   m_TagString: Untagged
@@ -2345,3 +2486,71 @@ MonoBehaviour:
         chord: 0.5
         skew: 20
         taper: 20
+--- !u!114 &2780325491981678058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8965004819640696014}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000dd1ddeaf85594783e77941cbd9216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniValues::LightSide.UniStyles
+  roles:
+  - rid: 5887475249302471157
+  - rid: 5887475249302471158
+  host: {fileID: 0}
+  bindings:
+    parts: []
+    entries:
+    - rid: 5887475249302471159
+    - rid: 5887475249302471160
+    look:
+      options: []
+      style: {fileID: 11400000, guid: d131d06b152d65d4dab79c689b0c9297, type: 2}
+  states:
+    rules:
+      items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5887475249302471157
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Cell
+        component: {fileID: 7607720127293190721}
+    - rid: 5887475249302471158
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        name: Fill
+        component: {fileID: 5932721506545848279}
+    - rid: 5887475249302471159
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Cell
+          node:
+            high: 12783674859836617619
+            low: 13869940426041700172
+          member: paint.color
+        field: fc8b0bcebd364e1988470e6f9d8aa328
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249302471160
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Fill
+          node:
+            high: 10732421905576084853
+            low: 2556447878835986099
+          member: paint.color
+        field: 3eda6ca9df2941e5a7851b4568d5771c
+        exceptions: []
+        choice:
+          rid: -2

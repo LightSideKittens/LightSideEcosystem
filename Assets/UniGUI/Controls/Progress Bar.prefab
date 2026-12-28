@@ -399,15 +399,21 @@ MonoBehaviour:
   - rid: 3133829916532480462
   host: {fileID: 0}
   bindings:
+    parts: []
     entries:
-    - rid: 6835249395416322803
-    - rid: 6835248295904694592
+    - rid: 5887475249300112365
+    - rid: 5887475249300112366
+    look:
+      options: []
+      style: {fileID: 11400000, guid: ea12ee56da021f54aacb90fe7bf2a800, type: 2}
   states:
     rules:
       items: []
   references:
     version: 2
     RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
     - rid: 3133829916532480462
       type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
       data:
@@ -418,21 +424,8 @@ MonoBehaviour:
       data:
         name: Progress Bar
         component: {fileID: 3336853485934201359}
-    - rid: 6835248295904694592
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Fill
-          node:
-            high: 7384225912123906160
-            low: 13371286246898749703
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 464942d1a3dd54688c109ebc86e2f931
-        opacity: 1
-    - rid: 6835249395416322803
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+    - rid: 5887475249300112365
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Progress Bar
@@ -440,7 +433,20 @@ MonoBehaviour:
             high: 1862225228429949857
             low: 6304516145685769729
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1731ad0ba5dc59fda3a9f26d81d758af
-        opacity: 1
+        field: fce0896a40aa434ba8aa28f1894ef759
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249300112366
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Fill
+          node:
+            high: 7384225912123906160
+            low: 13371286246898749703
+          member: paint.color
+        field: bb71672967694cefa69e74f04829ff22
+        exceptions: []
+        choice:
+          rid: -2

@@ -326,32 +326,34 @@ MonoBehaviour:
   roles:
   - rid: 6221253608998755229
   - rid: 6221252509487127018
+  - rid: 5887475249297490347
   host: {fileID: 0}
   bindings:
+    parts: []
     entries:
-    - rid: 4500801501287151207
-    - rid: 4500800401775522996
+    - rid: 5887475249297490348
+    - rid: 5887475249297490349
+    - rid: 5887475249297490350
+    - rid: 5887475249297490351
+    - rid: 5887475249297490352
+    look:
+      options: []
+      style: {fileID: 11400000, guid: a71bef526153bc34a85835d258d22cd5, type: 2}
   states:
     rules:
       items: []
   references:
     version: 2
     RefIds:
-    - rid: 4500800401775522996
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5887475249297490347
+      type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
       data:
-        target:
-          role: Label
-          node:
-            high: 0
-            low: 0
-          member: color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 7e6aac3e85f35b1a94dd5cd0f162953e
-        opacity: 1
-    - rid: 4500801501287151207
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        name: Badge 2
+        component: {fileID: 7486893580959244789}
+    - rid: 5887475249297490348
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Badge
@@ -359,10 +361,62 @@ MonoBehaviour:
             high: 10194448895173167122
             low: 12465486566240499538
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 74b8438aafd3560b8a7df55e3f43a86d
-        opacity: 1
+        field: 899e482720c044239d9bd32e9b59c968
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249297490349
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Label
+          node:
+            high: 0
+            low: 0
+          member: color
+        field: 1a59f56e5db248948402b360f4db3498
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249297490350
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Badge 2
+          node:
+            high: 0
+            low: 0
+          member: Layout.height
+        field: 108e5b37018d4b2988f1b37c625f1053
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249297490351
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Badge 2
+          node:
+            high: 0
+            low: 0
+          member: Layout.padding
+        field: b26c26ef1f754696ad040a19f9a9a386
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249297490352
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Label
+          node:
+            high: 0
+            low: 0
+          member: fontSize
+        field: 52f3c4dc714f465092cd525386e3102d
+        exceptions: []
+        choice:
+          rid: -2
     - rid: 6221252509487127018
       type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
       data:

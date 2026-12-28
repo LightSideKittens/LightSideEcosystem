@@ -1,0 +1,2150 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 284dc07616d94063af83dea92b95ced5, type: 3}
+  m_Name: Calendar Style
+  m_EditorClassIdentifier: LightSide.UniValues::LightSide.ControlStyle
+  fields:
+  - variations: []
+    axis: 
+    across: 
+    id: 2f4b2b879f9b4aa9a817376e554e193c
+    name: Fill
+    value:
+      rid: 5887475249297490079
+    usual:
+      role: Background
+      node:
+        high: 10243463685688637854
+        low: 8357735965650074979
+      member: paint.color
+    kind: FillLayer
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 2bd39d33f6c147a9850b5fe332b0e651
+    name: Border
+    value:
+      rid: 5887475249297490080
+    usual:
+      role: Background
+      node:
+        high: 16283146937549488276
+        low: 14697220238636814732
+      member: paint.color
+    kind: StrokeLayer
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: c0c802daf88145beb1c4daaca34207c9
+    name: Corner Radius
+    value:
+      rid: 5887475249297490081
+    usual:
+      role: Background
+      node:
+        high: 0
+        low: 0
+      member: shape.radius
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 272580a95e254b8c9987bfacac5622ac
+    name: Day State Overlay
+    value:
+      rid: 5887475249297490082
+    usual:
+      role: ItemTemplate
+      node:
+        high: 4744630685612120537
+        low: 9607383052849874687
+      member: paint.color
+    kind: FillLayer
+    place: 1
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: a7c30b1f1d69430fac53d37f7b38d055
+    name: Day State Overlay Strength
+    value:
+      rid: -2
+    usual:
+      role: ItemTemplate
+      node:
+        high: 4744630685612120537
+        low: 9607383052849874687
+      member: paint.tint
+    kind: FillLayer
+    place: 1
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: d5f6ea2210fb45dda76a9dc074e5fe48
+    name: Day In Range Fill
+    value:
+      rid: 5887475249297490083
+    usual:
+      role: ItemTemplate
+      node:
+        high: 4359134686046623248
+        low: 10125389762643945431
+      member: paint.color
+    kind: FillLayer
+    place: 2
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 7269c2683108419dad60b2302263fe5a
+    name: Day In Range Fill Strength
+    value:
+      rid: -2
+    usual:
+      role: ItemTemplate
+      node:
+        high: 4359134686046623248
+        low: 10125389762643945431
+      member: paint.tint
+    kind: FillLayer
+    place: 2
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 4c15d8eb0f3b49edbbc24203329e433f
+    name: Day Selected Fill
+    value:
+      rid: 5887475249297490084
+    usual:
+      role: ItemTemplate
+      node:
+        high: 3406047990829955605
+        low: 8368851949148334823
+      member: paint.color
+    kind: FillLayer
+    place: 3
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 3f455df42747405380b787846967b160
+    name: Day Selected Fill Strength
+    value:
+      rid: -2
+    usual:
+      role: ItemTemplate
+      node:
+        high: 3406047990829955605
+        low: 8368851949148334823
+      member: paint.tint
+    kind: FillLayer
+    place: 3
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 3df71ac82d0943298eca5181c174b54a
+    name: Day Today Border
+    value:
+      rid: 5887475249297490085
+    usual:
+      role: ItemTemplate
+      node:
+        high: 14408464122522701508
+        low: 7434003804804389387
+      member: paint.color
+    kind: StrokeLayer
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 6070f8dda43d48f6851271b39f6822b0
+    name: Day Today Border Strength
+    value:
+      rid: -2
+    usual:
+      role: ItemTemplate
+      node:
+        high: 14408464122522701508
+        low: 7434003804804389387
+      member: paint.tint
+    kind: StrokeLayer
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: ca4996de7dcd44a3b77dc1b4e1ed8609
+    name: Day Text Color
+    value:
+      rid: 5887475249297490086
+    usual:
+      role: ItemTemplate/Label
+      node:
+        high: 0
+        low: 0
+      member: color
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 093d13866fba4a12999a29d9f10c3b3d
+    name: Day Opacity
+    value:
+      rid: -2
+    usual:
+      role: ItemTemplate/self
+      node:
+        high: 0
+        low: 0
+      member: opacity
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 009c6312b18f4d1fa864f70bad593649
+    name: Month State Overlay
+    value:
+      rid: 5887475249297490087
+    usual:
+      role: Month
+      node:
+        high: 17845087372798774688
+        low: 7668178876111490326
+      member: paint.color
+    kind: FillLayer
+    place: 1
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: b20cd2b7190a4301975c3f071cc4a3ce
+    name: Month State Overlay Strength
+    value:
+      rid: -2
+    usual:
+      role: Month
+      node:
+        high: 17845087372798774688
+        low: 7668178876111490326
+      member: paint.tint
+    kind: FillLayer
+    place: 1
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 96eca66d226845099a5fabfa7d0243b8
+    name: Month In Range Fill
+    value:
+      rid: 5887475249297490088
+    usual:
+      role: Month
+      node:
+        high: 8869410634753380519
+        low: 14194647267490712010
+      member: paint.color
+    kind: FillLayer
+    place: 2
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: e623e0ca7dcc4404b5a2417d66ca2722
+    name: Month In Range Fill Strength
+    value:
+      rid: -2
+    usual:
+      role: Month
+      node:
+        high: 8869410634753380519
+        low: 14194647267490712010
+      member: paint.tint
+    kind: FillLayer
+    place: 2
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: e5d7219ded5f4ecfa4c148d812f051c7
+    name: Month Selected Fill
+    value:
+      rid: 5887475249297490089
+    usual:
+      role: Month
+      node:
+        high: 8493119219069447651
+        low: 8937798919923418933
+      member: paint.color
+    kind: FillLayer
+    place: 3
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: c9de55baf72a4e9d880e36773a3f2781
+    name: Month Selected Fill Strength
+    value:
+      rid: -2
+    usual:
+      role: Month
+      node:
+        high: 8493119219069447651
+        low: 8937798919923418933
+      member: paint.tint
+    kind: FillLayer
+    place: 3
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 9c9f46489f7441aca02a16222100e91e
+    name: Month Today Border
+    value:
+      rid: 5887475249297490090
+    usual:
+      role: Month
+      node:
+        high: 6580469253967437988
+        low: 17477137738793052592
+      member: paint.color
+    kind: StrokeLayer
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: df89691f62d04775a1aa39b943c82827
+    name: Month Today Border Strength
+    value:
+      rid: -2
+    usual:
+      role: Month
+      node:
+        high: 6580469253967437988
+        low: 17477137738793052592
+      member: paint.tint
+    kind: StrokeLayer
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: b847726b88994a088ff3e7a055714942
+    name: Month Text Color
+    value:
+      rid: 5887475249297490091
+    usual:
+      role: Month/Label
+      node:
+        high: 0
+        low: 0
+      member: color
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 4216e2eb82ba4d94a707d242f8ac5494
+    name: Month Opacity
+    value:
+      rid: -2
+    usual:
+      role: Month/self
+      node:
+        high: 0
+        low: 0
+      member: opacity
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 7ce5f18787134a659eff7ccb03968a67
+    name: Year State Overlay
+    value:
+      rid: 5887475249297490092
+    usual:
+      role: Year
+      node:
+        high: 3671469486902217065
+        low: 3828067425683162940
+      member: paint.color
+    kind: FillLayer
+    place: 1
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: acf6663510074899b89faeddda584efd
+    name: Year State Overlay Strength
+    value:
+      rid: -2
+    usual:
+      role: Year
+      node:
+        high: 3671469486902217065
+        low: 3828067425683162940
+      member: paint.tint
+    kind: FillLayer
+    place: 1
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 68bac173c3c54c98aa202a097a96fcb5
+    name: Year In Range Fill
+    value:
+      rid: 5887475249297490093
+    usual:
+      role: Year
+      node:
+        high: 10828245561262741822
+        low: 14045840339657440335
+      member: paint.color
+    kind: FillLayer
+    place: 2
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 35aee9a749734bbca556e72c937f6633
+    name: Year In Range Fill Strength
+    value:
+      rid: -2
+    usual:
+      role: Year
+      node:
+        high: 10828245561262741822
+        low: 14045840339657440335
+      member: paint.tint
+    kind: FillLayer
+    place: 2
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: fbb8fd91080f4033a9bcfbde518be09e
+    name: Year Selected Fill
+    value:
+      rid: 5887475249297490094
+    usual:
+      role: Year
+      node:
+        high: 6897452539986193371
+        low: 6288017429110330714
+      member: paint.color
+    kind: FillLayer
+    place: 3
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: a60e6de5bfb0446dafc21b327e0bf6ac
+    name: Year Selected Fill Strength
+    value:
+      rid: -2
+    usual:
+      role: Year
+      node:
+        high: 6897452539986193371
+        low: 6288017429110330714
+      member: paint.tint
+    kind: FillLayer
+    place: 3
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 3ede6415cced4b2d822c578b84103746
+    name: Year Today Border
+    value:
+      rid: 5887475249297490095
+    usual:
+      role: Year
+      node:
+        high: 15655977702945745687
+        low: 10417464295033792970
+      member: paint.color
+    kind: StrokeLayer
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 2d81481802f1440384c9284de640a498
+    name: Year Today Border Strength
+    value:
+      rid: -2
+    usual:
+      role: Year
+      node:
+        high: 15655977702945745687
+        low: 10417464295033792970
+      member: paint.tint
+    kind: StrokeLayer
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 3b7d0225609c4b14a1501b70bfec0c11
+    name: Year Text Color
+    value:
+      rid: 5887475249297490096
+    usual:
+      role: Year/Label
+      node:
+        high: 0
+        low: 0
+      member: color
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: af00944f485545a7b65ffb9785d5a4d1
+    name: Year Opacity
+    value:
+      rid: -2
+    usual:
+      role: Year/self
+      node:
+        high: 0
+        low: 0
+      member: opacity
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 18295d1252024e35a463674af6a458b9
+    name: Arrow State Overlay
+    value:
+      rid: 5887475249297490097
+    usual:
+      role: Background
+      node:
+        high: 14053512956755062143
+        low: 14798693899174353083
+      member: paint.color
+    kind: FillLayer
+    place: 1
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 959d0ab05037401bb210ef40afb0ff22
+    name: Arrow State Overlay Strength
+    value:
+      rid: -2
+    usual:
+      role: Background
+      node:
+        high: 14053512956755062143
+        low: 14798693899174353083
+      member: paint.tint
+    kind: FillLayer
+    place: 1
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 149b614cde3b48eba4d8cf7e6d4bee2b
+    name: Arrow Opacity
+    value:
+      rid: -2
+    usual:
+      role: 
+      node:
+        high: 0
+        low: 0
+      member: opacity
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 12da4ae18a6b409ea837cbaf6771bc50
+    name: Arrow Icon Color
+    value:
+      rid: 5887475249297490098
+    usual:
+      role: Chevron
+      node:
+        high: 0
+        low: 0
+      member: color
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: dc40c909f4aa431f9a8dbfebe798f723
+    name: Title State Overlay
+    value:
+      rid: 5887475249297490099
+    usual:
+      role: Background
+      node:
+        high: 1393883843089554430
+        low: 17941073982569885969
+      member: paint.color
+    kind: FillLayer
+    place: 1
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: c1be1bb73f074949af62e54f4d0d54ab
+    name: Title State Overlay Strength
+    value:
+      rid: -2
+    usual:
+      role: Background
+      node:
+        high: 1393883843089554430
+        low: 17941073982569885969
+      member: paint.tint
+    kind: FillLayer
+    place: 1
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 2af69fd0069f422faee0311108f6ffa4
+    name: Title Opacity
+    value:
+      rid: -2
+    usual:
+      role: 
+      node:
+        high: 0
+        low: 0
+      member: opacity
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 6d57e623693c4ec9ae2c9507613d8c2e
+    name: Title Text Color
+    value:
+      rid: 5887475249297490100
+    usual:
+      role: Label
+      node:
+        high: 0
+        low: 0
+      member: color
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: e1a952de954a441db34ea8f1c934b5d1
+    name: Title Icon Color
+    value:
+      rid: 5887475249297490101
+    usual:
+      role: Chevron
+      node:
+        high: 0
+        low: 0
+      member: color
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: e4df59d9278141d7a98fa2524ed4a6c1
+    name: Weekday Color
+    value:
+      rid: 5887475249297490102
+    usual:
+      role: Label
+      node:
+        high: 0
+        low: 0
+      member: color
+    kind: 
+    place: 0
+    required: 0
+  - variations: []
+    axis: 
+    across: 
+    id: 1f9f083cda5a45aea95ac3991ec00d23
+    name: Prompt Color
+    value:
+      rid: 5887475249297490103
+    usual:
+      role: Label
+      node:
+        high: 0
+        low: 0
+      member: color
+    kind: 
+    place: 0
+    required: 0
+  axes: []
+  rules:
+  - variations: []
+    axis: 
+    across: 
+    id: 67a3fe73660e4d928f07afaa20ed85fd
+    field: a7c30b1f1d69430fac53d37f7b38d055
+    rule:
+      rid: 5887475249297490104
+  - variations: []
+    axis: 
+    across: 
+    id: 387b17775cda4044b1f347a647c99563
+    field: a7c30b1f1d69430fac53d37f7b38d055
+    rule:
+      rid: 5887475249297490105
+  - variations: []
+    axis: 
+    across: 
+    id: fae4b817fe9a49808bbc564558623d2c
+    field: a7c30b1f1d69430fac53d37f7b38d055
+    rule:
+      rid: 5887475249297490106
+  - variations: []
+    axis: 
+    across: 
+    id: 65be09d114f44248b5dc1e0081836399
+    field: 7269c2683108419dad60b2302263fe5a
+    rule:
+      rid: 5887475249297490107
+  - variations: []
+    axis: 
+    across: 
+    id: 1d321699480347a0ace9ac8ca37c2049
+    field: 3f455df42747405380b787846967b160
+    rule:
+      rid: 5887475249297490108
+  - variations: []
+    axis: 
+    across: 
+    id: bf33714b6d494d6cb7b23e66552d3d37
+    field: 6070f8dda43d48f6851271b39f6822b0
+    rule:
+      rid: 5887475249297490109
+  - variations: []
+    axis: 
+    across: 
+    id: 0577e43b799243a982e3d237d44855d0
+    field: ca4996de7dcd44a3b77dc1b4e1ed8609
+    rule:
+      rid: 5887475249297490110
+  - variations: []
+    axis: 
+    across: 
+    id: 8921a19eddb848b6bc61b680a40f8dc6
+    field: ca4996de7dcd44a3b77dc1b4e1ed8609
+    rule:
+      rid: 5887475249297490111
+  - variations: []
+    axis: 
+    across: 
+    id: a91fb9eaa8af4651b324b552dba7244a
+    field: 093d13866fba4a12999a29d9f10c3b3d
+    rule:
+      rid: 5887475249297490112
+  - variations: []
+    axis: 
+    across: 
+    id: cb9b1cca8d614a0aaee8e6ae7ee56fc3
+    field: b20cd2b7190a4301975c3f071cc4a3ce
+    rule:
+      rid: 5887475249297490113
+  - variations: []
+    axis: 
+    across: 
+    id: 7b1e45e4766643c7a7375b9e80d8e6b7
+    field: b20cd2b7190a4301975c3f071cc4a3ce
+    rule:
+      rid: 5887475249297490114
+  - variations: []
+    axis: 
+    across: 
+    id: 7ad8e44625054758bf28d28867f17932
+    field: b20cd2b7190a4301975c3f071cc4a3ce
+    rule:
+      rid: 5887475249297490115
+  - variations: []
+    axis: 
+    across: 
+    id: 9378c3869dc24d98ab102734bf9469d2
+    field: e623e0ca7dcc4404b5a2417d66ca2722
+    rule:
+      rid: 5887475249297490116
+  - variations: []
+    axis: 
+    across: 
+    id: 2caaf6661f0b4ea9bf10794595790ca7
+    field: c9de55baf72a4e9d880e36773a3f2781
+    rule:
+      rid: 5887475249297490117
+  - variations: []
+    axis: 
+    across: 
+    id: 9bbf422d43b2497fb4621e85417ac2ec
+    field: df89691f62d04775a1aa39b943c82827
+    rule:
+      rid: 5887475249297490118
+  - variations: []
+    axis: 
+    across: 
+    id: 927c6c55dcf14502a0e33bddb7ad11f8
+    field: b847726b88994a088ff3e7a055714942
+    rule:
+      rid: 5887475249297490119
+  - variations: []
+    axis: 
+    across: 
+    id: a96ddfcaa6a54a358d5f276522e04ad3
+    field: 4216e2eb82ba4d94a707d242f8ac5494
+    rule:
+      rid: 5887475249297490120
+  - variations: []
+    axis: 
+    across: 
+    id: 15d746be90194c5da72d24ddef2866ba
+    field: acf6663510074899b89faeddda584efd
+    rule:
+      rid: 5887475249297490121
+  - variations: []
+    axis: 
+    across: 
+    id: 1cf9573b42e24af2bcb182eb57f5118a
+    field: acf6663510074899b89faeddda584efd
+    rule:
+      rid: 5887475249297490122
+  - variations: []
+    axis: 
+    across: 
+    id: 818f0977c8cb43ab8ca0c83c00e998eb
+    field: acf6663510074899b89faeddda584efd
+    rule:
+      rid: 5887475249297490123
+  - variations: []
+    axis: 
+    across: 
+    id: f3f5924e72ad4318836b88de62d30672
+    field: 35aee9a749734bbca556e72c937f6633
+    rule:
+      rid: 5887475249297490124
+  - variations: []
+    axis: 
+    across: 
+    id: 2de8ef8f3e8a4bc99b7589d289828228
+    field: a60e6de5bfb0446dafc21b327e0bf6ac
+    rule:
+      rid: 5887475249297490125
+  - variations: []
+    axis: 
+    across: 
+    id: ad0f96e5eb2c47c98834ab22c9d3c233
+    field: 2d81481802f1440384c9284de640a498
+    rule:
+      rid: 5887475249297490126
+  - variations: []
+    axis: 
+    across: 
+    id: 225162a7d8f745c08eb356655574c993
+    field: 3b7d0225609c4b14a1501b70bfec0c11
+    rule:
+      rid: 5887475249297490127
+  - variations: []
+    axis: 
+    across: 
+    id: 94e91a99207b4cec94e5a4964e7b90b1
+    field: af00944f485545a7b65ffb9785d5a4d1
+    rule:
+      rid: 5887475249297490128
+  - variations: []
+    axis: 
+    across: 
+    id: 8ee8ca133af84bc593f36441ec9c900a
+    field: 959d0ab05037401bb210ef40afb0ff22
+    rule:
+      rid: 5887475249297490129
+  - variations: []
+    axis: 
+    across: 
+    id: 55c60ef21a3e417b9b98d5b3f1064217
+    field: 959d0ab05037401bb210ef40afb0ff22
+    rule:
+      rid: 5887475249297490130
+  - variations: []
+    axis: 
+    across: 
+    id: 36ca54aba8f545f0b85ad79d5756b139
+    field: 959d0ab05037401bb210ef40afb0ff22
+    rule:
+      rid: 5887475249297490131
+  - variations: []
+    axis: 
+    across: 
+    id: 60f970ce36004f708c534e6a2d0c4619
+    field: 149b614cde3b48eba4d8cf7e6d4bee2b
+    rule:
+      rid: 5887475249297490132
+  - variations: []
+    axis: 
+    across: 
+    id: f84422e82a9841f1bc847d84b08d7dd7
+    field: c1be1bb73f074949af62e54f4d0d54ab
+    rule:
+      rid: 5887475249297490133
+  - variations: []
+    axis: 
+    across: 
+    id: 0bdf84e40bbb4492b2c2edcea5967cfe
+    field: c1be1bb73f074949af62e54f4d0d54ab
+    rule:
+      rid: 5887475249297490134
+  - variations: []
+    axis: 
+    across: 
+    id: 859e5b78da5f4a0992b1c7e5301290c6
+    field: c1be1bb73f074949af62e54f4d0d54ab
+    rule:
+      rid: 5887475249297490135
+  - variations: []
+    axis: 
+    across: 
+    id: b7b90490dc4e4d6fa0b5e762acaccecb
+    field: 2af69fd0069f422faee0311108f6ffa4
+    rule:
+      rid: 5887475249297490136
+  allowed:
+    axis: 
+    other: 
+    pairs: []
+  places: 0
+  main: {fileID: 0}
+  id: 3f17753d2d839d146972ff7183b03ddd:11400000
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5887475249297490079
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 0e0789b1e8b759ed89aae642d036b11a
+        opacity: 1
+    - rid: 5887475249297490080
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 568a4a9af2e05702819345444b734704
+        opacity: 1
+    - rid: 5887475249297490081
+      type: {class: NumberSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        value: 10
+    - rid: 5887475249297490082
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 3806fbc5f5634a5a93643be0e28e0949
+        opacity: 1
+    - rid: 5887475249297490083
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: ad200ff16824583fada09aadadfab8af
+        opacity: 1
+    - rid: 5887475249297490084
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 464942d1a3dd54688c109ebc86e2f931
+        opacity: 1
+    - rid: 5887475249297490085
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 464942d1a3dd54688c109ebc86e2f931
+        opacity: 1
+    - rid: 5887475249297490086
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
+        opacity: 1
+    - rid: 5887475249297490087
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 3806fbc5f5634a5a93643be0e28e0949
+        opacity: 1
+    - rid: 5887475249297490088
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: ad200ff16824583fada09aadadfab8af
+        opacity: 1
+    - rid: 5887475249297490089
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 464942d1a3dd54688c109ebc86e2f931
+        opacity: 1
+    - rid: 5887475249297490090
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 464942d1a3dd54688c109ebc86e2f931
+        opacity: 1
+    - rid: 5887475249297490091
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
+        opacity: 1
+    - rid: 5887475249297490092
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 3806fbc5f5634a5a93643be0e28e0949
+        opacity: 1
+    - rid: 5887475249297490093
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: ad200ff16824583fada09aadadfab8af
+        opacity: 1
+    - rid: 5887475249297490094
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 464942d1a3dd54688c109ebc86e2f931
+        opacity: 1
+    - rid: 5887475249297490095
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 464942d1a3dd54688c109ebc86e2f931
+        opacity: 1
+    - rid: 5887475249297490096
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
+        opacity: 1
+    - rid: 5887475249297490097
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 3806fbc5f5634a5a93643be0e28e0949
+        opacity: 1
+    - rid: 5887475249297490098
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
+        opacity: 1
+    - rid: 5887475249297490099
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 3806fbc5f5634a5a93643be0e28e0949
+        opacity: 1
+    - rid: 5887475249297490100
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
+        opacity: 1
+    - rid: 5887475249297490101
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
+        opacity: 1
+    - rid: 5887475249297490102
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 3e124cc451c5564ebbd5201e737ac3c7
+        opacity: 1
+    - rid: 5887475249297490103
+      type: {class: VariableSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 3e124cc451c5564ebbd5201e737ac3c7
+        opacity: 1
+    - rid: 5887475249297490104
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Pressed
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 1a2110d574b144da8012a918c35cd3c0
+        opacity: 1
+    - rid: 5887475249297490105
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Focus Visible
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 60c976a75c9743e19d2d38bac9679947
+        opacity: 1
+    - rid: 5887475249297490106
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Hovered
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: a697ee89f40e4377b32f7d440bc1115c
+        opacity: 1
+    - rid: 5887475249297490107
+      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - In Range
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.12
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        value:
+          serializedVersion: 2
+          rgba: 4294967295
+    - rid: 5887475249297490108
+      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Selected
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.12
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        value:
+          serializedVersion: 2
+          rgba: 4294967295
+    - rid: 5887475249297490109
+      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Today
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.12
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        value:
+          serializedVersion: 2
+          rgba: 4294967295
+    - rid: 5887475249297490110
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Outside
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.15
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: fbd266b3b39e5a9caec2b9f847b4c553
+        opacity: 0.4
+    - rid: 5887475249297490111
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Selected
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.12
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 7e6aac3e85f35b1a94dd5cd0f162953e
+        opacity: 1
+    - rid: 5887475249297490112
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Disabled
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.15
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 1503e8a9514c4e089938b311339a45f7
+        opacity: 1
+    - rid: 5887475249297490113
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Pressed
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 1a2110d574b144da8012a918c35cd3c0
+        opacity: 1
+    - rid: 5887475249297490114
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Focus Visible
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 60c976a75c9743e19d2d38bac9679947
+        opacity: 1
+    - rid: 5887475249297490115
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Hovered
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: a697ee89f40e4377b32f7d440bc1115c
+        opacity: 1
+    - rid: 5887475249297490116
+      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - In Range
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.12
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        value:
+          serializedVersion: 2
+          rgba: 4294967295
+    - rid: 5887475249297490117
+      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Selected
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.12
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        value:
+          serializedVersion: 2
+          rgba: 4294967295
+    - rid: 5887475249297490118
+      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Today
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.12
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        value:
+          serializedVersion: 2
+          rgba: 4294967295
+    - rid: 5887475249297490119
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Selected
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.12
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 7e6aac3e85f35b1a94dd5cd0f162953e
+        opacity: 1
+    - rid: 5887475249297490120
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Disabled
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.15
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 1503e8a9514c4e089938b311339a45f7
+        opacity: 1
+    - rid: 5887475249297490121
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Pressed
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 1a2110d574b144da8012a918c35cd3c0
+        opacity: 1
+    - rid: 5887475249297490122
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Focus Visible
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 60c976a75c9743e19d2d38bac9679947
+        opacity: 1
+    - rid: 5887475249297490123
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Hovered
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: a697ee89f40e4377b32f7d440bc1115c
+        opacity: 1
+    - rid: 5887475249297490124
+      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - In Range
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.12
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        value:
+          serializedVersion: 2
+          rgba: 4294967295
+    - rid: 5887475249297490125
+      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Selected
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.12
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        value:
+          serializedVersion: 2
+          rgba: 4294967295
+    - rid: 5887475249297490126
+      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Today
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.12
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        value:
+          serializedVersion: 2
+          rgba: 4294967295
+    - rid: 5887475249297490127
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Selected
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.12
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 7e6aac3e85f35b1a94dd5cd0f162953e
+        opacity: 1
+    - rid: 5887475249297490128
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Disabled
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.15
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 1503e8a9514c4e089938b311339a45f7
+        opacity: 1
+    - rid: 5887475249297490129
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Pressed
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 1a2110d574b144da8012a918c35cd3c0
+        opacity: 1
+    - rid: 5887475249297490130
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Focus Visible
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 60c976a75c9743e19d2d38bac9679947
+        opacity: 1
+    - rid: 5887475249297490131
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Hovered
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: a697ee89f40e4377b32f7d440bc1115c
+        opacity: 1
+    - rid: 5887475249297490132
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Disabled
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.15
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 1503e8a9514c4e089938b311339a45f7
+        opacity: 1
+    - rid: 5887475249297490133
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Pressed
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 1a2110d574b144da8012a918c35cd3c0
+        opacity: 1
+    - rid: 5887475249297490134
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Focus Visible
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 60c976a75c9743e19d2d38bac9679947
+        opacity: 1
+    - rid: 5887475249297490135
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Hovered
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 0
+          duration: 0
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: a697ee89f40e4377b32f7d440bc1115c
+        opacity: 1
+    - rid: 5887475249297490136
+      type: {class: VariableRule, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        states:
+          required:
+          - Disabled
+          forbidden: []
+        target:
+          role: 
+          node:
+            high: 0
+            low: 0
+          member: 
+        transition:
+          kind: 2
+          duration: 0.15
+          delay: 0
+          ease:
+            kind: 0
+            type: 0
+            controls: {x: 0, y: 0, z: 0, w: 0}
+            keys: []
+            authoredControls: {x: 0, y: 0, z: 0, w: 0}
+            authoredKeys: []
+          bounce: 0
+        loops: 0
+        cycle: 3
+        variable:
+          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
+          id: 1503e8a9514c4e089938b311339a45f7
+        opacity: 1

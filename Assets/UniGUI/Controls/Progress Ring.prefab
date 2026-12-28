@@ -105,9 +105,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: LightSide.UniGUI::LightSide.UniValueLabel
   value: {fileID: 5075732825630705026}
   text: {fileID: 0}
+  ownRange: 0
   from: 0
   to: 100
-  ownRange: 0
   format: '{0:0}%'
   duration: 0
   captions: []
@@ -492,16 +492,23 @@ MonoBehaviour:
   - rid: 1340165900693866307
   host: {fileID: 0}
   bindings:
+    parts: []
     entries:
-    - rid: 3038049139169036667
-    - rid: 3038048039657408456
-    - rid: 3038051338192293089
+    - rid: 5887475249300112375
+    - rid: 5887475249300112376
+    - rid: 5887475249300112377
+    - rid: 5887475249300112378
+    look:
+      options: []
+      style: {fileID: 11400000, guid: 97ea2dded65e93c47bd6bf6b535a7d41, type: 2}
   states:
     rules:
       items: []
   references:
     version: 2
     RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
     - rid: 1340165900693866307
       type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
       data:
@@ -517,21 +524,8 @@ MonoBehaviour:
       data:
         name: Groove
         component: {fileID: 891494858834132098}
-    - rid: 3038048039657408456
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Value
-          node:
-            high: 9001617383663315413
-            low: 7684164159240300107
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 464942d1a3dd54688c109ebc86e2f931
-        opacity: 1
-    - rid: 3038049139169036667
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+    - rid: 5887475249300112375
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Groove
@@ -539,12 +533,25 @@ MonoBehaviour:
             high: 7612476664885706988
             low: 15459664229500370229
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1731ad0ba5dc59fda3a9f26d81d758af
-        opacity: 1
-    - rid: 3038051338192293089
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        field: 56f7a64a09b646319619dc7618886eca
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249300112376
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Value
+          node:
+            high: 9001617383663315413
+            low: 7684164159240300107
+          member: paint.color
+        field: 97f477984757488c904066342e473816
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249300112377
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Label
@@ -552,7 +559,20 @@ MonoBehaviour:
             high: 0
             low: 0
           member: color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: fbd266b3b39e5a9caec2b9f847b4c553
-        opacity: 1
+        field: a89b74dfc3914b8d8359e1dd4e989299
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249300112378
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Label
+          node:
+            high: 0
+            low: 0
+          member: fontSize
+        field: 5dc6ef18459b4ad182ddb27e4c86c59a
+        exceptions: []
+        choice:
+          rid: -2

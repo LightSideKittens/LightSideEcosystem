@@ -391,11 +391,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9d3cf2f749affbd43a101ac3ef85a4dc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: LightSide.UniGUI::LightSide.UniJoystick
+  disabled: 0
+  sources:
+  - rid: 5887475249300111457
   horizontal: {fileID: 5575605711523938651}
   vertical: {fileID: 633223824598545763}
   knob: {fileID: 918960472814721569}
   range: 42
   deadZone: 0.1
+  references:
+    version: 2
+    RefIds:
+    - rid: 5887475249300111457
+      type: {class: HostStateSource, ns: LightSide, asm: LightSide.UI}
+      data:
+        disabled: 0
 --- !u!114 &5575605711523938651
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -481,32 +491,25 @@ MonoBehaviour:
   - rid: 8960343208768219510
   host: {fileID: 0}
   bindings:
+    parts: []
     entries:
-    - rid: 1635258848097005307
-    - rid: 1635257748585377096
-    - rid: 1635261047120261729
-    - rid: 1635259947608633518
+    - rid: 5887475249300111453
+    - rid: 5887475249300111454
+    - rid: 5887475249300111455
+    - rid: 5887475249300111456
+    look:
+      options: []
+      style: {fileID: 11400000, guid: 3efc124878dce7a4580e336e8c117bd2, type: 2}
   states:
     rules:
       items: []
   references:
     version: 2
     RefIds:
-    - rid: 1635257748585377096
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
-      data:
-        target:
-          role: Base
-          node:
-            high: 17195319284913258306
-            low: 6072966626535649920
-          member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 568a4a9af2e05702819345444b734704
-        opacity: 1
-    - rid: 1635258848097005307
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5887475249300111453
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Base
@@ -514,25 +517,25 @@ MonoBehaviour:
             high: 11812014511678433785
             low: 3462559645961558264
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 1731ad0ba5dc59fda3a9f26d81d758af
-        opacity: 1
-    - rid: 1635259947608633518
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        field: 3cde020b0cc64c31ae03a7161f88773d
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249300111454
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
-          role: Knob
+          role: Base
           node:
-            high: 3703134771964665867
-            low: 12871040988010968380
+            high: 17195319284913258306
+            low: 6072966626535649920
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 2f88a199bc5d561a993ecc5e783a4951
-        opacity: 1
-    - rid: 1635261047120261729
-      type: {class: VariableBinding, ns: LightSide, asm: LightSide.UniValues}
+        field: f12f50fd90ac404e8af1f1c6c4ffb36e
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249300111455
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
       data:
         target:
           role: Knob
@@ -540,10 +543,23 @@ MonoBehaviour:
             high: 17335063068382975470
             low: 17850203896601707615
           member: paint.color
-        variable:
-          collection: {fileID: 11400000, guid: 5e5f909ee19f518e8e8ada5258f42be8, type: 2}
-          id: 28f1b4b1a8495f459ccfdde8c28f90b3
-        opacity: 1
+        field: aa2e1020042f4ccbba93bd766e2945ce
+        exceptions: []
+        choice:
+          rid: -2
+    - rid: 5887475249300111456
+      type: {class: StyleBinding, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        target:
+          role: Knob
+          node:
+            high: 3703134771964665867
+            low: 12871040988010968380
+          member: paint.color
+        field: 6e52a3732e0245dc90acc2172c1fcad1
+        exceptions: []
+        choice:
+          rid: -2
     - rid: 8960343208768219510
       type: {class: StyleRole, ns: LightSide, asm: LightSide.UniValues}
       data:

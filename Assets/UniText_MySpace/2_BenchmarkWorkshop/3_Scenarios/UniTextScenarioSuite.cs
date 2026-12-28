@@ -27,6 +27,51 @@ sealed class ScenarioCase
     public IReadOnlyList<UniTextScenario> Arms { get; }
 }
 
+/// <summary>A one-shot case that prices how a control stores its style: its id and the arm it builds in a rig.</summary>
+sealed class ControlOneShotCase
+{
+    readonly Func<ScenarioRig, ControlOneShotArm> createArm;
+
+    public ControlOneShotCase(string id, Func<ScenarioRig, ControlOneShotArm> createArm)
+    {
+        Id = id;
+        this.createArm = createArm;
+    }
+
+    public string Id { get; }
+
+    public ControlOneShotArm CreateArm(ScenarioRig rig) => createArm(rig);
+}
+
+/// <summary>An arm of a <see cref="ControlOneShotCase"/>.</summary>
+abstract class ControlOneShotArm : IBenchmarkOneShotArm, IDisposable
+{
+    protected ControlOneShotArm(string id) => Id = id;
+
+    public string Id { get; }
+
+    /// <summary>What the arm made and checked, written as rounds pass; the suite stores it under the case's workload.</summary>
+    public JObject Workload { get; } = new();
+
+    /// <summary>Copies created or rows rebound by one operation.</summary>
+    protected abstract int Load { get; }
+
+    public abstract IEnumerator Prepare();
+    public abstract void Operate();
+    public abstract bool Committed { get; }
+    public abstract IEnumerator Reset();
+    public virtual void Dispose() { }
+
+    public void Describe(JObject arm)
+    {
+        arm["engine"] = "unigui";
+        arm["threads"] = JValue.CreateNull();
+        arm["style"] = "styled";
+        arm["load"] = Load;
+        arm["baseline"] = false;
+    }
+}
+
 /// <summary>
 /// UniText in the situations a shipped project meets every frame: a screen full of styled text, text that changes
 /// every frame, animated text, typing, scrolling lists, object churn, HUDs, paged screens under masks and world-space
@@ -94,21 +139,25 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
     [SerializeField] Font[] uiToolkitFallbackFonts;
 #endif
 
-    [Tooltip("UniGUI's default Button prefab, measured by the controls.button.today scenarios; empty skips them.")]
+    [Tooltip("UniGUI's default Button prefab, measured by the controls.button.today scenarios and controls.button.create; empty skips them.")]
     [SerializeField] GameObject buttonPrefab;
-
-    [Tooltip("The Button prototype of the next control model, measured by the controls.button.proto scenarios; empty skips them.")]
-    [SerializeField] GameObject buttonPrototype;
-
 
     [Tooltip("UniGUI's default Calendar prefab, measured by the controls.calendar.today scenarios; empty skips them.")]
     [SerializeField] GameObject calendarPrefab;
 
+    [Tooltip("UniGUI's default List prefab, measured by controls.list.rebind; empty skips it.")]
+    [SerializeField] GameObject listPrefab;
+
+    [Tooltip("UniGUI's default Menu Bar prefab, measured by controls.menubar.create; empty skips it.")]
+    [SerializeField] GameObject menuBarPrefab;
+
+    [Tooltip("UniGUI's default Toasts prefab, measured by controls.toasts.create; empty skips it.")]
+    [SerializeField] GameObject toastsPrefab;
 
     [Tooltip("One prefab per control family, each measured by its controls.family.<name>.rest and .pointer scenarios: the family's budget row.")]
     [SerializeField] GameObject[] controlFamilies;
 
-    [Min(2), Tooltip("Rounds per case; every round runs every arm once in a random order. Round 0 is the warm-up round.")]
+    [Min(2), Tooltip("Rounds per case; every round runs every arm once in a random order. Round 0 is the warm-up round. -benchmarkRounds overrides it for a launch.")]
     [SerializeField] int rounds = 8;
 
     [Min(0), Tooltip("Stepped frames before each slot's measured frames.")]
@@ -224,8 +273,7 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
 
         var cases = UniTextScenarios.Cases();
 #if LIGHTSIDE_HAS_UNIGUI
-        foreach (var control in UniGUIControlScenarios.Create(buttonPrefab, buttonPrototype, calendarPrefab,
-                     controlFamilies))
+        foreach (var control in UniGUIControlScenarios.Create(buttonPrefab, calendarPrefab, controlFamilies))
             cases.Add(new ScenarioCase(control.Id, control));
         foreach (var chart in UniGUIChartScenarios.Create(controlFamilies))
             cases.Add(new ScenarioCase(chart.Id, chart));
@@ -247,13 +295,19 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
             foreach (var shopCase in ShopScenarios.Cases())
                 if (context.Selects(shopCase.Id))
                     shopCases.Add(shopCase);
+            var controlCases = new List<ControlOneShotCase>();
+#if LIGHTSIDE_HAS_UNIGUI
+            foreach (var controlCase in UniGUIControlScenarios.OneShots(buttonPrefab, listPrefab, menuBarPrefab, toastsPrefab))
+                if (context.Selects(controlCase.Id))
+                    controlCases.Add(controlCase);
+#endif
             var selected = new List<ScenarioCase>();
             foreach (var scenarioCase in cases)
                 if (context.Selects(scenarioCase.Id))
                     selected.Add(scenarioCase);
-            if (shopCases.Count == 0 && selected.Count == 0)
+            if (shopCases.Count == 0 && selected.Count == 0 && controlCases.Count == 0)
                 throw new InvalidOperationException($"No scenario case answers to '{context.Participant}'.");
-            PublishConfig(context, shopCases, selected);
+            PublishConfig(context, shopCases, selected, controlCases);
 
             foreach (var shopCase in shopCases)
             {
@@ -268,6 +322,14 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
                 var record = results[scenarioCase.Id] = new JObject { ["status"] = "measuring" };
                 yield return context.Run($"scenario {scenarioCase.Id}",
                     () => BenchmarkRecord.Guard(MeasureCase(context, rig, scenarioCase, record), record), null);
+                if (!context.Alive) yield break;
+            }
+
+            foreach (var controlCase in controlCases)
+            {
+                var record = results[controlCase.Id] = new JObject { ["status"] = "measuring" };
+                yield return context.Run($"scenario {controlCase.Id}",
+                    () => BenchmarkRecord.Guard(MeasureControlCase(context, rig, controlCase, record), record), null);
                 if (!context.Alive) yield break;
             }
         }
@@ -307,16 +369,19 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
         return measured;
     }
 
-    void PublishConfig(BenchmarkContext context, List<ShopCase> shopCases, List<ScenarioCase> cases)
+    void PublishConfig(BenchmarkContext context, List<ShopCase> shopCases, List<ScenarioCase> cases,
+        List<ControlOneShotCase> controlCases)
     {
         var ids = new JArray();
         foreach (var shopCase in shopCases)
             ids.Add(shopCase.Id);
         foreach (var scenarioCase in cases)
             ids.Add(scenarioCase.Id);
+        foreach (var controlCase in controlCases)
+            ids.Add(controlCase.Id);
         context.Config["scenarios"] = new JObject
         {
-            ["rounds"] = rounds,
+            ["rounds"] = Rounds,
             ["settleFrames"] = settleFrames,
             ["slotFrames"] = slotFrames,
             ["maxWarmupFrames"] = maxWarmupFrames,
@@ -329,10 +394,24 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
         };
     }
 
+    /// <summary>The rounds of a case: <c>-benchmarkRounds</c> where the launch gives it, else <see cref="rounds"/>.</summary>
+    /// <exception cref="InvalidOperationException">The launch asks for something other than a whole number of at least two rounds.</exception>
+    int Rounds
+    {
+        get
+        {
+            var asked = BenchmarkLaunch.Value("-benchmarkRounds", "BENCHMARK_ROUNDS");
+            if (asked == null) return rounds;
+            return int.TryParse(asked, out var count) && count >= 2
+                ? count
+                : throw new InvalidOperationException($"-benchmarkRounds takes a whole number of at least 2, not '{asked}'.");
+        }
+    }
+
     BenchmarkRoundSettings Settings(string caseId, int repeat, bool coldResult = false) => new()
     {
         seed = BenchmarkRounds.Seed(caseId, repeat),
-        rounds = rounds,
+        rounds = Rounds,
         settleFrames = settleFrames,
         measuredFrames = slotFrames,
         maxWarmupFrames = maxWarmupFrames,
@@ -736,6 +815,25 @@ public sealed class UniTextScenarioSuite : MonoBehaviour, IBenchmarkSuite, IIsol
             rig.Clear();
             UniText.UseParallel = true;
             GlyphAtlas.forceSingleThreaded = false;
+        }
+    }
+
+    /// <summary>Runs one control case in one-shot rounds; round 0 is its warm-up.</summary>
+    IEnumerator MeasureControlCase(BenchmarkContext context, ScenarioRig rig, ControlOneShotCase controlCase, JObject record)
+    {
+        yield return context.ThermalSettle();
+        var arm = controlCase.CreateArm(rig);
+        try
+        {
+            yield return BenchmarkRounds.RunOneShots(controlCase.Id, new List<IBenchmarkOneShotArm> { arm },
+                Settings(controlCase.Id, context.Repeat), record);
+            record["workload"] = new JObject { [arm.Id] = arm.Workload };
+            record["status"] = "measured";
+        }
+        finally
+        {
+            arm.Dispose();
+            rig.Clear();
         }
     }
 
