@@ -420,6 +420,37 @@ namespace LightSide.Promo
             private const float PressedFrom = 0.5f;
         }
 
+        private protected abstract class RowPart : DrawnPart
+        {
+            protected readonly float[] clicks;
+
+            protected RowPart(Stage stage, string name, Vector2 start, Vector2 center, string id, int count,
+                float spacing, float targetWidth, int first = 1, float lead = 0f, float hold = 0f, float tail = 0f)
+                : base(stage, name)
+            {
+                clicks = new float[count - first];
+                var beats = new Beat[clicks.Length * (hold > 0f ? 3 : 2) + (lead > 0f ? 1 : 0) + (tail > 0f ? 1 : 0)];
+                var next = 0;
+                if (lead > 0f) beats[next++] = Beat.Wait(lead);
+                for (var i = first; i < count; i++)
+                {
+                    var point = center + new Vector2((i - (count - 1) * 0.5f) * spacing, 0f);
+                    beats[next++] = Beat.To(point, null, targetWidth);
+                    beats[next++] = Beat.Click(id + i, true);
+                    if (hold > 0f) beats[next++] = Beat.Wait(hold);
+                }
+                if (tail > 0f) beats[next] = Beat.Wait(tail);
+                Plan(start, beats, SwitchPace);
+            }
+
+            public sealed override void BuildPointer(Stage stage)
+            {
+                base.BuildPointer(stage);
+                var presses = Pointer.Timeline.Presses;
+                for (var i = 0; i < clicks.Length; i++) clicks[i] = presses[i].Down;
+            }
+        }
+
         /// <summary>A part that plays a recorded Inspector window beside its subject.</summary>
         protected sealed class RecordedPart : Part
         {
@@ -486,6 +517,30 @@ namespace LightSide.Promo
             public Vector2 Cell { get; }
 
             public Vector2 this[int index] => cells[index];
+
+            internal UniText[] Labels(Stage stage, Theme theme, string[] names, float size)
+            {
+                var labels = new UniText[cells.Length];
+                for (var i = 0; i < labels.Length; i++)
+                {
+                    labels[i] = stage.Label(Rect, names[i], size, theme.TextSoft, stretch: false, face: theme.DisplayFace);
+                    stage.Box(labels[i].rectTransform, cells[i], Cell);
+                }
+                return labels;
+            }
+
+            internal void PoseLabels(float played, float[] clicks, float[] weights, UniText[] labels, Color soft, Color lit)
+            {
+                Pose(played, clicks, weights);
+                for (var i = 0; i < labels.Length; i++)
+                    PoseLabel(labels[i], Color.LerpUnclamped(soft, lit, weights[i]), played, clicks, i);
+            }
+
+            internal static void PoseLabel(UniText label, Color color, float played, float[] clicks, int index)
+            {
+                label.color = color;
+                label.rectTransform.localScale = Vector3.one * (index == 0 ? 1f : Kick(played, clicks[index - 1]));
+            }
 
             /// <summary>
             /// How selected each option is at <paramref name="played"/>, given the moments <paramref name="clicks"/>

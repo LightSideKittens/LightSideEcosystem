@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using HAlign = LightSide.HorizontalAlignment;
@@ -24,14 +23,13 @@ namespace LightSide.Promo
             return part;
         }
 
-        private sealed class ShapesPart : DrawnPart
+        private sealed class ShapesPart : RowPart
         {
             private static readonly ShapeKind[] Kinds =
             {
                 ShapeKind.RoundedRect, ShapeKind.Circle, ShapeKind.Star, ShapeKind.Heart, ShapeKind.Hexagon
             };
 
-            private readonly float[] clicks = new float[Kinds.Length - 1];
             private readonly float[] weights = new float[Kinds.Length];
             private readonly Vector2 cell;
             private readonly Vector2 switchAt;
@@ -41,23 +39,10 @@ namespace LightSide.Promo
             private RectTransform[][] icons;
 
             public ShapesPart(Stage stage, Vector2 start, Vector2 cell, Vector2 switchAt)
-                : base(stage, "Shapes", start, Script(cell, switchAt), SwitchPace)
+                : base(stage, "Shapes", start, switchAt, "pick", Kinds.Length, cell.x, cell.x * 0.6f, tail: 0.2f)
             {
                 this.cell = cell;
                 this.switchAt = switchAt;
-            }
-
-            private static Beat[] Script(Vector2 cell, Vector2 at)
-            {
-                var beats = new List<Beat>();
-                for (var i = 1; i < Kinds.Length; i++)
-                {
-                    beats.Add(Beat.To(at + new Vector2((i - (Kinds.Length - 1) * 0.5f) * cell.x, 0f), null, cell.x * 0.6f));
-                    beats.Add(Beat.Click("pick" + i, true));
-                }
-
-                beats.Add(Beat.Wait(0.2f));
-                return beats.ToArray();
             }
 
             public void Build(GuiShapesScene scene, Stage stage, Vector2 at, float side)
@@ -116,7 +101,6 @@ namespace LightSide.Promo
             protected override void PoseAction(float played)
             {
                 base.PoseAction(played);
-                for (var i = 0; i < clicks.Length; i++) clicks[i] = ClickAt("pick" + (i + 1));
                 options.Pose(played, clicks, weights);
                 for (var i = 0; i < lit.Length; i++)
                 {
@@ -583,7 +567,7 @@ namespace LightSide.Promo
             return part;
         }
 
-        private sealed class BooleanPart : DrawnPart
+        private sealed class BooleanPart : RowPart
         {
             private static readonly CompositeOp[] Ops =
             {
@@ -592,7 +576,6 @@ namespace LightSide.Promo
 
             private static readonly string[] Names = { "Union", "Subtract", "Intersect", "Exclude" };
 
-            private readonly float[] clicks = new float[Ops.Length - 1];
             private readonly float[] weights = new float[Ops.Length];
             private readonly Vector2 cell;
             private readonly Vector2 switchAt;
@@ -608,23 +591,10 @@ namespace LightSide.Promo
             private float scale;
 
             public BooleanPart(Stage stage, Vector2 start, Vector2 cell, Vector2 switchAt)
-                : base(stage, "Boolean", start, Script(cell, switchAt), SwitchPace)
+                : base(stage, "Boolean", start, switchAt, "op", Ops.Length, cell.x, cell.x * 0.6f, tail: 0.3f)
             {
                 this.cell = cell;
                 this.switchAt = switchAt;
-            }
-
-            private static Beat[] Script(Vector2 cell, Vector2 at)
-            {
-                var beats = new List<Beat>();
-                for (var i = 1; i < Ops.Length; i++)
-                {
-                    beats.Add(Beat.To(at + new Vector2((i - (Ops.Length - 1) * 0.5f) * cell.x, 0f), null, cell.x * 0.6f));
-                    beats.Add(Beat.Click("op" + i, true));
-                }
-
-                beats.Add(Beat.Wait(0.3f));
-                return beats.ToArray();
             }
 
             public void Build(GuiShapesScene scene, Stage stage, Vector2 at, float size)
@@ -656,13 +626,7 @@ namespace LightSide.Promo
                 shape.Shape.Shape = combined;
 
                 options = new Switch(stage, Root, theme, switchAt, cell, Ops.Length);
-                labels = new UniText[Ops.Length];
-                for (var i = 0; i < Ops.Length; i++)
-                {
-                    var label = stage.Label(options.Rect, Names[i], 26f, soft, stretch: false, face: theme.DisplayFace);
-                    stage.Box(label.rectTransform, options[i], cell);
-                    labels[i] = label;
-                }
+                labels = options.Labels(stage, theme, Names, 26f);
             }
 
             /// <summary>
@@ -686,17 +650,9 @@ namespace LightSide.Promo
                 base.PoseAction(played);
                 var step = 0;
                 for (var i = 0; i < clicks.Length; i++)
-                {
-                    clicks[i] = ClickAt("op" + (i + 1));
                     if (played >= clicks[i]) step = i + 1;
-                }
 
-                options.Pose(played, clicks, weights);
-                for (var i = 0; i < labels.Length; i++)
-                {
-                    labels[i].color = Color.LerpUnclamped(soft, lit, weights[i]);
-                    labels[i].rectTransform.localScale = Vector3.one * (i == 0 ? 1f : Kick(played, clicks[i - 1]));
-                }
+                options.PoseLabels(played, clicks, weights, labels, soft, lit);
 
                 var dive = Mathf.Clamp01((played - (Out - ActionAt)) / Leaving);
                 var zoom = Mathf.Pow(dive, DiveCurve);

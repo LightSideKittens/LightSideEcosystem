@@ -25,7 +25,7 @@ namespace LightSide.Promo
         /// in; for Arabic the card mirrors — the badge, the toggle and the button cross to the other side and the texts
         /// align right — and mirrors back when the next tab is clicked.
         /// </summary>
-        private sealed class LanguagePart : DrawnPart
+        private sealed class LanguagePart : RowPart
         {
             private static readonly string[] Tabs = { "EN", "عربي", "हिन्दी", "日本語" };
 
@@ -41,7 +41,6 @@ namespace LightSide.Promo
             /// <summary>The tab whose language is written right to left.</summary>
             private const int RightToLeft = 1;
 
-            private readonly float[] clicks = new float[Tabs.Length - 1];
             private readonly float[] weights = new float[Tabs.Length];
             private readonly Vector2 cell;
             private readonly Vector2 switchAt;
@@ -58,23 +57,10 @@ namespace LightSide.Promo
             private float axis;
 
             public LanguagePart(Stage stage, Vector2 start, Vector2 cell, Vector2 switchAt)
-                : base(stage, "Languages", start, Script(cell, switchAt), SwitchPace)
+                : base(stage, "Languages", start, switchAt, "tab", Tabs.Length, cell.x, cell.x * 0.6f, hold: LanguageRead)
             {
                 this.cell = cell;
                 this.switchAt = switchAt;
-            }
-
-            private static Beat[] Script(Vector2 cell, Vector2 at)
-            {
-                var beats = new List<Beat>();
-                for (var i = 1; i < Tabs.Length; i++)
-                {
-                    beats.Add(Beat.To(at + new Vector2((i - (Tabs.Length - 1) * 0.5f) * cell.x, 0f), null, cell.x * 0.6f));
-                    beats.Add(Beat.Click("tab" + i, true));
-                    beats.Add(Beat.Wait(LanguageRead));
-                }
-
-                return beats.ToArray();
             }
 
             public void Build(GuiTextScene scene, Stage stage, Vector2 at, Vector2 size)
@@ -137,12 +123,7 @@ namespace LightSide.Promo
                 }
 
                 options = new Switch(stage, Root, theme, switchAt, cell, Tabs.Length);
-                tabs = new UniText[Tabs.Length];
-                for (var i = 0; i < Tabs.Length; i++)
-                {
-                    tabs[i] = stage.Label(options.Rect, Tabs[i], 28f, theme.TextSoft, stretch: false, face: theme.DisplayFace);
-                    stage.Box(tabs[i].rectTransform, options[i], cell);
-                }
+                tabs = options.Labels(stage, theme, Tabs, 28f);
             }
 
             /// <summary><paramref name="x"/>, or its mirror across the card's middle for a right-to-left language.</summary>
@@ -154,13 +135,7 @@ namespace LightSide.Promo
             protected override void PoseAction(float played)
             {
                 base.PoseAction(played);
-                for (var i = 0; i < clicks.Length; i++) clicks[i] = ClickAt("tab" + (i + 1));
-                options.Pose(played, clicks, weights);
-                for (var i = 0; i < tabs.Length; i++)
-                {
-                    tabs[i].color = Color.LerpUnclamped(SoftText, Color.white, weights[i]);
-                    tabs[i].rectTransform.localScale = Vector3.one * (i == 0 ? 1f : Kick(played, clicks[i - 1]));
-                }
+                options.PoseLabels(played, clicks, weights, tabs, SoftText, Color.white);
 
                 for (var language = 0; language < reveals.Length; language++)
                 for (var i = 0; i < reveals[language].Length; i++)
@@ -392,11 +367,10 @@ namespace LightSide.Promo
         /// near-black backdrop does not read. The word lifts as it lands, so the drop reads as height.
         /// </para>
         /// </remarks>
-        private sealed class StylePart : DrawnPart
+        private sealed class StylePart : RowPart
         {
             private static readonly string[] Chips = { "Gradient", "Outline", "Shadow", "Glow" };
 
-            private readonly float[] clicks = new float[Chips.Length];
             private readonly Vector2 cell;
             private readonly Vector2 chipsAt;
             private Style[] letters;
@@ -411,7 +385,8 @@ namespace LightSide.Promo
             private RectTransform[] chips;
 
             public StylePart(Stage stage, Vector2 cell, Vector2 chipsAt)
-                : base(stage, "Styles", new Vector2(cell.x * 2.4f, chipsAt.y - PointerDrop), Script(cell, chipsAt), SwitchPace)
+                : base(stage, "Styles", new Vector2(cell.x * 2.4f, chipsAt.y - PointerDrop), chipsAt, "chip", Chips.Length,
+                    cell.x + ChipGap, cell.x * 0.6f, first: 0, hold: StyleRead)
             {
                 this.cell = cell;
                 this.chipsAt = chipsAt;
@@ -419,19 +394,6 @@ namespace LightSide.Promo
 
             private static Vector2 Chip(Vector2 cell, Vector2 at, int index) =>
                 at + new Vector2((index - (Chips.Length - 1) * 0.5f) * (cell.x + ChipGap), 0f);
-
-            private static Beat[] Script(Vector2 cell, Vector2 at)
-            {
-                var beats = new List<Beat>();
-                for (var i = 0; i < Chips.Length; i++)
-                {
-                    beats.Add(Beat.To(Chip(cell, at, i), null, cell.x * 0.6f));
-                    beats.Add(Beat.Click("chip" + i, true));
-                    beats.Add(Beat.Wait(StyleRead));
-                }
-
-                return beats.ToArray();
-            }
 
             public void Build(GuiTextScene scene, Stage stage, Vector2 at)
             {
@@ -492,7 +454,6 @@ namespace LightSide.Promo
             protected override void PoseAction(float played)
             {
                 base.PoseAction(played);
-                for (var i = 0; i < clicks.Length; i++) clicks[i] = ClickAt("chip" + i);
 
                 for (var i = 0; i < letters.Length; i++)
                 {

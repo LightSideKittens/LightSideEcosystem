@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using Ramp = LightSide.Gradient;
 using Stop = LightSide.GradientStop;
@@ -37,11 +36,10 @@ namespace LightSide.Promo
         /// flows, a banner waving like a flag and a flower of one petal repeated round its middle, each picked on a switch
         /// and popping in as the last one pops out.
         /// </summary>
-        private sealed class WarpPart : DrawnPart
+        private sealed class WarpPart : RowPart
         {
             private static readonly string[] Names = { "Twist", "Wobble", "Wave", "Bloom" };
 
-            private readonly float[] clicks = new float[Names.Length - 1];
             private readonly float[] weights = new float[Names.Length];
             private readonly Vector2 cell;
             private readonly Vector2 switchAt;
@@ -58,23 +56,10 @@ namespace LightSide.Promo
             private float side;
 
             public WarpPart(Stage stage, Vector2 start, Vector2 cell, Vector2 switchAt)
-                : base(stage, "Warp", start, Script(cell, switchAt), SwitchPace)
+                : base(stage, "Warp", start, switchAt, "warp", Names.Length, cell.x, cell.x * 0.6f, lead: ShowFor, hold: ShowFor)
             {
                 this.cell = cell;
                 this.switchAt = switchAt;
-            }
-
-            private static Beat[] Script(Vector2 cell, Vector2 at)
-            {
-                var beats = new List<Beat> { Beat.Wait(ShowFor) };
-                for (var i = 1; i < Names.Length; i++)
-                {
-                    beats.Add(Beat.To(at + new Vector2((i - (Names.Length - 1) * 0.5f) * cell.x, 0f), null, cell.x * 0.6f));
-                    beats.Add(Beat.Click("warp" + i, true));
-                    beats.Add(Beat.Wait(ShowFor));
-                }
-
-                return beats.ToArray();
             }
 
             public void Build(GuiShapesScene scene, Stage stage, Vector2 at, float size)
@@ -107,13 +92,7 @@ namespace LightSide.Promo
                 flower.Shape.Layers.Add(new RepeatLayer { Mode = RepeatMode.Radial, Count = Petals });
 
                 options = new Switch(stage, Root, theme, switchAt, cell, Names.Length);
-                labels = new UniText[Names.Length];
-                for (var i = 0; i < Names.Length; i++)
-                {
-                    var label = stage.Label(options.Rect, Names[i], 26f, soft, stretch: false, face: theme.DisplayFace);
-                    stage.Box(label.rectTransform, options[i], cell);
-                    labels[i] = label;
-                }
+                labels = options.Labels(stage, theme, Names, 26f);
             }
 
             private Widget Hero(GuiShapesScene scene, Stage stage, int index, Vector2 at, ShapeKind kind, Vector2 size, float angle)
@@ -139,13 +118,11 @@ namespace LightSide.Promo
             protected override void PoseAction(float played)
             {
                 base.PoseAction(played);
-                for (var i = 0; i < clicks.Length; i++) clicks[i] = ClickAt("warp" + (i + 1));
                 options.Pose(played, clicks, weights);
                 var t = Mathf.Max(0f, played);
                 for (var i = 0; i < Names.Length; i++)
                 {
-                    labels[i].color = Color.LerpUnclamped(soft, lit, weights[i]);
-                    labels[i].rectTransform.localScale = Vector3.one * (i == 0 ? 1f : Kick(played, clicks[i - 1]));
+                    Switch.PoseLabel(labels[i], Color.LerpUnclamped(soft, lit, weights[i]), played, clicks, i);
                     var shown = weights[i] > 0.001f;
                     if (heroes[i].gameObject.activeSelf != shown) heroes[i].gameObject.SetActive(shown);
                     groups[i].alpha = Mathf.Clamp01(weights[i] * 1.6f);
@@ -187,11 +164,10 @@ namespace LightSide.Promo
         /// A photograph through the kit's soft mask: its frame's edge feathering in and out, a gradient wiping it away round
         /// and round, then a spotlight cut out of a dark veil wandering over it, each picked on a switch.
         /// </summary>
-        private sealed class MaskPart : DrawnPart
+        private sealed class MaskPart : RowPart
         {
             private static readonly string[] Names = { "Feather", "Gradient", "Spotlight" };
 
-            private readonly float[] clicks = new float[Names.Length - 1];
             private readonly float[] weights = new float[Names.Length];
             private readonly Vector2 cell;
             private readonly Vector2 switchAt;
@@ -207,23 +183,10 @@ namespace LightSide.Promo
             private Vector2 size;
 
             public MaskPart(Stage stage, Vector2 start, Vector2 cell, Vector2 switchAt)
-                : base(stage, "Mask", start, Script(cell, switchAt), SwitchPace)
+                : base(stage, "Mask", start, switchAt, "mask", Names.Length, cell.x, cell.x * 0.6f, lead: ShowFor, hold: WipeFor)
             {
                 this.cell = cell;
                 this.switchAt = switchAt;
-            }
-
-            private static Beat[] Script(Vector2 cell, Vector2 at)
-            {
-                var beats = new List<Beat> { Beat.Wait(ShowFor) };
-                for (var i = 1; i < Names.Length; i++)
-                {
-                    beats.Add(Beat.To(at + new Vector2((i - (Names.Length - 1) * 0.5f) * cell.x, 0f), null, cell.x * 0.6f));
-                    beats.Add(Beat.Click("mask" + i, true));
-                    beats.Add(Beat.Wait(WipeFor));
-                }
-
-                return beats.ToArray();
             }
 
             public void Build(GuiShapesScene scene, Stage stage, Vector2 at, Vector2 frameSize)
@@ -258,13 +221,7 @@ namespace LightSide.Promo
                 Stage.Solid(dark.Fill, new Color(0.04f, 0.02f, 0.02f, VeilStrength));
 
                 options = new Switch(stage, Root, theme, switchAt, cell, Names.Length);
-                labels = new UniText[Names.Length];
-                for (var i = 0; i < Names.Length; i++)
-                {
-                    var label = stage.Label(options.Rect, Names[i], 26f, soft, stretch: false, face: theme.DisplayFace);
-                    stage.Box(label.rectTransform, options[i], cell);
-                    labels[i] = label;
-                }
+                labels = options.Labels(stage, theme, Names, 26f);
             }
 
             /// <summary>
@@ -290,14 +247,8 @@ namespace LightSide.Promo
             protected override void PoseAction(float played)
             {
                 base.PoseAction(played);
-                for (var i = 0; i < clicks.Length; i++) clicks[i] = ClickAt("mask" + (i + 1));
-                options.Pose(played, clicks, weights);
+                options.PoseLabels(played, clicks, weights, labels, soft, ink);
                 var t = Mathf.Max(0f, played);
-                for (var i = 0; i < Names.Length; i++)
-                {
-                    labels[i].color = Color.LerpUnclamped(soft, ink, weights[i]);
-                    labels[i].rectTransform.localScale = Vector3.one * (i == 0 ? 1f : Kick(played, clicks[i - 1]));
-                }
 
                 frame.Feather = FeatherMost * (0.5f - 0.5f * Mathf.Cos(t * FeatherRate)) * (1f - weights[1] - weights[2]) + EdgeFeather;
                 var wiped = Mathf.Clamp01((played - clicks[0]) / (clicks[1] - clicks[0]));

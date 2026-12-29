@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using HAlign = LightSide.HorizontalAlignment;
 
@@ -121,7 +120,7 @@ namespace LightSide.Promo
             return part;
         }
 
-        private sealed class AccentsPart : DrawnPart
+        private sealed class AccentsPart : RowPart
         {
             /// <summary>The accents in the order the dots show them; the palette starts on the first.</summary>
             private static readonly Color[] Hues =
@@ -130,32 +129,19 @@ namespace LightSide.Promo
                 new Color32(0xFF, 0x1F, 0x8E, 0xFF), new Color32(0x16, 0xC9, 0xA4, 0xFF)
             };
 
-            private readonly float[] clicks = new float[Hues.Length - 1];
             private readonly Vector2 rowAt;
             private RectTransform[] dots;
             private RectTransform ring;
 
             public AccentsPart(Stage stage, Vector2 rowAt)
-                : base(stage, "Accents", new Vector2(DotStep * 2.6f, rowAt.y - PointerDrop), Script(rowAt), SwitchPace)
+                : base(stage, "Accents", new Vector2(DotStep * 2.6f, rowAt.y - PointerDrop), rowAt, "accent", Hues.Length,
+                    DotStep, DotSize, hold: AccentRead)
             {
                 this.rowAt = rowAt;
             }
 
             private static Vector2 Dot(Vector2 rowAt, int index) =>
                 rowAt + new Vector2((index - (Hues.Length - 1) * 0.5f) * DotStep, 0f);
-
-            private static Beat[] Script(Vector2 rowAt)
-            {
-                var beats = new List<Beat>();
-                for (var i = 1; i < Hues.Length; i++)
-                {
-                    beats.Add(Beat.To(Dot(rowAt, i), null, DotSize));
-                    beats.Add(Beat.Click("accent" + i, true));
-                    beats.Add(Beat.Wait(AccentRead));
-                }
-
-                return beats.ToArray();
-            }
 
             public void Build(GuiThemeScene scene, Stage stage)
             {
@@ -178,7 +164,6 @@ namespace LightSide.Promo
             /// <summary>The accent <paramref name="played"/> seconds into the beat: each click blends to the dot clicked.</summary>
             public Color Accent(float played)
             {
-                for (var i = 0; i < clicks.Length; i++) clicks[i] = ClickAt("accent" + (i + 1));
                 var color = Hues[0];
                 for (var i = 0; i < clicks.Length; i++)
                     color = Turn(color, Hues[i + 1], Ease.Emphasized.Window(played, clicks[i], AccentBlend));
@@ -246,12 +231,7 @@ namespace LightSide.Promo
                 soft = scene.theme.TextSoft;
                 lit = scene.theme.Text;
                 options = new Switch(stage, Root, scene.theme, switchAt, Cell, Names.Length);
-                names = new UniText[Names.Length];
-                for (var i = 0; i < Names.Length; i++)
-                {
-                    names[i] = stage.Label(options.Rect, Names[i], 28f, soft, stretch: false, face: scene.theme.DisplayFace);
-                    stage.Box(names[i].rectTransform, options[i], Cell);
-                }
+                names = options.Labels(stage, scene.theme, Names, 28f);
             }
 
             /// <summary>How far the card has gone from dark to light <paramref name="played"/> seconds into the beat.</summary>
@@ -261,12 +241,7 @@ namespace LightSide.Promo
             {
                 base.PoseAction(played);
                 clicks[0] = ClickAt("light");
-                options.Pose(played, clicks, weights);
-                for (var i = 0; i < names.Length; i++)
-                {
-                    names[i].color = Color.LerpUnclamped(soft, lit, weights[i]);
-                    names[i].rectTransform.localScale = Vector3.one * (i == 0 ? 1f : Kick(played, clicks[0]));
-                }
+                options.PoseLabels(played, clicks, weights, names, soft, lit);
             }
         }
 
