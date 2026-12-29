@@ -39,7 +39,7 @@ namespace LightSide.Promo
                 window.GetComponent<UniWindow>().Snapping = false;
                 Kit.Relabel(window, "Window", "Quest board");
                 var content = window.transform.Find("Content");
-                content.Find("Label").gameObject.SetActive(false);
+                if (content.GetComponentInChildren<UniText>(true) is { } placeholder) placeholder.gameObject.SetActive(false);
 
                 var scroll = Add("Scroll View", Vector2.zero);
                 var scrollRect = (RectTransform)scroll.transform;
