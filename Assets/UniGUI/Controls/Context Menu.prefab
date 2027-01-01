@@ -1193,7 +1193,7 @@ MonoBehaviour:
       data:
         disabled: 0
     - rid: 5905821318592062896
-      type: {class: NumberRule, ns: LightSide, asm: LightSide.UniValues}
+      type: {class: StateRule, ns: LightSide, asm: LightSide.UniValues}
       data:
         states:
           required: []
@@ -1219,9 +1219,13 @@ MonoBehaviour:
           bounce: 0
         loops: 0
         cycle: 3
+        setting: {rid: 9223372036854774023}
+    - rid: 9223372036854774023
+      type: {class: NumberSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
         value: 0
     - rid: 5905822418103691107
-      type: {class: ValueRule, ns: LightSide, asm: LightSide.UniValues}
+      type: {class: StateRule, ns: LightSide, asm: LightSide.UniValues}
       data:
         states:
           required: []
@@ -1247,6 +1251,10 @@ MonoBehaviour:
           bounce: 0
         loops: 0
         cycle: 3
+        setting: {rid: 9223372036854774022}
+    - rid: 9223372036854774022
+      type: {class: ValueSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
         value:
           rid: 5964854295870317661
     - rid: 5964854295870317661

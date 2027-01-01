@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -275,23 +274,9 @@ namespace LightSide.Promo
         /// </summary>
         private static void Tick(float seconds)
         {
-            delta ??= typeof(CoreLoop).GetProperty(nameof(CoreLoop.DeltaTime));
-            unscaled ??= typeof(CoreLoop).GetProperty(nameof(CoreLoop.UnscaledDeltaTime));
-            frame ??= typeof(CoreLoop).GetProperty(nameof(CoreLoop.Frame));
-            tick ??= typeof(Phase).GetMethod("Tick",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            frame.SetValue(null, CoreLoop.Frame + 1);
-            delta.SetValue(null, seconds);
-            unscaled.SetValue(null, seconds);
-            tick.Invoke(CoreLoop.Updating, null);
-            tick.Invoke(CoreLoop.LateUpdating, null);
+            CoreLoop.Step(seconds);
             Canvas.ForceUpdateCanvases();
         }
-
-        private static PropertyInfo delta;
-        private static PropertyInfo unscaled;
-        private static PropertyInfo frame;
-        private static MethodInfo tick;
 
         /// <summary>The reel time the controls were last brought to; NaN until a render call starts from rest.</summary>
         private static float posed = float.NaN;

@@ -613,7 +613,7 @@ MonoBehaviour:
         name: Rounded
         component: {fileID: 50385745}
     - rid: 7911000000000000001
-      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+      type: {class: StateRule, ns: LightSide, asm: LightSide.UniValues}
       data:
         states:
           required:
@@ -639,11 +639,13 @@ MonoBehaviour:
           bounce: 0
         loops: 0
         cycle: 3
-        value:
-          serializedVersion: 2
-          rgba: 1728053247
+        setting: {rid: 9223372036854773897}
+    - rid: 9223372036854773897
+      type: {class: ColorSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        value: {r: 1, g: 1, b: 1, a: 0.400000006}
     - rid: 7911000000000000002
-      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+      type: {class: StateRule, ns: LightSide, asm: LightSide.UniValues}
       data:
         states:
           required:
@@ -669,11 +671,13 @@ MonoBehaviour:
           bounce: 0
         loops: 0
         cycle: 3
-        value:
-          serializedVersion: 2
-          rgba: 4292927712
+        setting: {rid: 9223372036854773896}
+    - rid: 9223372036854773896
+      type: {class: ColorSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        value: {r: 0.87843138, g: 0.87843138, b: 0.87843138, a: 1}
     - rid: 7911000000000000003
-      type: {class: NumberRule, ns: LightSide, asm: LightSide.UniValues}
+      type: {class: StateRule, ns: LightSide, asm: LightSide.UniValues}
       data:
         states:
           required:
@@ -699,9 +703,13 @@ MonoBehaviour:
           bounce: 0
         loops: 0
         cycle: 3
+        setting: {rid: 9223372036854773895}
+    - rid: 9223372036854773895
+      type: {class: NumberSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
         value: 9
     - rid: 7911000000000000004
-      type: {class: ValueRule, ns: LightSide, asm: LightSide.UniValues}
+      type: {class: StateRule, ns: LightSide, asm: LightSide.UniValues}
       data:
         states:
           required:
@@ -727,10 +735,14 @@ MonoBehaviour:
           bounce: 0
         loops: 0
         cycle: 3
+        setting: {rid: 9223372036854773894}
+    - rid: 9223372036854773894
+      type: {class: ValueSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
         value:
           rid: 7310000000000000003
     - rid: 7911000000000000005
-      type: {class: ValueRule, ns: LightSide, asm: LightSide.UniValues}
+      type: {class: StateRule, ns: LightSide, asm: LightSide.UniValues}
       data:
         states:
           required:
@@ -756,10 +768,14 @@ MonoBehaviour:
           bounce: 0
         loops: 0
         cycle: 3
+        setting: {rid: 9223372036854773893}
+    - rid: 9223372036854773893
+      type: {class: ValueSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
         value:
           rid: 7310000000000000004
     - rid: 7911000000000000006
-      type: {class: ColorRule, ns: LightSide, asm: LightSide.UniValues}
+      type: {class: StateRule, ns: LightSide, asm: LightSide.UniValues}
       data:
         states:
           required:
@@ -785,9 +801,11 @@ MonoBehaviour:
           bounce: 0
         loops: 0
         cycle: 3
-        value:
-          serializedVersion: 2
-          rgba: 4294967295
+        setting: {rid: 9223372036854773892}
+    - rid: 9223372036854773892
+      type: {class: ColorSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
+        value: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &50385748
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7612,7 +7630,7 @@ MonoBehaviour:
         name: GameObject
         component: {fileID: 2073133313}
     - rid: 7911000000000000001
-      type: {class: ValueRule, ns: LightSide, asm: LightSide.UniValues}
+      type: {class: StateRule, ns: LightSide, asm: LightSide.UniValues}
       data:
         states:
           required:
@@ -7638,6 +7656,10 @@ MonoBehaviour:
           bounce: 0
         loops: 0
         cycle: 3
+        setting: {rid: 9223372036854773897}
+    - rid: 9223372036854773897
+      type: {class: ValueSetting, ns: LightSide, asm: LightSide.UniValues}
+      data:
         value:
           rid: 7310000000000000008
 --- !u!1660057539 &9223372036854775807
