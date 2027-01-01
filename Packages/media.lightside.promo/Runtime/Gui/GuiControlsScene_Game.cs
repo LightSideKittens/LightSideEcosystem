@@ -104,6 +104,7 @@ namespace LightSide.Promo
             private UniMessages toasts;
             private Transform mapWorld;
             private Transform mapHero;
+            private UniWorldMarker gateMarker;
             private readonly Transform[] mapFoes = new Transform[FoeStart.Length];
             private bool toasted;
 
@@ -582,7 +583,7 @@ namespace LightSide.Promo
                 foreach (var (at, _) in Tents) Block(root, "Tent", Flat(at * MapScale, 1f), new Vector3(10f, 2f, 8f), MapTent);
                 Block(root, "Fire", Flat(FireAt * MapScale, 1f), new Vector3(3f, 2f, 3f), MapFire);
                 var gate = Block(root, "Gate", Flat(GateAt * MapScale, 1f), new Vector3(14f, 2f, 14f), MapGate);
-                for (var i = 0; i < FoeStart.Length; i++) mapFoes[i] = Block(root, "Slime", Flat(FoeStart[i] * MapScale, 1f), new Vector3(4f, 2f, 4f), MapFoe);
+                for (var i = 0; i < FoeStart.Length; i++) mapFoes[i] = Block(root, "Slime", Vector3.zero, new Vector3(4f, 2f, 4f), MapFoe);
                 mapHero = new GameObject("Hero") { layer = WorldLayer }.transform;
                 mapHero.SetParent(root, false);
                 var eye = new GameObject("Map Camera") { layer = WorldLayer };
@@ -598,13 +599,13 @@ namespace LightSide.Promo
                 minimap.Range = MapRange;
                 minimap.RotateWithFollow = false;
                 minimap.Viewer = viewer;
-                var marker = Add("World Marker", Vector2.zero).GetComponent<UniWorldMarker>();
-                marker.transform.SetParent(map.transform.Find("Markers"), false);
-                marker.Target = gate;
-                marker.Viewer = viewer;
-                marker.Bounds = (RectTransform)map.transform;
-                marker.Area = MarkerArea.Ellipse;
-                marker.Edge = MarkerEdge.Clamp;
+                gateMarker = Add("World Marker", Vector2.zero).GetComponent<UniWorldMarker>();
+                gateMarker.transform.SetParent(map.transform.Find("Markers"), false);
+                gateMarker.Target = gate;
+                gateMarker.Viewer = viewer;
+                gateMarker.Bounds = (RectTransform)map.transform;
+                gateMarker.Area = MarkerArea.Ellipse;
+                gateMarker.Edge = MarkerEdge.Clamp;
             }
 
             private static Vector3 Flat(Vector2 at, float height) => new(at.x, height, at.y);
@@ -717,6 +718,7 @@ namespace LightSide.Promo
                     var alive = gone < 1f;
                     if (foe.Root.gameObject.activeSelf != alive) foe.Root.gameObject.SetActive(alive);
                     foe.Plate.gameObject.SetActive(dies < 0f);
+                    mapFoes[i].localPosition = Flat(foe.Root.anchoredPosition * MapScale, 1f);
                     if (mapFoes[i].gameObject.activeSelf != alive) mapFoes[i].gameObject.SetActive(alive);
                 }
             }
@@ -795,6 +797,7 @@ namespace LightSide.Promo
 
                 var slain = (crit >= BurstFor ? 1 : 0) + (spun >= BurstFor ? 2 : 0);
                 var done = slain == 3 && spun >= QuestTurn;
+                if (gateMarker.gameObject.activeSelf != done) gateMarker.gameObject.SetActive(done);
                 var title = done ? "Enter the gate" : "Clear the camp";
                 if (questTitle.Text != title) questTitle.Text = title;
                 var count = done ? $"{Mathf.RoundToInt(Vector2.Distance(place, GateAt) / 10f)} m away" : $"{slain} / 3 slimes";
