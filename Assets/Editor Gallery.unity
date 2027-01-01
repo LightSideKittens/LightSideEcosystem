@@ -258,7 +258,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1018394805}
+  m_Father: {fileID: 357643478}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -2524,7 +2524,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 952886375}
+  m_Father: {fileID: 1009385447}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -3230,8 +3230,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a3d7f21c48b4e6580d2af13b95c6e07, type: 3}
   m_Name: 
   m_EditorClassIdentifier: LightSide.UniText::LightSide.CameraRangeViewport
-  text: {fileID: 0}
-  targetCamera: {fileID: 0}
+  text: {fileID: 1320394931}
+  targetCamera: {fileID: 130939163}
   moveTarget: {fileID: 0}
   padding: 16
 --- !u!1 &357643477
@@ -3243,6 +3243,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 357643478}
+  - component: {fileID: 357643480}
   - component: {fileID: 357643479}
   m_Layer: 0
   m_Name: Scroll Rect Range Viewport
@@ -3262,7 +3263,8 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 29531106}
   m_Father: {fileID: 1018394805}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -3270,6 +3272,36 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &357643480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 357643477}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1aa08ab6e0800fa44ae55d278d1423e3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Content: {fileID: 29531106}
+  m_Horizontal: 0
+  m_Vertical: 1
+  m_MovementType: 2
+  m_Elasticity: 0.1
+  m_Inertia: 1
+  m_DecelerationRate: 0.135
+  m_ScrollSensitivity: 1
+  m_Viewport: {fileID: 357643478}
+  m_HorizontalScrollbar: {fileID: 0}
+  m_VerticalScrollbar: {fileID: 0}
+  m_HorizontalScrollbarVisibility: 0
+  m_VerticalScrollbarVisibility: 2
+  m_HorizontalScrollbarSpacing: 0
+  m_VerticalScrollbarSpacing: 10
+  m_OnValueChanged:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!114 &357643479
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3282,8 +3314,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4c1e8b7a3d5f4e2a9b6c0d81f27a3e45, type: 3}
   m_Name: 
   m_EditorClassIdentifier: LightSide.UniText::LightSide.ScrollRectRangeViewport
-  text: {fileID: 0}
-  scrollRect: {fileID: 0}
+  text: {fileID: 29531108}
+  scrollRect: {fileID: 357643480}
   padding: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &368722081
 GameObject:
@@ -4543,7 +4575,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: LightSide.UniLottie::LightSide.UniLottieStates
   host: {fileID: 0}
-  view: {fileID: 0}
+  view: {fileID: 1027884549}
   initial: 
   states: []
   transitions: []
@@ -6343,9 +6375,7 @@ RectTransform:
   - {fileID: 476274849}
   - {fileID: 527267910}
   - {fileID: 557760698}
-  - {fileID: 1866888290}
   - {fileID: 259894031}
-  - {fileID: 269914962}
   - {fileID: 1009385447}
   m_Father: {fileID: 710736993}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -6712,7 +6742,9 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 269914962}
+  - {fileID: 1866888290}
   m_Father: {fileID: 952886375}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -6871,7 +6903,6 @@ RectTransform:
   - {fileID: 1458200912}
   - {fileID: 1147086343}
   - {fileID: 110193086}
-  - {fileID: 29531106}
   - {fileID: 123906235}
   - {fileID: 1251017659}
   m_Father: {fileID: 710736993}
@@ -9041,6 +9072,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1536063333}
   - component: {fileID: 1536063335}
+  - component: {fileID: 1536063336}
   - component: {fileID: 1536063334}
   m_Layer: 0
   m_Name: Text Command Button
@@ -9068,6 +9100,50 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1536063336
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1536063332}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+  m_Navigation:
+    m_Mode: 3
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 0}
+    m_PressedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 0}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!114 &1536063334
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9082,7 +9158,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: LightSide.UniText::LightSide.TextCommandButton
   command:
     rid: 2982593763912712927
-  target: {fileID: 0}
+  target: {fileID: 1147086345}
   references:
     version: 2
     RefIds:
@@ -10415,7 +10491,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 952886375}
+  m_Father: {fileID: 1009385447}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
