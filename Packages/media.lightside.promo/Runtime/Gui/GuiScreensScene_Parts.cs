@@ -25,9 +25,11 @@ namespace LightSide.Promo
                 Label("Mia", new Vector2(-Left - AvatarSize - 12f, Top - 12f), 17f, "Ink", 1f, display: true);
                 Label("Level 12", new Vector2(-Left - AvatarSize - 12f, Top - 33f), 13f, "InkDim", 1f);
                 Purse(new Vector2(-Left - ProfileWidth, Top - 22f), "1,240", G.Coin);
-                Purse(new Vector2(-Left - ProfileWidth - PurseWidth - PurseGap, Top - 22f), "86", G.Gem);
+                gems = Purse(new Vector2(-Left - ProfileWidth - PurseWidth - PurseGap, Top - 22f), Balance.ToString(), G.Gem);
             }
 
+            protected const int Balance = 946;
+            protected readonly UniText gems;
             protected readonly GuiScreensScene scene;
             protected readonly Stage stage;
 
@@ -38,19 +40,20 @@ namespace LightSide.Promo
             /// A currency's purse, its right end on <paramref name="native"/>: a pill holding the currency's
             /// <paramref name="token"/>, its amount and the button that buys more.
             /// </summary>
-            private void Purse(Vector2 native, string amount, Func<Items, Transform, Vector2, float, RectTransform> token)
+            private UniText Purse(Vector2 native, string amount, Func<Items, Transform, Vector2, float, RectTransform> token)
             {
                 var pill = stage.Shape("Purse", Holder, ShapeKind.Capsule);
                 stage.Box(pill.Rect, native - new Vector2(PurseWidth * 0.5f, 0f), new Vector2(PurseWidth, PurseHeight));
                 Stage.Solid(pill.Fill, scene.palette["Inset"]);
                 Stage.AddStroke(pill.Shape, scene.palette["Line"], 1f, -1f);
                 token(items, Holder, native - new Vector2(PurseWidth - PurseHeight * 0.5f, 0f), TokenSize);
-                Label(amount, native - new Vector2(PurseWidth - PurseHeight - 4f, 0f), 17f, "Ink", display: true);
+                var text = Label(amount, native - new Vector2(PurseWidth - PurseHeight - 4f, 0f), 17f, "Ink", display: true);
                 var more = stage.Shape("More", Holder, ShapeKind.Circle);
                 stage.Box(more.Rect, native - new Vector2(PurseHeight * 0.5f, 0f), Vector2.one * (PurseHeight - 10f));
                 Stage.Solid(more.Fill, scene.palette["Accent"]);
                 var plus = stage.Label(more.Rect, "+", 20f, Color.white, stretch: true, face: scene.theme.DisplayFace);
                 plus.WordWrap = false;
+                return text;
             }
 
             /// <summary>
@@ -370,7 +373,9 @@ namespace LightSide.Promo
                     icon(items, rect, SlotSize * ItemShare);
                     if (count > 1)
                     {
-                        var badge = Add("Badge", at + new Vector2(SlotSize * 0.5f - 8f, SlotSize * 0.5f - 8f));
+                        var badge = Add("Badge", Vector2.one * (SlotSize * 0.5f - 8f));
+                        LayoutBox.Of(badge).IgnoreLayout = true;
+                        badge.transform.SetParent(rect, false);
                         Kit.Relabel(badge, "3", count.ToString());
                     }
 
@@ -383,8 +388,12 @@ namespace LightSide.Promo
                 var details = new Vector2(-Left - 220f, -25f);
                 Card("Details", details, new Vector2(440f, 390f), 18f);
                 Art("Blade Art", details + new Vector2(0f, 108f), new Vector2(400f, 140f), Plum, Night,
-                    (node, size) => G.Sword(items, node, Vector2.zero, size, Ember, Gold, -90f), 1.6f);
-                Label("Ember Blade", details + new Vector2(-200f, 12f), 24f, "Ink", display: true);
+                    (node, size) =>
+                    {
+                        steel = G.Sword(items, node, Vector2.zero, size, Steel, Bronze, -90f);
+                        return ember = G.Sword(items, node, Vector2.zero, size, Ember, Gold, -90f);
+                    }, 1.6f);
+                blade = Label("Steel Sword", details + new Vector2(-200f, 12f), 24f, "Ink", display: true);
                 rating = Add("Rating", details + new Vector2(-200f, -20f), 0f).GetComponent<UniRange>();
                 attack = Stat("Attack", details + new Vector2(-200f, -60f), "Progress Bar");
                 speed = Stat("Speed", details + new Vector2(-200f, -94f), "Segmented Progress");
@@ -394,7 +403,7 @@ namespace LightSide.Promo
 
                 Plan(At(new Vector2(Left + 200f, Bottom - 30f)), new[]
                 {
-                    Beat.To(At(new Vector2(Left + 120f, Top - 74f) + new Vector2(0f, 0f)), null, Wide(77f)),
+                    Beat.To(At(new Vector2(Left + 120f, Top - 74f)), null, Wide(77f)),
                     Beat.Click("weapons", true),
                     Beat.To(At(Slot(ChosenSlot)), null, Wide(SlotSize)),
                     Beat.Click("choose", true),
@@ -409,6 +418,8 @@ namespace LightSide.Promo
 
             private readonly UniChoice kind;
             private readonly (CanvasGroup group, bool weapon)[] slots = new (CanvasGroup, bool)[Slots.Length];
+            private RectTransform steel, ember;
+            private readonly UniText blade;
             private readonly UniRange rating;
             private readonly UniShapeValue attack;
             private readonly UniShapeValue speed;
@@ -429,17 +440,21 @@ namespace LightSide.Promo
             protected override void PoseAction(float played)
             {
                 base.PoseAction(played);
-                rating.Value = 4;
-                attack.Value = 0.82f;
-                speed.Value = 0.6f;
+                var chosen = played >= ClickAt("choose");
+                steel.gameObject.SetActive(!chosen);
+                ember.gameObject.SetActive(chosen);
+                var name = chosen ? "Ember Blade" : "Steel Sword";
+                if (blade.Text != name) blade.Text = name;
+                rating.Value = chosen ? 4 : 3;
+                attack.Value = chosen ? 0.82f : 0.54f;
+                speed.Value = chosen ? 0.6f : 0.8f;
                 var weapons = played >= ClickAt("weapons");
                 kind.Value = weapons ? 1 : 0;
                 var dim = Ease.Emphasized.Window(played, ClickAt("weapons"), FilterFor);
                 foreach (var (group, weapon) in slots) group.alpha = weapon ? 1f : Mathf.Lerp(1f, Dimmed, dim);
 
-                var chosen = played >= ClickAt("choose") ? ChosenSlot : 0;
                 var move = Ease.Emphasized.Window(played, ClickAt("choose"), MoveFor);
-                highlight.Rect.anchoredPosition = Vector2.LerpUnclamped(Slot(0), Slot(ChosenSlot), chosen == 0 ? 0f : move);
+                highlight.Rect.anchoredPosition = Vector2.LerpUnclamped(Slot(0), Slot(ChosenSlot), move);
                 var caption = played >= ClickAt("equip") ? "Equipped" : "Equip";
                 if (equipLabel.Text != caption) equipLabel.Text = caption;
             }
@@ -491,7 +506,7 @@ namespace LightSide.Promo
                         (node, size) => icon(items, node, size));
                     if (i == Best) pack = art.Rect;
                     Label(title, at + new Vector2(-OfferWidth * 0.5f + 20f, -40f), 22f, "Ink", display: true);
-                    Label(price, at + new Vector2(-OfferWidth * 0.5f + 20f, -68f), 16f, "InkDim");
+                    Label(FormattableString.Invariant($"{price:N0} gems"), at + new Vector2(-OfferWidth * 0.5f + 20f, -68f), 16f, "InkDim");
                     var buy = Add("Button", at + new Vector2(0f, -160f));
                     Size(buy, new Vector2(OfferWidth - 40f, 44f));
                     Kit.Relabel(buy, "Button", "Buy");
@@ -552,7 +567,7 @@ namespace LightSide.Promo
                 if (played >= ClickAt("buy") && played < ClickAt("confirm") && !asked)
                 {
                     asked = true;
-                    _ = dialogs.Confirm("Buy the Ember Pack?", "860 gems will be spent.", "Buy");
+                    _ = dialogs.Confirm($"Buy the {Offers[Best].title}?", $"{Offers[Best].price} gems will be spent.", "Buy");
                 }
 
                 if (played >= ClickAt("confirm") && asked && !answered)
@@ -562,8 +577,9 @@ namespace LightSide.Promo
                 }
 
                 var bought = played >= ClickAt("confirm");
+                if (bought != toasted) gems.Text = (bought ? Balance - Offers[Best].price : Balance).ToString();
                 if (bought && !toasted)
-                    toasts.Show(new MessageRequest { Template = "Success", Title = "Purchased", Text = "Ember Pack is in your inventory", Timeout = ToastRead });
+                    toasts.Show(new MessageRequest { Template = "Success", Title = "Purchased", Text = $"{Offers[Best].title} is in your inventory", Timeout = ToastRead });
                 if (!bought && toasted) toasts.Clear();
                 toasted = bought;
                 var open = 0f;
@@ -581,11 +597,11 @@ namespace LightSide.Promo
                 throw new InvalidOperationException($"[Promo] '{presenter.name}' shows no '{caption}' action.");
             }
 
-            private static readonly (string title, string price, Func<Items, Transform, float, RectTransform> icon, Color from, Color to)[] Offers =
+            private static readonly (string title, int price, Func<Items, Transform, float, RectTransform> icon, Color from, Color to)[] Offers =
             {
-                ("Starter Kit", "120 gems", (k, p, s) => G.Gift(k, p, Vector2.zero, s * 0.8f, Teal, Gold), Teal, Night),
-                ("Ember Pack", "860 gems", (k, p, s) => G.Flame(k, p, Vector2.zero, s * 0.86f, Gold, Color.white), Ember, Rose),
-                ("Royal Chest", "2,400 gems", (k, p, s) => G.Chest(k, p, Vector2.zero, s * 0.8f, Wood, Gold), Gold, Plum)
+                ("Starter Kit", 120, (k, p, s) => G.Gift(k, p, Vector2.zero, s * 0.8f, Teal, Gold), Teal, Night),
+                ("Ember Pack", 860, (k, p, s) => G.Flame(k, p, Vector2.zero, s * 0.86f, Gold, Color.white), Ember, Rose),
+                ("Royal Chest", 2400, (k, p, s) => G.Chest(k, p, Vector2.zero, s * 0.8f, Wood, Gold), Gold, Plum)
             };
 
             private const int Best = 1;
