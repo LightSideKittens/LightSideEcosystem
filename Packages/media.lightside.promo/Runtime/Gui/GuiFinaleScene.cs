@@ -127,6 +127,31 @@ namespace LightSide.Promo
                 group.alpha = 0f;
                 var control = Kit.Spawn(prefab, holder, palette);
                 Kit.Place(control, Vector2.zero);
+                switch (control.name)
+                {
+                    case "Window":
+                        Kit.Inspector(stage, palette, control);
+                        break;
+                    case "Scroll View":
+                        var flow = (RectTransform)control.GetComponentInChildren<UniScrollView>(true).transform;
+                        GuiLayoutScene.FillQuests(stage, palette, flow, 252f);
+                        break;
+                    case "Split View":
+                        var panes = control.GetComponentInChildren<UniSplitView>(true).Panes;
+                        Column(0, "Project", "Scenes\nSprites\nScripts");
+                        Column(1, "Main hall", "Torch\nGate\nStairs");
+                        Column(2, "Lighting", "Sun\nLanterns\nShadows");
+                        void Column(int index, string title, string rows)
+                        {
+                            var pane = panes[index].transform;
+                            panes[index].Layout.Mode = LayoutMode.None;
+                            stage.Label(pane, title, 18f, palette["Ink"], HorizontalAlignment.Left, VerticalAlignment.Top,
+                                face: stage.Theme.DisplayFace).Padding = new Vector4(16f, 0f, 0f, 16f);
+                            stage.Label(pane, rows, 16f, palette["InkDim"], HorizontalAlignment.Left, VerticalAlignment.Top)
+                                .Padding = new Vector4(16f, 0f, 0f, 60f);
+                        }
+                        break;
+                }
                 cells.Add(new Cell { Rect = holder, Control = (RectTransform)control.transform, Group = group });
             }
         }
@@ -179,6 +204,15 @@ namespace LightSide.Promo
         {
             switch (control.name)
             {
+                case "Tabs":
+                    Kit.Relabel(control, "Tab 1", "General");
+                    Kit.Relabel(control, "Tab 2", "Audio");
+                    Kit.Relabel(control, "Tab 3", "Video");
+                    Kit.Relabel(control, "Page 1", "Language · English\nRegion · Europe");
+                    break;
+                case "Pager":
+                    Kit.Relabel(control, "Page 1", "Double XP weekend");
+                    break;
                 case "Text Field":
                     Type(control, "Mia Chen");
                     break;

@@ -22,6 +22,47 @@ namespace LightSide.Promo
         {
         }
 
+        private static readonly (string title, string text, Color tone)[] Quests =
+        {
+            ("Ember Gate", "Clear the gate with a party of four before the season ends.", new Color32(0xFF, 0x8A, 0x1F, 0xFF)),
+            ("Night Raid", "Defend the camp until dawn without losing a hero.", new Color32(0xFF, 0x3D, 0x7A, 0xFF)),
+            ("Old Friends", "Play three matches with your guild this week.", new Color32(0x16, 0xC9, 0xA4, 0xFF)),
+            ("Treasure", "Open five chests found on the northern map.", new Color32(0xFF, 0xC8, 0x4A, 0xFF)),
+            ("Duelist", "Win two ranked duels in a row.", new Color32(0xFF, 0x8A, 0x1F, 0xFF)),
+            ("Healer", "Restore ten thousand health to allies.", new Color32(0x16, 0xC9, 0xA4, 0xFF)),
+            ("Scout", "Reveal every corner of the map in one match.", new Color32(0xFF, 0x3D, 0x7A, 0xFF)),
+            ("Collector", "Earn a legendary item from a season chest.", new Color32(0xFF, 0xC8, 0x4A, 0xFF))
+        };
+
+        /// <summary>Fills the scrolling quest board in both the layout demonstration and the closing wall.</summary>
+        internal static void FillQuests(Stage stage, ScenePalette palette, RectTransform flow, float width)
+        {
+            for (var i = 0; i < Quests.Length; i++) Quest(stage, palette, flow, Quests[i], i, width);
+        }
+
+        /// <summary>A quest card in the flow: a colored badge, its title and a line that wraps as the card narrows.</summary>
+        private static void Quest(Stage stage, ScenePalette palette, RectTransform flow, (string title, string text, Color tone) quest, int index, float width)
+        {
+            var card = stage.Shape("Quest", flow, ShapeKind.RoundedRect, 12f);
+            card.Rect.sizeDelta = new Vector2(width, 150f);
+            Stage.Solid(card.Fill, palette["Raised"]);
+            Stage.AddStroke(card.Shape, palette["Line"], 1f, -1f);
+            var size = card.Rect.gameObject.AddComponent<UniLayout>();
+            size.Layout.Width = LayoutSize.Fixed;
+            size.Layout.Height = LayoutSize.Fixed;
+            var badge = stage.Shape("Badge", card.Rect, index % 2 == 0 ? ShapeKind.Hexagon : ShapeKind.Circle);
+            badge.Rect.anchorMin = badge.Rect.anchorMax = new Vector2(0f, 1f);
+            badge.Rect.sizeDelta = Vector2.one * 34f;
+            badge.Rect.anchoredPosition = new Vector2(34f, -34f);
+            Stage.Solid(badge.Fill, quest.tone);
+            var title = stage.Label(card.Rect, quest.title, 22f, palette["Ink"], HorizontalAlignment.Left, stretch: false,
+                face: stage.Theme.DisplayFace);
+            stage.Box(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(62f, -34f), new Vector2(width - 76f, 30f));
+            var line = stage.Label(card.Rect, quest.text, 18f, palette["InkDim"], HorizontalAlignment.Left, stretch: false);
+            line.WordWrap = true;
+            stage.Box(line.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(18f, -94f), new Vector2(width - 36f, 76f));
+        }
+
         protected override Part[] BuildBoards(Stage stage) =>
             new Part[] { new ReflowPart(this, stage), new LengthPart(this, stage), new OrderPart(this, stage), new ScrollPart(this, stage) };
 
@@ -37,17 +78,11 @@ namespace LightSide.Promo
                 var rect = (RectTransform)window.transform;
                 rect.sizeDelta = WideSize;
                 window.GetComponent<UniWindow>().Snapping = false;
-                Kit.Relabel(window, "Window", "Quest board");
-                var content = window.transform.Find("Content");
-                if (content.GetComponentInChildren<UniText>(true) is { } placeholder) placeholder.gameObject.SetActive(false);
-
+                var content = Kit.WindowContent(window, "Quest board");
                 var scroll = Add("Scroll View", Vector2.zero);
                 var scrollRect = (RectTransform)scroll.transform;
                 scrollRect.SetParent(content, false);
-                scrollRect.anchorMin = Vector2.zero;
-                scrollRect.anchorMax = Vector2.one;
-                scrollRect.offsetMin = new Vector2(FlowPad, FlowPad);
-                scrollRect.offsetMax = new Vector2(-FlowPad, -FlowPad);
+                stage.Stretch(scrollRect, FlowPad, FlowPad, FlowPad, FlowPad);
                 scrollRect.SetAsFirstSibling();
                 var flow = (RectTransform)scroll.GetComponentInChildren<UniScrollView>(true).transform;
                 for (var i = flow.childCount - 1; i >= 0; i--) Object.DestroyImmediate(flow.GetChild(i).gameObject);
@@ -55,7 +90,7 @@ namespace LightSide.Promo
                 layout.Layout.Mode = LayoutMode.Row;
                 layout.Layout.Wrap = true;
                 layout.Layout.Gap = new Vector2(CardGap, CardGap);
-                for (var i = 0; i < Quests.Length; i++) Quest(stage, scene, flow, Quests[i], i);
+                FillQuests(stage, scene.palette, flow, CardWidth);
 
                 var corner = WindowAt + new Vector2(WideSize.x - 8f, -WideSize.y + 8f);
                 var narrow = corner + new Vector2(NarrowSize.x - WideSize.x, WideSize.y - NarrowSize.y);
@@ -68,9 +103,9 @@ namespace LightSide.Promo
                     Beat.Drag(At(browse + new Vector2(0f, ScrollTravel)), "scroll", Wide(CardWidth), 0.3f),
                     Beat.Wait(0.3f),
                     Beat.To(At(narrow), null, Wide(16f)),
-                    Beat.Drag(At(corner + new Vector2(-60f, 0f)), "widen", Wide(16f), 0.3f)
+                    Beat.Drag(At(corner), "widen", Wide(16f), 0.3f)
                 }, Pace);
-                var handle = window.transform.Find("Content/Resize").gameObject;
+                var handle = content.Find("Resize").gameObject;
                 Aim("narrow", handle);
                 Aim("widen", handle);
                 Aim("scroll", flow);
@@ -80,29 +115,6 @@ namespace LightSide.Promo
 
             private readonly Grip[] grips;
             private readonly RectTransform window;
-
-            /// <summary>A quest card in the flow: a colored badge, its title and a line that wraps as the card narrows.</summary>
-            private static void Quest(Stage stage, GuiLayoutScene scene, RectTransform flow, (string title, string text, Color tone) quest, int index)
-            {
-                var card = stage.Shape("Quest", flow, ShapeKind.RoundedRect, 12f);
-                card.Rect.sizeDelta = new Vector2(CardWidth, CardHeight);
-                Stage.Solid(card.Fill, scene.palette["Raised"]);
-                Stage.AddStroke(card.Shape, scene.palette["Line"], 1f, -1f);
-                var size = card.Rect.gameObject.AddComponent<UniLayout>();
-                size.Layout.Width = LayoutSize.Fixed;
-                size.Layout.Height = LayoutSize.Fixed;
-                var badge = stage.Shape("Badge", card.Rect, index % 2 == 0 ? ShapeKind.Hexagon : ShapeKind.Circle);
-                badge.Rect.anchorMin = badge.Rect.anchorMax = new Vector2(0f, 1f);
-                badge.Rect.sizeDelta = Vector2.one * 34f;
-                badge.Rect.anchoredPosition = new Vector2(34f, -34f);
-                Stage.Solid(badge.Fill, quest.tone);
-                var title = stage.Label(card.Rect, quest.title, 22f, scene.palette["Ink"], HorizontalAlignment.Left, stretch: false,
-                    face: scene.theme.DisplayFace);
-                stage.Box(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(62f, -34f), new Vector2(CardWidth - 76f, 30f));
-                var line = stage.Label(card.Rect, quest.text, 18f, scene.palette["InkDim"], HorizontalAlignment.Left, stretch: false);
-                line.WordWrap = true;
-                stage.Box(line.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(18f, -94f), new Vector2(CardWidth - 36f, 76f));
-            }
 
             protected override void PoseAction(float played)
             {
@@ -119,23 +131,10 @@ namespace LightSide.Promo
             private const float FlowPad = 16f;
             private const float CardGap = 14f;
             private const float CardWidth = 280f;
-            private const float CardHeight = 150f;
             private const float Pace = 0.8f;
 
             /// <summary>How far the pointer drags the narrowed board's list up, scrolling it on.</summary>
             private const float ScrollTravel = 200f;
-
-            private static readonly (string title, string text, Color tone)[] Quests =
-            {
-                ("Ember Gate", "Clear the gate with a party of four before the season ends.", new Color32(0xFF, 0x8A, 0x1F, 0xFF)),
-                ("Night Raid", "Defend the camp until dawn without losing a hero.", new Color32(0xFF, 0x3D, 0x7A, 0xFF)),
-                ("Old Friends", "Play three matches with your guild this week.", new Color32(0x16, 0xC9, 0xA4, 0xFF)),
-                ("Treasure", "Open five chests found on the northern map.", new Color32(0xFF, 0xC8, 0x4A, 0xFF)),
-                ("Duelist", "Win two ranked duels in a row.", new Color32(0xFF, 0x8A, 0x1F, 0xFF)),
-                ("Healer", "Restore ten thousand health to allies.", new Color32(0x16, 0xC9, 0xA4, 0xFF)),
-                ("Scout", "Reveal every corner of the map in one match.", new Color32(0xFF, 0x3D, 0x7A, 0xFF)),
-                ("Collector", "Earn a legendary item from a season chest.", new Color32(0xFF, 0xC8, 0x4A, 0xFF))
-            };
         }
 
         /// <summary>

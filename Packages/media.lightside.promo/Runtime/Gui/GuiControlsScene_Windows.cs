@@ -36,20 +36,13 @@ namespace LightSide.Promo
                 ((RectTransform)split.transform).sizeDelta = SplitSize;
                 var view = split.GetComponentInChildren<UniSplitView>(true);
                 divider = view.Dividers[0];
+                foreach (var pane in view.Panes) pane.Layout.Mode = LayoutMode.None;
                 Banner(view.Panes[1].transform, SceneInset, 35f);
-                Kit.Relabel(split, "First pane", "");
-                Kit.Relabel(split, "Second pane", "");
-                Kit.Relabel(split, "Third pane", "Console · 0 errors");
                 var sceneTitle = stage.Label(view.Panes[1].transform, "Scene · Main hall", 14f, Color.white,
                     HorizontalAlignment.Left, VerticalAlignment.Top, face: scene.theme.DisplayFace);
                 sceneTitle.Padding = new Vector4(SceneInset + PaneTitleInset, 0f, 0f, SceneInset + PaneTitleInset);
-                foreach (var text in split.GetComponentsInChildren<UniText>(true))
-                {
-                    if (text.Text != "Console · 0 errors") continue;
-                    text.HorizontalAlignment = HorizontalAlignment.Left;
-                    text.VerticalAlignment = VerticalAlignment.Top;
-                    text.Padding = new Vector4(PaneTitleInset, 0f, 0f, PaneTitleInset);
-                }
+                stage.Label(view.Panes[2].transform, "Console · 0 errors", 14f, scene.palette["Ink"],
+                    HorizontalAlignment.Left, VerticalAlignment.Top).Padding = new Vector4(PaneTitleInset, 0f, 0f, PaneTitleInset);
 
                 var project = Add("Tree", new Vector2(Left + TreeInset, SplitY), 0f);
                 ((RectTransform)project.transform).sizeDelta = new Vector2(TreeWidth, SplitSize.y - TreeInset * 2f);
@@ -61,8 +54,7 @@ namespace LightSide.Promo
                 if (scripts < 0) throw new InvalidOperationException("[Promo] The tree no longer has a Scripts folder.");
 
                 var window = Add("Window", WindowFrom);
-                Kit.Relabel(window, "Window", "Inspector");
-                Kit.Relabel(window, "Window content", "Torch · Light 2400 lm");
+                Kit.Inspector(stage, scene.palette, window);
                 inspector = window.GetComponentInChildren<UniWindow>(true);
                 inspectorRect = (RectTransform)window.transform;
                 inspectorHome = WindowFrom;

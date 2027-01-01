@@ -30,6 +30,27 @@ namespace LightSide.Promo
             return control;
         }
 
+        /// <summary>Leaves the window's contents on their own anchors as the user resizes the frame.</summary>
+        internal static Transform WindowContent(GameObject window, string title)
+        {
+            Relabel(window, "Window", title);
+            var content = window.transform.Find("Content");
+            LayoutBox.Of(content.gameObject).Mode = LayoutMode.None;
+            return content;
+        }
+
+        /// <summary>The level editor inspector shown alone and among the controls on the closing wall.</summary>
+        internal static void Inspector(Stage stage, ScenePalette palette, GameObject window)
+        {
+            var content = WindowContent(window, "Inspector");
+            stage.Label(content, "Torch", 22f, palette["Ink"], HorizontalAlignment.Left, VerticalAlignment.Top,
+                face: stage.Theme.DisplayFace).Padding = new Vector4(20f, 0f, 0f, 18f);
+            stage.Label(content, "Point light\nIntensity\nRange", 16f, palette["InkDim"], HorizontalAlignment.Left,
+                VerticalAlignment.Top).Padding = new Vector4(20f, 0f, 0f, 62f);
+            stage.Label(content, "Enabled\n2,400 lm\n12 m", 16f, palette["Ink"], HorizontalAlignment.Right,
+                VerticalAlignment.Top).Padding = new Vector4(0f, 0f, 20f, 62f);
+        }
+
         /// <summary>Rewrites every text under <paramref name="root"/> that reads <paramref name="from"/> to read <paramref name="to"/>.</summary>
         public static void Relabel(GameObject root, string from, string to)
         {
