@@ -15,8 +15,16 @@ TextScriptImporter:
 `;
 }
 
-function hideSamples(unitextDir) {
-    execFileSync('node', [path.join(unitextDir, 'tools~', 'samples-pack.js'), 'hide', unitextDir], { stdio: 'inherit' });
+function stageProduct(root, unitextDir) {
+    const work = fs.mkdtempSync(path.join(root, '.assetstore-'));
+    const stage = path.join(work, 'package');
+    const source = path.join(work, 'source');
+    execFileSync(process.execPath, [path.join(unitextDir, 'tools~', 'samples-pack.js'), unitextDir, stage], { stdio: 'inherit' });
+    fs.renameSync(unitextDir, source);
+    fs.renameSync(stage, unitextDir);
+    const git = path.join(source, '.git');
+    if (fs.existsSync(git)) fs.renameSync(git, path.join(unitextDir, '.git'));
+    fs.rmSync(work, { recursive: true });
 }
 
 function dropUnitextLicense(unitextDir) {
@@ -74,7 +82,7 @@ function apply(root) {
     const unitextDir = contents.dir(root, contents.PRODUCT);
     if (!fs.existsSync(path.join(unitextDir, 'package.json'))) throw new Error(`Not a package directory: ${unitextDir}`);
 
-    hideSamples(unitextDir);
+    stageProduct(root, unitextDir);
     dropUnitextLicense(unitextDir);
     for (const r of contents.ROOTS) if (r.license) renameLicense(contents.dir(root, r.package), r.license);
     verify(root);
