@@ -28,19 +28,18 @@ namespace LightSide.Promo
 
                 Card(stage, scene, GearAt);
                 Label("Gear", new Vector2(GearAt.x - CardSize.x * 0.5f + 24f, CardTop), 20f, "Ink", display: true);
-                weapon = Slot(WeaponAt, WeaponSize, scene.Item(Gear[Equipped].sprite), out weaponIcon);
-                Label("Weapon", WeaponAt + new Vector2(0f, -WeaponSize * 0.5f - 18f), 15f, "InkDim", 0.5f);
-                Slot(OffhandAt, OffhandSize, scene.Item("Shield"), out _);
-                Label("Off-hand", OffhandAt + new Vector2(0f, -OffhandSize * 0.5f - 18f), 15f, "InkDim", 0.5f);
+                weapon = Slot("Weapon", WeaponAt, WeaponSize, scene.Item(Gear[Equipped].sprite), out weaponIcon);
+                Slot("Off-hand", OffhandAt, OffhandSize, scene.Item("Shield"), out _);
                 save = Add("Button", SaveAt);
                 Size(save, SaveSize);
                 Kit.Relabel(save, "Button", "Save loadout");
                 saveLabel = save.GetComponentInChildren<UniText>(true);
 
                 var menu = Add("Radial Menu", WeaponAt);
-                ((RectTransform)menu.transform).sizeDelta = Vector2.one * WheelBox;
                 wheel = menu.GetComponent<UniPopup>();
                 ring = menu.GetComponentInChildren<UniRadialMenu>(true);
+                ((RectTransform)ring.transform).sizeDelta = Vector2.one * WheelBox;
+                ring.Radius = SweepReach;
                 items = menu.GetComponentsInChildren<UniButton>(true);
                 for (var i = 0; i < Gear.Length; i++)
                 {
@@ -106,8 +105,9 @@ namespace LightSide.Promo
             }
 
             /// <summary>A gear slot: the kit's button, square, holding the item's icon.</summary>
-            private GameObject Slot(Vector2 at, float size, Sprite item, out UniShape icon)
+            private GameObject Slot(string label, Vector2 at, float size, Sprite item, out UniShape icon)
             {
+                Label(label, at + Vector2.up * (size * 0.5f + 18f), 15f, "InkDim", 0.5f);
                 var slot = Add("Button", at);
                 Size(slot, Vector2.one * size);
                 Kit.Relabel(slot, "Button", string.Empty);
@@ -241,17 +241,17 @@ namespace LightSide.Promo
             private static readonly Vector2 GearAt = new(232f, -40f);
             private const float CardTop = -40f + 180f - 30f;
             private const float RadarSize = 290f;
-            private static readonly Vector2 WeaponAt = new(160f, 2f);
+            private static readonly Vector2 WeaponAt = new(160f, 0f);
             private const float WeaponSize = 132f;
-            private static readonly Vector2 OffhandAt = new(328f, 20f);
+            private static readonly Vector2 OffhandAt = new(328f, 18f);
             private const float OffhandSize = 96f;
             private static readonly Vector2 SaveAt = new(232f, -166f);
             private static readonly Vector2 SaveSize = new(370f, 52f);
-            private const float WheelBox = 360f;
+            private const float WheelBox = 300f;
             private const float WheelIcon = 42f;
 
             /// <summary>How far from the wheel's middle the pointer sweeps: over the slices' ring.</summary>
-            private const float SweepReach = 124f;
+            private const float SweepReach = 104f;
 
             private const float GainWidth = 132f;
             private const float GainHeight = 36f;

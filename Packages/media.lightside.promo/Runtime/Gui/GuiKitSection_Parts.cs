@@ -108,9 +108,9 @@ namespace LightSide.Promo
             /// <summary>Gives <paramref name="control"/> <paramref name="size"/>, held by its own layout rather than the size it hugs.</summary>
             protected static void Size(GameObject control, Vector2 size)
             {
-                var box = LayoutBox.Of(control);
-                box.Width = LayoutSize.Fixed;
-                box.Height = LayoutSize.Fixed;
+                LayoutBox.Of(control).Width = LayoutSize.Fixed;
+                var look = control.GetComponent<IStyled>().Bindings.Look;
+                look.Set(look.Style.Field<LayoutSize>("Height"), LayoutSize.Fixed);
                 ((RectTransform)control.transform).sizeDelta = size;
             }
 
