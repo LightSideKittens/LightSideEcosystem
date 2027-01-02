@@ -103,7 +103,10 @@ def package(commit, path):
         git('clone', '--quiet', '--bare', '--filter=tree:0', url, clone, cwd=scratch)
         git('fetch', '--quiet', 'origin', sha, cwd=clone)
         version = json.loads(git('show', f'{sha}:package.json', cwd=clone))['version']
-        tag, count, _ = git('describe', '--tags', '--long', '--match', 'v[0-9]*', sha, cwd=clone).rsplit('-', 2)
+        description = git('describe', '--tags', '--long', '--always', '--match', 'v[0-9]*', sha, cwd=clone)
+        if not description.startswith('v'):
+            raise SystemExit(f'{path} at {sha[:7]} has no reachable release tag. The benchmark page requires v{version}.')
+        tag, count, _ = description.rsplit('-', 2)
     if tag != 'v' + version:
         raise SystemExit(f'{path} at {sha[:7]}: package.json says {version}, the nearest release tag of {url} is {tag}')
     n = int(count)

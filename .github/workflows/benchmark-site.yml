@@ -42,10 +42,14 @@ jobs:
 
       - name: Build page data
         env:
-          GH_PAT: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          GIT_CONFIG_COUNT: '2'
+          GIT_CONFIG_KEY_0: url.https://github.com/LightSideKittens/.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/LightSideMeowshop/
+          GIT_CONFIG_KEY_1: credential.https://github.com/LightSideKittens.helper
+          GIT_CONFIG_VALUE_1: '!gh auth git-credential'
         run: |
           set -euo pipefail
-          git config --global url."https://x-access-token:${GH_PAT}@github.com/LightSideMeowshop/".insteadOf "https://github.com/LightSideMeowshop/"
           python3 -m venv .venv
           .venv/bin/pip install --quiet fonttools==4.63.0
           .venv/bin/python -I -X utf8 .github/scripts/benchmark-site/build_site_data.py --out site-data \
